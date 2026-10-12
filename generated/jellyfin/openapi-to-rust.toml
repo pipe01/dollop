@@ -1,7 +1,7 @@
 # Created by openapi-to-rust init.
 [generator]
 spec_path = "https://api.jellyfin.org/openapi/jellyfin-openapi-stable.json"
-output_dir = "."
+output_dir = "src"
 module_name = "jellyfin"
 
 [features]

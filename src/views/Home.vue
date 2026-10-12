@@ -4,7 +4,9 @@
 
     <div class="grid grid-cols-[auto_1fr_auto] gap-2">
       <ResizablePanel side="left" :max-size="400" :min-size="40"></ResizablePanel>
-      <Panel side="center"></Panel>
+      <Panel side="center">
+        <button @click="sendRequest">Send request</button>
+      </Panel>
       <ResizablePanel side="right" :max-size="400" :min-size="40"></ResizablePanel>
     </div>
 
@@ -36,5 +38,11 @@ import { faForwardStep } from '@fortawesome/free-solid-svg-icons/faForwardStep';
 import { faShuffle } from '@fortawesome/free-solid-svg-icons/faShuffle';
 import { faRepeat } from '@fortawesome/free-solid-svg-icons/faRepeat';
 import TimeBar from '../components/TimeBar.vue';
+import { logIn } from '../generated/commands.ts';
+
+async function sendRequest() {
+  const resp = await logIn(***REMOVED***, ***REMOVED***, ***REMOVED***);
+  console.log(resp);
+}
 
 </script>
