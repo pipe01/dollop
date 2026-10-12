@@ -3,14 +3,14 @@
     <div></div>
 
     <div class="grid grid-cols-[auto_1fr_auto] gap-2">
-      <ResizablePanel side="left" :max-size="400"></ResizablePanel>
+      <ResizablePanel side="left" :max-size="400" :min-size="40"></ResizablePanel>
       <Panel side="center"></Panel>
-      <ResizablePanel side="right" :max-size="400"></ResizablePanel>
+      <ResizablePanel side="right" :max-size="400" :min-size="40"></ResizablePanel>
     </div>
 
-    <div class="grid grid-cols-[1fr_auto_1fr]">
+    <div class="grid grid-cols-[1fr_1fr_1fr]">
       <div></div>
-      <div class="flex flex-col justify-center items-center">
+      <div class="flex flex-col justify-center items-center gap-2">
         <div class="flex gap-5 items-center">
           <FontAwesomeIcon :icon="faShuffle" class="text-[#b3b3b3]" />
           <FontAwesomeIcon :icon="faBackwardStep" class="text-[#b3b3b3]" />
@@ -19,7 +19,7 @@
           <FontAwesomeIcon :icon="faRepeat" class="text-[#b3b3b3]" />
         </div>
 
-        <TimeBar class="w-80" />
+        <TimeBar class="self-stretch max-w-180.5" />
       </div>
       <div></div>
     </div>

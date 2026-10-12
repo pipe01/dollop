@@ -12,6 +12,7 @@ const size = defineModel<number>("size", { default: 200 });
 
 const props = defineProps<{
   side: "left" | "center" | "right",
+  minSize: number,
   maxSize: number,
 }>();
 
@@ -19,6 +20,6 @@ function onResize(delta: number) {
   if (props.side == "right")
     delta *= -1;
 
-  size.value = Math.min(props.maxSize, size.value + delta);
+  size.value = Math.min(props.maxSize, Math.max(props.minSize, size.value + delta));
 }
 </script>
