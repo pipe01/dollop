@@ -862,8 +862,9 @@ dependencies = [
 name = "dollop"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "gethostname",
- "jellyfin",
+ "jellyfin_api",
  "reqwest",
  "serde",
  "serde_json",
@@ -1877,7 +1878,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "jellyfin"
+name = "jellyfin_api"
 version = "0.1.0"
 dependencies = [
  "bytes",

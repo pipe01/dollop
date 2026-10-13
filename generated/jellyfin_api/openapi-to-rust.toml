@@ -2,7 +2,7 @@
 [generator]
 spec_path = "https://api.jellyfin.org/openapi/jellyfin-openapi-stable.json"
 output_dir = "src"
-module_name = "jellyfin"
+module_name = "jellyfin_api"
 
 [features]
 enable_async_client = true
