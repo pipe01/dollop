@@ -1,6 +1,8 @@
 <template>
-  <div class="bg-panel flex h-screen justify-center pt-10">
-    <div class="w-80">
+  <div class="bg-panel flex h-screen justify-center pt-10 animate-appear-down">
+    <div class="w-80 flex flex-col">
+      <AppIcon class="self-center mb-5" />
+
       <h1 class="mb-5 text-center text-4xl font-bold tracking-tighter">
         Welcome back
       </h1>
@@ -63,6 +65,7 @@ import { logIn } from "../generated/commands";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faCircleExclamation } from "@fortawesome/free-solid-svg-icons/faCircleExclamation";
 import { useRouter } from "vue-router";
+import AppIcon from "../components/AppIcon.vue";
 
 const router = useRouter();
 

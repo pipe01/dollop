@@ -1,7 +1,7 @@
 <template>
-  <div class="grid size-full grid-rows-[70px_1fr_70px] gap-2 p-2">
+  <div class="grid size-full grid-rows-[70px_1fr_70px] gap-2 p-2 animate-appear-down">
     <div>
-      <button @click="onLogOut">Log out</button>
+      <HomeTopBar />
     </div>
 
     <div class="grid grid-cols-[auto_1fr_auto] gap-2">
@@ -46,14 +46,6 @@ import { faForwardStep } from "@fortawesome/free-solid-svg-icons/faForwardStep";
 import { faShuffle } from "@fortawesome/free-solid-svg-icons/faShuffle";
 import { faRepeat } from "@fortawesome/free-solid-svg-icons/faRepeat";
 import TimeBar from "../components/TimeBar.vue";
-import { logOut } from "../generated/commands.ts";
-import { useRouter } from "vue-router";
+import HomeTopBar from "../components/HomeTopBar.vue";
 
-const router = useRouter();
-
-async function onLogOut() {
-  await logOut();
-
-  router.push("/");
-}
 </script>
