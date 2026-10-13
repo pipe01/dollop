@@ -1,5 +1,5 @@
 <template>
-  <div class="grid size-full grid-rows-[70px_1fr_70px] gap-2 p-2">
+  <div class="grid size-full grid-rows-[70px_1fr_70px] gap-2 p-2 animate-appear-down">
     <div>
       <button @click="onLogOut">Log out</button>
     </div>
