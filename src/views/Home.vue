@@ -1,5 +1,5 @@
 <template>
-  <div class="grid size-full grid-rows-[70px_1fr_70px] gap-2 p-2 animate-appear-down">
+  <div class="grid size-full grid-rows-[70px_1fr_70px] gap-2 p-2">
     <div>
       <button @click="onLogOut">Log out</button>
     </div>
@@ -18,18 +18,18 @@
       ></ResizablePanel>
     </div>
 
-    <div class="grid grid-cols-[1fr_1fr_1fr]">
+    <div class="grid grid-cols-3">
       <div></div>
       <div class="flex flex-col items-center justify-center gap-2">
         <div class="flex items-center gap-5">
-          <FontAwesomeIcon :icon="faShuffle" class="text-[#b3b3b3]" />
-          <FontAwesomeIcon :icon="faBackwardStep" class="text-[#b3b3b3]" />
+          <FontAwesomeIcon :icon="faShuffle" class="text-gray-400" />
+          <FontAwesomeIcon :icon="faBackwardStep" class="text-gray-400" />
           <PlayPauseButton />
-          <FontAwesomeIcon :icon="faForwardStep" class="text-[#b3b3b3]" />
-          <FontAwesomeIcon :icon="faRepeat" class="text-[#b3b3b3]" />
+          <FontAwesomeIcon :icon="faForwardStep" class="text-gray-400" />
+          <FontAwesomeIcon :icon="faRepeat" class="text-gray-400" />
         </div>
 
-        <TimeBar class="max-w-180.5 self-stretch" />
+        <TimeBar class="max-w-180 self-stretch" />
       </div>
       <div></div>
     </div>
