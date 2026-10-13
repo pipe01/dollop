@@ -1,6 +1,6 @@
 use gethostname::gethostname;
 use jellyfin_api::{ApiError, ApiOpError, HttpError};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, env};
 use thiserror::Error;
 
 #[derive(Error, Debug)]
@@ -72,7 +72,16 @@ impl Jellyfin {
         base_url: &str,
         headers: BTreeMap<String, String>,
     ) -> jellyfin_api::HttpClient {
-        jellyfin_api::HttpClient::new()
+        let insecure_mode = env::var("HTTPS_INSECURE")
+            .map(|v| v.parse().unwrap())
+            .unwrap_or(false);
+
+        let http_client = reqwest::Client::builder()
+            .tls_danger_accept_invalid_certs(insecure_mode)
+            .build()
+            .unwrap();
+
+        jellyfin_api::HttpClient::with_client(http_client)
             .with_base_url(base_url)
             .with_headers(headers)
     }
