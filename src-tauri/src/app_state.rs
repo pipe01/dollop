@@ -1,0 +1,54 @@
+use serde::Serialize;
+use thiserror::Error;
+
+use crate::jellyfin::{Jellyfin, JellyfinError};
+
+#[derive(Error, Debug)]
+pub enum AppError {
+    #[error("already logged in")]
+    AlreadyLoggedIn,
+    #[error("jellyfin error: {0}")]
+    JellyfinError(#[from] JellyfinError),
+}
+
+impl Serialize for AppError {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.to_string().as_ref())
+    }
+}
+
+pub struct AppState {
+    jellyfin: Option<Jellyfin>,
+}
+
+impl AppState {
+    pub fn new() -> Self {
+        Self { jellyfin: None }
+    }
+
+    pub fn jellyfin(&mut self) -> &mut Option<Jellyfin> {
+        &mut self.jellyfin
+    }
+
+    pub async fn log_in(
+        &mut self,
+        base_url: String,
+        username: String,
+        password: String,
+    ) -> Result<(), AppError> {
+        if self.jellyfin.is_some() {
+            return Err(AppError::AlreadyLoggedIn);
+        }
+
+        let mut client = Jellyfin::new(base_url);
+
+        client.log_in_username(username, password).await?;
+
+        self.jellyfin = Some(client);
+
+        Ok(())
+    }
+}

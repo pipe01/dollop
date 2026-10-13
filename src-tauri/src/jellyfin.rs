@@ -1,5 +1,35 @@
 use gethostname::gethostname;
+use jellyfin_api::{ApiError, ApiOpError, HttpError};
 use std::collections::BTreeMap;
+use thiserror::Error;
+
+#[derive(Error, Debug)]
+pub enum JellyfinError {
+    #[error("http error: {0}")]
+    TransportError(String),
+    #[error("api error response status {status}: {body}")]
+    ApiError { status: u16, body: String },
+}
+
+impl<T> From<ApiError<T>> for JellyfinError {
+    fn from(value: ApiError<T>) -> Self {
+        Self::ApiError {
+            status: value.status,
+            body: value.body,
+        }
+    }
+}
+
+impl<T: std::fmt::Debug> From<ApiOpError<T>> for JellyfinError {
+    fn from(value: ApiOpError<T>) -> Self {
+        match value {
+            ApiOpError::Transport(http_error) => {
+                JellyfinError::TransportError(http_error.to_string())
+            }
+            ApiOpError::Api(api_error) => api_error.into(),
+        }
+    }
+}
 
 pub struct Jellyfin {
     base_url: String,
@@ -13,7 +43,7 @@ impl Jellyfin {
         let client = Self::create_client(base_url.as_str(), Self::get_headers(None));
 
         Self {
-            base_url: base_url.into(),
+            base_url,
             client,
             username: None,
         }
@@ -45,7 +75,7 @@ impl Jellyfin {
             .with_headers(headers)
     }
 
-    pub async fn set_access_token(&mut self, token: String) -> anyhow::Result<()> {
+    pub async fn set_access_token(&mut self, token: String) -> Result<(), JellyfinError> {
         let new_client = Self::create_client(
             self.base_url.as_str(),
             Self::get_headers(Some(token.as_str())),
@@ -62,7 +92,7 @@ impl Jellyfin {
         &mut self,
         username: String,
         password: String,
-    ) -> anyhow::Result<()> {
+    ) -> Result<(), JellyfinError> {
         let req = jellyfin_api::AuthenticateUserByNameRequest {
             username: Some(Some(username)),
             pw: Some(Some(password)),

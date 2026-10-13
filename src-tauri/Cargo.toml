@@ -26,6 +26,8 @@ jellyfin_api = { path = "../generated/jellyfin_api" }
 reqwest = { version = "0.13", default-features = false, features = ["query", "rustls", "stream"] }
 gethostname = "1.1.0"
 anyhow = "1.0.104"
+thiserror = "2.0.21"
+tokio = "1"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

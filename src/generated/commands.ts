@@ -3,7 +3,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
-export async function logIn(baseUrl: string, username: string, password: string): Promise<string> {
-  return invoke<string>("log_in", { baseUrl, username, password });
+export async function logIn(baseUrl: string, username: string, password: string): Promise<void> {
+  return invoke<void>("log_in", { baseUrl, username, password });
 }
 
