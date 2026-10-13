@@ -7,3 +7,7 @@ export async function logIn(baseUrl: string, username: string, password: string)
   return invoke<void>("log_in", { baseUrl, username, password });
 }
 
+export async function logOut(): Promise<void> {
+  return invoke<void>("log_out");
+}
+

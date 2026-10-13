@@ -5,10 +5,12 @@ use thiserror::Error;
 
 #[derive(Error, Debug)]
 pub enum JellyfinError {
-    #[error("http error: {0}")]
+    #[error("HTTP error: {0}")]
     TransportError(String),
-    #[error("api error response status {status}: {body}")]
+    #[error("API error response status {status}: {body}")]
     ApiError { status: u16, body: String },
+    #[error("Invalid credentials")]
+    InvalidCredentials,
 }
 
 impl<T> From<ApiError<T>> for JellyfinError {
@@ -98,7 +100,14 @@ impl Jellyfin {
             pw: Some(Some(password)),
         };
 
-        let resp = self.client.authenticate_user_by_name(req).await?;
+        let resp = self
+            .client
+            .authenticate_user_by_name(req)
+            .await
+            .map_err(|err| match err {
+                ApiOpError::Api(ApiError { status: 401, .. }) => JellyfinError::InvalidCredentials,
+                _ => err.into(),
+            })?;
 
         self.set_access_token(resp.access_token.unwrap().unwrap())
             .await?;

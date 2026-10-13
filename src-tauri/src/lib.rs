@@ -20,6 +20,13 @@ async fn log_in(
     Ok(())
 }
 
+#[tauri::command]
+async fn log_out(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
+    state.lock().await.log_out();
+
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -28,7 +35,7 @@ pub fn run() {
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![log_in])
+        .invoke_handler(tauri::generate_handler![log_in, log_out])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

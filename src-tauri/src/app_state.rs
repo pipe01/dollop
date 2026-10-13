@@ -5,9 +5,9 @@ use crate::jellyfin::{Jellyfin, JellyfinError};
 
 #[derive(Error, Debug)]
 pub enum AppError {
-    #[error("already logged in")]
+    #[error("Already logged in")]
     AlreadyLoggedIn,
-    #[error("jellyfin error: {0}")]
+    #[error("Jellyfin error: {0}")]
     JellyfinError(#[from] JellyfinError),
 }
 
@@ -50,5 +50,9 @@ impl AppState {
         self.jellyfin = Some(client);
 
         Ok(())
+    }
+
+    pub fn log_out(&mut self) {
+        self.jellyfin = None;
     }
 }
