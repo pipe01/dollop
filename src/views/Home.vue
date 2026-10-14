@@ -10,15 +10,31 @@
       <ResizablePanel
         side="left"
         :max-size="400"
-        :min-size="40"
+        :min-size="170"
         :starting-size="300"
-        class="flex min-h-0 flex-col p-4"
+        class="flex min-h-0 flex-col p-2"
       >
-        <h1 class="font-bold text-white">Your Library</h1>
+        <h1 class="ms-2 mt-2 mb-5 font-bold text-white">Your Library</h1>
 
-        <div v-if="library.isLoaded" class="overflow-y-auto">
-          <div v-for="album in library.albums">
-            <h1 class="truncate">{{ album.name }}</h1>
+        <div v-if="library.isLoaded" class="flex flex-col overflow-y-scroll">
+          <div
+            v-for="album in library.albums"
+            class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-2 rounded-md p-1.5 hover:bg-white/7"
+          >
+            <div class="relative size-12 overflow-hidden rounded-md">
+              <img class="size-full object-cover" :src="album.artUrl" />
+
+              <div
+                class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible"
+              >
+                <FontAwesomeIcon :icon="faPlay" size="lg" />
+              </div>
+            </div>
+
+            <div class="flex min-w-0 flex-col">
+              <p class="truncate text-sm">{{ album.name }}</p>
+              <p class="truncate text-sm opacity-60">{{ album.artist }}</p>
+            </div>
           </div>
         </div>
       </ResizablePanel>
@@ -62,7 +78,7 @@ import { faRepeat } from "@fortawesome/free-solid-svg-icons/faRepeat";
 import TimeBar from "../components/TimeBar.vue";
 import HomeTopBar from "../components/HomeTopBar.vue";
 import { useLibraryStore } from "../state/library.ts";
-import PanelResizeHandle from "../components/PanelResizeHandle.vue";
+import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 
 const library = useLibraryStore();
 library.load();

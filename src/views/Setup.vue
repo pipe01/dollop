@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-panel flex h-screen justify-center pt-10 animate-appear-down">
+  <div class="bg-panel flex h-screen justify-center pt-10 animate-appear-down overflow-y-auto">
     <div class="w-80 flex flex-col">
       <AppIcon class="self-center mb-5" />
 
@@ -66,6 +66,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faCircleExclamation } from "@fortawesome/free-solid-svg-icons/faCircleExclamation";
 import { useRouter } from "vue-router";
 import AppIcon from "../components/AppIcon.vue";
+import { useAppStore } from "../state/app.ts";
 
 const router = useRouter();
 
@@ -76,14 +77,17 @@ const baseUrl = ref(***REMOVED***);
 const username = ref(***REMOVED***);
 const password = ref(***REMOVED***);
 
+const appState = useAppStore();
+
 async function onSubmit() {
   error.value = undefined;
   isLoading.value = true;
 
   try {
     await logIn(baseUrl.value, username.value, password.value);
+    appState.baseUrl = baseUrl.value;
 
-    router.push("/home");
+    router.replace("/home");
   } catch (e) {
     error.value = String(e);
   } finally {
