@@ -1,6 +1,6 @@
 use gethostname::gethostname;
 use jellyfin_api::{ApiError, ApiOpError, UserDto};
-use std::{collections::BTreeMap, env};
+use std::env;
 use thiserror::Error;
 
 #[derive(Error, Debug)]
@@ -36,30 +36,41 @@ impl<T: std::fmt::Debug> From<ApiOpError<T>> for JellyfinError {
 pub struct Jellyfin {
     base_url: String,
     client: jellyfin_api::HttpClient,
+    http_client: reqwest::Client,
 
     user: Option<UserDto>,
 }
 
 impl Jellyfin {
     pub fn new(base_url: String) -> Self {
-        let client = Self::create_client(base_url.as_str(), Self::get_headers(None));
+        let http_client = Self::create_http_client(Self::get_headers(None));
+        let client = Self::create_client(base_url.as_str(), http_client.clone());
 
         Self {
             base_url,
             client,
+            http_client,
             user: None,
         }
+    }
+
+    pub fn base_url(&self) -> &str {
+        self.base_url.as_str()
     }
 
     pub fn client(&self) -> &jellyfin_api::HttpClient {
         &self.client
     }
 
+    pub fn http_client(&self) -> &reqwest::Client {
+        &self.http_client
+    }
+
     pub fn user(&self) -> Option<&UserDto> {
         self.user.as_ref()
     }
 
-    fn get_headers(token: Option<&str>) -> BTreeMap<String, String> {
+    fn get_headers(token: Option<&str>) -> reqwest::header::HeaderMap {
         let without_token = format!(
             r#"MediaBrowser Client="Dollop", Device="{}", DeviceId="123", Version="{}""#,
             gethostname().to_str().unwrap(),
@@ -71,38 +82,38 @@ impl Jellyfin {
             without_token
         };
 
-        let mut headers = BTreeMap::new();
-        headers.insert("Authorization".to_string(), full_value.to_string());
+        let mut headers = reqwest::header::HeaderMap::new();
+        headers.insert("Authorization", full_value.parse().unwrap());
         headers
     }
 
-    fn create_client(
-        base_url: &str,
-        headers: BTreeMap<String, String>,
-    ) -> jellyfin_api::HttpClient {
+    fn create_http_client(headers: reqwest::header::HeaderMap) -> reqwest::Client {
         let insecure_mode = env::var("HTTPS_INSECURE")
             .map(|v| v.parse().unwrap())
             .unwrap_or(false);
 
-        let http_client = reqwest::Client::builder()
+        reqwest::Client::builder()
             .tls_danger_accept_invalid_certs(insecure_mode)
+            .default_headers(headers)
             .build()
-            .unwrap();
+            .unwrap()
+    }
 
-        jellyfin_api::HttpClient::with_client(http_client)
-            .with_base_url(base_url)
-            .with_headers(headers)
+    fn create_client(base_url: &str, http_client: reqwest::Client) -> jellyfin_api::HttpClient {
+        let trimmed_url = base_url.trim_end_matches("/");
+
+        jellyfin_api::HttpClient::with_client(http_client).with_base_url(trimmed_url)
     }
 
     pub async fn set_access_token(&mut self, token: String) -> Result<(), JellyfinError> {
-        let new_client = Self::create_client(
-            self.base_url.as_str(),
-            Self::get_headers(Some(token.as_str())),
-        );
+        let http_client = Self::create_http_client(Self::get_headers(Some(token.as_str())));
+
+        let new_client = Self::create_client(self.base_url.as_str(), http_client.clone());
 
         let user = new_client.get_current_user().await?;
         self.user = Some(user);
         self.client = new_client;
+        self.http_client = http_client;
 
         Ok(())
     }

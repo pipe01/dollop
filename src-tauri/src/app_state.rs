@@ -1,7 +1,10 @@
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::jellyfin::{Jellyfin, JellyfinError};
+use crate::{
+    jellyfin::{Jellyfin, JellyfinError},
+    url_player::UrlPlayer,
+};
 
 #[derive(Error, Debug)]
 pub enum AppError {
@@ -9,6 +12,10 @@ pub enum AppError {
     AlreadyLoggedIn,
     #[error("Jellyfin error: {0}")]
     JellyfinError(#[from] JellyfinError),
+    #[error("HTTP error: {0}")]
+    HttpError(#[from] reqwest::Error),
+    #[error("Streaming error: {0}")]
+    StreamError(#[from] stream_download::http::HttpStreamError<reqwest::Client>),
 }
 
 impl Serialize for AppError {
@@ -22,18 +29,31 @@ impl Serialize for AppError {
 
 pub struct AppState {
     jellyfin: Option<Jellyfin>,
+
+    player: Option<UrlPlayer>,
 }
 
 impl AppState {
     pub fn new() -> Self {
-        Self { jellyfin: None }
+        Self {
+            jellyfin: None,
+            player: None,
+        }
     }
 
     pub fn jellyfin(&self) -> Option<&Jellyfin> {
         self.jellyfin.as_ref()
     }
-    pub fn jellyfin_mut(&mut self) -> Option<&mut Jellyfin> {
-        self.jellyfin.as_mut()
+
+    pub fn player(&mut self) -> Option<&UrlPlayer> {
+        if self.player.is_some() {
+            self.player.as_ref()
+        } else if let Some(jellyfin) = &self.jellyfin {
+            self.player = Some(UrlPlayer::new(jellyfin.http_client().clone()));
+            self.player.as_ref()
+        } else {
+            None
+        }
     }
 
     pub async fn log_in(

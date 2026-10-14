@@ -22,13 +22,10 @@ export const useLibraryStore = defineStore("library", {
     actions: {
         async load() {
             const appStore = useAppStore();
-            // await new Promise(r => setTimeout(r, 2000));
 
-            const response = await getItems(["MusicAlbum"]);
+            const response = await getItems(["MusicAlbum"], null);
             if (!response.Items)
                 throw new Error("Invalid items response");
-
-            console.log(response.Items[0]);
 
             this.albums = new Map<string, Album>(response.Items.map(i => [i.Id!, {
                 jellyfinId: i.Id!,

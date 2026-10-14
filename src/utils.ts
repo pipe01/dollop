@@ -9,3 +9,10 @@ export function formatDuration(seconds: number): string {
         return `${minutes} min ${remainingSeconds.toFixed(0)} sec`;
     }
 }
+
+export function formatDurationShort(seconds: number): string {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = Math.floor(seconds % 60);
+
+    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+}
