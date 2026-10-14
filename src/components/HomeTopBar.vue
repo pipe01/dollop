@@ -1,7 +1,9 @@
 <template>
   <div class="grid h-full w-full grid-cols-4">
     <div class="flex items-center ps-4">
-      <AppIcon :size="32 / 48" />
+      <router-link :to="{ name: 'dashboard' }">
+        <AppIcon :size="32 / 48" />
+      </router-link>
     </div>
     <div></div>
     <div></div>
