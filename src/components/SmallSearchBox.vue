@@ -47,7 +47,7 @@ const emit = defineEmits<{
   (ev: "input", input: string): void;
 }>();
 
-const isShown = defineModel<boolean>("show", { default: true });
+const isShown = defineModel<boolean>("show", { default: false });
 
 const input = ref("");
 
