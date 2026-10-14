@@ -1,7 +1,7 @@
 mod app_state;
 mod jellyfin;
 
-use jellyfin_api::{BaseItemDtoQueryResult, BaseItemKind};
+use jellyfin_api::{BaseItemDtoQueryResult, BaseItemKind, ItemFields};
 use tauri::{Manager, State};
 use tokio::sync::Mutex;
 
@@ -83,7 +83,7 @@ async fn get_items(
             Option::<String>::None,
             None,
             Option::<String>::None,
-            None,
+            Some(vec![ItemFields::ChildCount]),
             None,
             Some(include_types),
             None,

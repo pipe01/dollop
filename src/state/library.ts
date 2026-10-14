@@ -7,6 +7,9 @@ export type Album = {
     name: string,
     artist: string,
     artUrl: string,
+    year: number | null,
+    totalSeconds: number,
+    songCount: number,
 }
 
 export const useLibraryStore = defineStore("library", {
@@ -32,6 +35,9 @@ export const useLibraryStore = defineStore("library", {
                 name: i.Name!,
                 artist: i.Artists!.join(", "),
                 artUrl: `${appStore.baseUrl}/Items/${i.Id}/Images/Primary?tag=${i.ImageTags?.Primary}`,
+                year: i.ProductionYear ?? null,
+                totalSeconds: (i.RunTimeTicks ?? 0) / 10_000_000,
+                songCount: i.ChildCount ?? 0,
             }]));
 
             this.isLoaded = true;
