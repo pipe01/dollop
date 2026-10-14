@@ -43,7 +43,6 @@
           type="password"
           id="password"
           v-model="password"
-          required
           class="mb-3 rounded-sm border border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
         />
 
