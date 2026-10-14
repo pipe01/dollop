@@ -21,9 +21,10 @@
         </div>
 
         <div v-if="library.isLoaded" class="flex flex-col overflow-y-scroll">
-          <div
+          <router-link
             v-for="album in filteredAlbums"
             class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-2 rounded-md p-1.5 hover:bg-white/7"
+            :to="{ name: 'album', params: { id: album.jellyfinId } }"
           >
             <div class="relative size-12 overflow-hidden rounded-md">
               <img class="size-full object-cover" :src="album.artUrl" />
@@ -39,11 +40,13 @@
               <p class="truncate text-sm">{{ album.name }}</p>
               <p class="truncate text-sm opacity-60">{{ album.artist }}</p>
             </div>
-          </div>
+          </router-link>
         </div>
       </ResizablePanel>
 
-      <Panel side="center" class="overflow-y-auto"> </Panel>
+      <Panel side="center" class="overflow-y-auto">
+        <router-view />
+      </Panel>
 
       <ResizablePanel
         side="right"
@@ -97,6 +100,6 @@ library.load();
 const filteredAlbums = computed(() => {
   const query = sidebarSearchQuery.value.toLowerCase();
 
-  return library.albums.filter(a => a.name.toLowerCase().includes(query) || a.artist.toLowerCase().includes(query));
+  return [...library.albums.values()].filter(a => a.name.toLowerCase().includes(query) || a.artist.toLowerCase().includes(query));
 });
 </script>

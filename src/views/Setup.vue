@@ -87,7 +87,7 @@ async function onSubmit() {
     await logIn(baseUrl.value, username.value, password.value);
     appState.baseUrl = baseUrl.value;
 
-    router.replace("/home");
+    router.replace({ name: "dashboard" });
   } catch (e) {
     error.value = String(e);
   } finally {

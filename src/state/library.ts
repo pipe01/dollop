@@ -13,7 +13,7 @@ export const useLibraryStore = defineStore("library", {
     state() {
         return {
             isLoaded: false,
-            albums: [] as Album[],
+            albums: new Map<string, Album>(),
         }
     },
     actions: {
@@ -27,12 +27,12 @@ export const useLibraryStore = defineStore("library", {
 
             console.log(response.Items[0]);
 
-            this.albums = response.Items.map(i => ({
+            this.albums = new Map<string, Album>(response.Items.map(i => [i.Id!, {
                 jellyfinId: i.Id!,
                 name: i.Name!,
                 artist: i.Artists!.join(", "),
                 artUrl: `${appStore.baseUrl}/Items/${i.Id}/Images/Primary?tag=${i.ImageTags?.Primary}`,
-            }));
+            }]));
 
             this.isLoaded = true;
         }

@@ -16,6 +16,10 @@ async fn log_in(
 ) -> Result<(), AppError> {
     let mut state = state.lock().await;
 
+    if state.jellyfin().is_some() {
+        return Ok(());
+    }
+
     state.log_in(base_url, username, password).await?;
 
     Ok(())
