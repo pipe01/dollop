@@ -3,6 +3,7 @@ use thiserror::Error;
 
 use crate::{
     jellyfin::{Jellyfin, JellyfinError},
+    queue_player::QueuePlayer,
     url_player::UrlPlayer,
 };
 
@@ -30,7 +31,7 @@ impl Serialize for AppError {
 pub struct AppState {
     jellyfin: Option<Jellyfin>,
 
-    player: Option<UrlPlayer>,
+    player: Option<QueuePlayer>,
 }
 
 impl AppState {
@@ -45,11 +46,11 @@ impl AppState {
         self.jellyfin.as_ref()
     }
 
-    pub fn player(&mut self) -> Option<&UrlPlayer> {
+    pub fn player(&mut self) -> Option<&QueuePlayer> {
         if self.player.is_some() {
             self.player.as_ref()
         } else if let Some(jellyfin) = &self.jellyfin {
-            self.player = Some(UrlPlayer::new(jellyfin.http_client().clone()));
+            self.player = Some(QueuePlayer::new(jellyfin.http_client().clone()));
             self.player.as_ref()
         } else {
             None

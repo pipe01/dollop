@@ -61,7 +61,7 @@
         <div class="flex items-center gap-5">
           <FontAwesomeIcon :icon="faShuffle" class="text-gray-400" />
           <FontAwesomeIcon :icon="faBackwardStep" class="text-gray-400" />
-          <PlayPauseButton />
+          <PlayPauseButton @click="onPlayPauseClick" />
           <FontAwesomeIcon :icon="faForwardStep" class="text-gray-400" />
           <FontAwesomeIcon :icon="faRepeat" class="text-gray-400" />
         </div>
@@ -91,6 +91,7 @@ import { faBackwardStep } from "@fortawesome/free-solid-svg-icons/faBackwardStep
 import { faForwardStep } from "@fortawesome/free-solid-svg-icons/faForwardStep";
 import { faShuffle } from "@fortawesome/free-solid-svg-icons/faShuffle";
 import { faRepeat } from "@fortawesome/free-solid-svg-icons/faRepeat";
+import { playerGetState, playerPause, playerPlay } from "@/generated/commands.ts";
 
 const sidebarSearchQuery = ref("");
 
@@ -102,4 +103,14 @@ const filteredAlbums = computed(() => {
 
   return [...library.albums.values()].filter(a => a.name.toLowerCase().includes(query) || a.artist.toLowerCase().includes(query));
 });
+
+async function onPlayPauseClick() {
+  const playerState = await playerGetState();
+
+  if (playerState.playing) {
+    await playerPause();
+  } else {
+    await playerPlay();
+  }
+}
 </script>

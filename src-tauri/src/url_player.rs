@@ -10,9 +10,9 @@ use tracing::debug;
 
 #[derive(Serialize)]
 pub struct State {
-    playing: bool,
-    position: Duration,
-    volume: f32,
+    pub playing: bool,
+    pub position: f32,
+    pub volume: f32,
 }
 
 /// Low level player, it simply plays a URL from start to finish.
@@ -37,6 +37,7 @@ impl UrlPlayer {
     pub async fn play_url(&self, url: &str) -> Result<(), Box<dyn std::error::Error>> {
         self.player.clear();
         self.player.play();
+        self.player.set_volume(0.1);
 
         let stream = HttpStream::new(self.http_client.clone(), url.parse().unwrap()).await?;
 
@@ -66,7 +67,7 @@ impl UrlPlayer {
     pub fn state(&self) -> State {
         State {
             playing: !self.player.is_paused(),
-            position: self.player.get_pos(),
+            position: self.player.get_pos().as_secs_f32(),
             volume: self.player.volume(),
         }
     }
@@ -77,5 +78,14 @@ impl UrlPlayer {
 
     pub fn play(&self) {
         self.player.play();
+    }
+
+    pub async fn sleep_until_end(&self) {
+        let player = self.player.clone();
+        tokio::task::spawn_blocking(move || {
+            player.sleep_until_end();
+        })
+        .await
+        .unwrap();
     }
 }
