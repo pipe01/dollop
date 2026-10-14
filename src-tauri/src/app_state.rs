@@ -29,8 +29,11 @@ impl AppState {
         Self { jellyfin: None }
     }
 
-    pub fn jellyfin(&mut self) -> &mut Option<Jellyfin> {
-        &mut self.jellyfin
+    pub fn jellyfin(&self) -> Option<&Jellyfin> {
+        self.jellyfin.as_ref()
+    }
+    pub fn jellyfin_mut(&mut self) -> Option<&mut Jellyfin> {
+        self.jellyfin.as_mut()
     }
 
     pub async fn log_in(

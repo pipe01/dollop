@@ -1,6 +1,7 @@
 mod app_state;
 mod jellyfin;
 
+use jellyfin_api::{BaseItemDtoQueryResult, BaseItemKind};
 use tauri::{Manager, State};
 use tokio::sync::Mutex;
 
@@ -27,6 +28,113 @@ async fn log_out(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
     Ok(())
 }
 
+#[tauri::command]
+async fn get_items(
+    state: State<'_, Mutex<AppState>>,
+    include_types: Vec<BaseItemKind>,
+) -> Result<BaseItemDtoQueryResult, AppError> {
+    let state = state.lock().await;
+    let jf = state.jellyfin().unwrap();
+    let user_id = jf.user().unwrap().id.unwrap().to_string();
+
+    let resp = jf
+        .client()
+        .get_items(
+            Some(user_id),
+            Option::<String>::None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Option::<String>::None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Option::<String>::None,
+            Option::<String>::None,
+            Option::<String>::None,
+            Option::<String>::None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Option::<String>::None,
+            None,
+            Option::<String>::None,
+            None,
+            None,
+            Some(include_types),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Option::<String>::None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Option::<String>::None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Option::<String>::None,
+            Option::<String>::None,
+            Option::<String>::None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+
+    Ok(resp)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -35,7 +143,7 @@ pub fn run() {
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![log_in, log_out])
+        .invoke_handler(tauri::generate_handler![log_in, log_out, get_items])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

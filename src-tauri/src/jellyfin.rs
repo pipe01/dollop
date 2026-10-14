@@ -1,5 +1,5 @@
 use gethostname::gethostname;
-use jellyfin_api::{ApiError, ApiOpError, HttpError};
+use jellyfin_api::{ApiError, ApiOpError, UserDto};
 use std::{collections::BTreeMap, env};
 use thiserror::Error;
 
@@ -37,7 +37,7 @@ pub struct Jellyfin {
     base_url: String,
     client: jellyfin_api::HttpClient,
 
-    username: Option<String>,
+    user: Option<UserDto>,
 }
 
 impl Jellyfin {
@@ -47,8 +47,16 @@ impl Jellyfin {
         Self {
             base_url,
             client,
-            username: None,
+            user: None,
         }
+    }
+
+    pub fn client(&self) -> &jellyfin_api::HttpClient {
+        &self.client
+    }
+
+    pub fn user(&self) -> Option<&UserDto> {
+        self.user.as_ref()
     }
 
     fn get_headers(token: Option<&str>) -> BTreeMap<String, String> {
@@ -93,7 +101,7 @@ impl Jellyfin {
         );
 
         let user = new_client.get_current_user().await?;
-        self.username = Some(user.name.unwrap().unwrap());
+        self.user = Some(user);
         self.client = new_client;
 
         Ok(())

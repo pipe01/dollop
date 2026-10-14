@@ -1,5 +1,5 @@
 [input]
-source_dir = "src-tauri/src"
+source_dir = "."
 exclude = [
     "tests",
     "target",
