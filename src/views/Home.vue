@@ -16,9 +16,13 @@
       >
         <h1 class="ms-2 mt-2 mb-5 font-bold text-white">Your Library</h1>
 
+        <div class="mb-2 flex px-2">
+          <SmallSearchBox @input="v => sidebarSearchQuery = v" />
+        </div>
+
         <div v-if="library.isLoaded" class="flex flex-col overflow-y-scroll">
           <div
-            v-for="album in library.albums"
+            v-for="album in filteredAlbums"
             class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-2 rounded-md p-1.5 hover:bg-white/7"
           >
             <div class="relative size-12 overflow-hidden rounded-md">
@@ -67,19 +71,32 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from "vue";
+
+import { useLibraryStore } from "../state/library.ts";
+
 import Panel from "@/components/Panel.vue";
 import ResizablePanel from "@/components/ResizablePanel.vue";
 import PlayPauseButton from "../components/PlayPauseButton.vue";
+import TimeBar from "../components/TimeBar.vue";
+import HomeTopBar from "../components/HomeTopBar.vue";
+import SmallSearchBox from "../components/SmallSearchBox.vue";
+
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
+import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 import { faBackwardStep } from "@fortawesome/free-solid-svg-icons/faBackwardStep";
 import { faForwardStep } from "@fortawesome/free-solid-svg-icons/faForwardStep";
 import { faShuffle } from "@fortawesome/free-solid-svg-icons/faShuffle";
 import { faRepeat } from "@fortawesome/free-solid-svg-icons/faRepeat";
-import TimeBar from "../components/TimeBar.vue";
-import HomeTopBar from "../components/HomeTopBar.vue";
-import { useLibraryStore } from "../state/library.ts";
-import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
+
+const sidebarSearchQuery = ref("");
 
 const library = useLibraryStore();
 library.load();
+
+const filteredAlbums = computed(() => {
+  const query = sidebarSearchQuery.value.toLowerCase();
+
+  return library.albums.filter(a => a.name.toLowerCase().includes(query) || a.artist.toLowerCase().includes(query));
+});
 </script>

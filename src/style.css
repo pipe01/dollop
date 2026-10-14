@@ -15,4 +15,17 @@
             transform: translateY(0);
         }
     }
+
+    --animate-appear-right: appear-right 0.2s ease-out;
+
+    @keyframes appear-right {
+        0% {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+        100% {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
 }
