@@ -2,7 +2,11 @@
   <div class="flex items-center">
     <span class="w-10 text-end text-xs text-[#b3b3b3]">{{ enabled ? formatDurationShort(position!) : "--:--" }}</span>
 
-    <Slider :model-value="enabled ? props.position! / props.duration! : 0" @update:model-value="throttledSeek" class="mx-2 grow" />
+    <Slider
+      :model-value="enabled ? props.position! / props.duration! : 0"
+      @update:model-value="throttledSeek"
+      class="mx-2 grow"
+    />
 
     <span @click="timeLeftMode = !timeLeftMode" class="w-10 text-xs text-[#b3b3b3]">{{
       enabled
