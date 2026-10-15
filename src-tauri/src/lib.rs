@@ -1,4 +1,5 @@
 mod app_state;
+mod async_queue;
 mod jellyfin;
 mod queue_player;
 mod url_player;
@@ -12,7 +13,7 @@ use tracing::info;
 
 use crate::{
     app_state::{AppError, AppState},
-    queue_player::QueuedTrack,
+    queue_player::{PlayerAction, Track},
 };
 
 #[tauri::command]
@@ -158,12 +159,15 @@ async fn play_song(state: State<'_, Mutex<AppState>>, id: String) -> Result<(), 
         id
     );
 
-    state.player().unwrap().stop();
-    state.player().unwrap().enqueue(QueuedTrack {
-        id,
-        url,
-        duration: Duration::ZERO,
-    });
+    state
+        .player()
+        .unwrap()
+        .enqueue(Track {
+            id,
+            url,
+            duration: Duration::ZERO,
+        })
+        .await;
 
     info!("Playing song");
 
@@ -171,26 +175,8 @@ async fn play_song(state: State<'_, Mutex<AppState>>, id: String) -> Result<(), 
 }
 
 #[tauri::command]
-async fn player_play(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
-    state.lock().await.player().unwrap().play().unwrap();
-    Ok(())
-}
-
-#[tauri::command]
-async fn player_pause(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
-    state.lock().await.player().unwrap().pause().unwrap();
-    Ok(())
-}
-
-#[tauri::command]
-async fn player_set_volume(state: State<'_, Mutex<AppState>>, volume: f32) -> Result<(), ()> {
-    state
-        .lock()
-        .await
-        .player()
-        .unwrap()
-        .set_volume(volume)
-        .unwrap();
+async fn player_action(state: State<'_, Mutex<AppState>>, action: PlayerAction) -> Result<(), ()> {
+    state.lock().await.player().unwrap().do_action(action).await;
     Ok(())
 }
 
@@ -214,9 +200,7 @@ pub fn run() {
             log_out,
             get_items,
             play_song,
-            player_play,
-            player_pause,
-            player_set_volume,
+            player_action,
             player_get_state,
         ])
         .run(tauri::generate_context!())

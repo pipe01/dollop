@@ -1,7 +1,6 @@
 use serde::Serialize;
 use tauri::AppHandle;
 use thiserror::Error;
-use tokio::sync::mpsc;
 
 use crate::{
     jellyfin::{Jellyfin, JellyfinError},

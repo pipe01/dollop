@@ -7,6 +7,12 @@ export interface State {
   volume: number;
 }
 
+export interface Track {
+  id: string;
+  url: string;
+  duration: number;
+}
+
 export interface BaseItemDtoQueryResult {
   Items?: BaseItemDto[];
   StartIndex?: number;
@@ -448,6 +454,14 @@ export interface NameGuidPair {
   Id?: string;
   Name?: string | null;
 }
+
+export type PlayerAction =
+  | "Play"
+  | "Pause"
+  | "Previous"
+  | "Next"
+  | { SetVolume: number }
+  | { Enqueue: Track };
 
 export type VideoType =
   | "VideoFile"

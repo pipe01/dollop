@@ -1,38 +1,124 @@
-use std::{
-    collections::VecDeque,
-    sync::{Arc, Mutex},
-    time::Duration,
-};
+use std::{collections::VecDeque, sync::Arc, time::Duration};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
-use tracing::error;
+use tokio::sync::{Mutex, Notify};
+use tracing::{debug, error};
 
 use crate::url_player::{self, UrlPlayer};
 
-#[derive(Serialize, Clone)]
-pub struct QueuedTrack {
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Track {
     pub id: String,
     pub url: String,
     pub duration: Duration,
 }
 
-struct State {
-    queue: VecDeque<QueuedTrack>,
-    running: bool,
+pub struct PlayQueue {
+    context: Vec<Track>,
+    context_pos: usize,
+    pub loop_context: bool,
+
+    up_next: VecDeque<Track>,
+
+    notify: Notify,
+}
+
+impl PlayQueue {
+    fn new() -> Self {
+        Self {
+            context: vec![],
+            context_pos: 0,
+            loop_context: false,
+            up_next: VecDeque::new(),
+            notify: Notify::new(),
+        }
+    }
+
+    fn peek(&self) -> Option<&Track> {
+        self.up_next.back().or_else(|| {
+            let mut index = self.context_pos + 1;
+            if self.loop_context {
+                index %= self.context.len();
+            }
+
+            self.context.get(index)
+        })
+    }
+
+    pub fn clear(&mut self) {
+        self.context.clear();
+        self.context_pos = 0;
+        self.up_next.clear();
+    }
+
+    fn dequeue(&mut self) -> Option<Track> {
+        self.up_next.pop_back().or_else(|| {
+            self.context_pos += 1;
+
+            if self.context_pos == self.context.len() {
+                if self.loop_context {
+                    self.context_pos = 0;
+                } else {
+                    return None;
+                }
+            } else if self.context_pos > self.context.len() {
+                return None;
+            }
+
+            Some(self.context[self.context_pos].clone())
+        })
+    }
+
+    async fn dequeue_wait(&mut self) -> Track {
+        loop {
+            if let Some(track) = self.dequeue() {
+                return track;
+            }
+
+            self.notify.notified().await;
+        }
+    }
+
+    pub fn context_pos(&self) -> usize {
+        self.context_pos
+    }
+    pub fn set_context_pos(&mut self, pos: usize) {
+        self.context_pos = pos.clamp(0, self.context.len() - 1);
+
+        if self.peek().is_some() {
+            self.notify.notify_one();
+        }
+    }
+
+    pub fn enqueue_next(&mut self, track: Track) {
+        self.up_next.push_front(track);
+        self.notify.notify_one();
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub enum PlayerAction {
+    Play,
+    Pause,
+    Previous,
+    Next,
+    SetVolume(f32),
+    Enqueue(Track),
 }
 
 #[derive(Serialize, Clone)]
 pub enum PlayerEvent {
-    TrackQueued(QueuedTrack),
-    PlayingTrack(QueuedTrack),
+    TrackQueued(Track),
+    PlayingTrack(Track),
     State(url_player::State),
 }
 
+#[derive(Clone)]
 pub struct QueuePlayer {
     app: AppHandle,
     player: Arc<UrlPlayer>,
-    state: Arc<Mutex<State>>,
+    queue: Arc<Mutex<PlayQueue>>,
 }
 
 impl QueuePlayer {
@@ -40,12 +126,9 @@ impl QueuePlayer {
         let inst = Self {
             app,
             player: Arc::new(UrlPlayer::new(http_client.clone())),
-            state: Arc::new(Mutex::new(State {
-                queue: VecDeque::new(),
-                running: false,
-            })),
+            queue: Arc::new(Mutex::new(PlayQueue::new())),
         };
-
+        inst.start_loop();
         inst
     }
 
@@ -53,49 +136,39 @@ impl QueuePlayer {
         self.player.player().stop();
     }
 
-    pub fn enqueue(&self, track: QueuedTrack) {
-        let mut s = self.state.lock().unwrap();
+    pub async fn enqueue(&self, track: Track) {
+        let mut queue = self.queue.lock().await;
 
-        // We add to the queue and check if the loop is running while holding the state lock
+        queue.enqueue_next(track.clone());
 
-        s.queue.push_back(track.clone());
-
-        if !s.running {
-            s.running = true;
-            drop(s);
-            self.start_loop();
-        }
+        debug!(track.id, "Queued track");
 
         let _ = self.app.emit("track-queued", track);
     }
 
     fn start_loop(&self) {
-        let state = self.state.clone();
-        let player = self.player.clone();
-        let app = self.app.clone();
+        let this = self.clone();
 
-        // This loop will run for as long as there are tracks in the queue; it will exit once it's empty
+        debug!("Starting queue player loop");
+
         tokio::spawn(async move {
             loop {
-                let next = {
-                    let mut s = state.lock().unwrap();
+                debug!("Waiting for next track");
 
-                    match s.queue.pop_front() {
-                        Some(track) => track,
-                        None => {
-                            s.running = false;
-                            break;
-                        }
-                    }
+                let next = {
+                    let mut queue = this.queue.lock().await;
+                    queue.dequeue_wait().await
                 };
 
-                let _ = app.emit("track-started", next.clone());
+                debug!(next.id, "Got track");
 
-                if let Err(e) = player.play_url(next.url.as_str()).await {
+                let _ = this.app.emit("track-started", next.clone());
+
+                if let Err(e) = this.player.play_url(next.url.as_str()).await {
                     error!("play_url failed: {e}");
                     continue;
                 }
-                player.sleep_until_end().await;
+                this.player.sleep_until_end().await;
             }
         });
     }
@@ -121,5 +194,16 @@ impl QueuePlayer {
 
     pub fn state(&self) -> url_player::State {
         self.player.state()
+    }
+
+    pub async fn do_action(&self, action: PlayerAction) {
+        match action {
+            PlayerAction::Play => self.player.player().play(),
+            PlayerAction::Pause => self.player.player().pause(),
+            PlayerAction::Previous => {}
+            PlayerAction::Next => {}
+            PlayerAction::Enqueue(track) => self.enqueue(track).await,
+            PlayerAction::SetVolume(vol) => self.player.player().set_volume(vol),
+        }
     }
 }

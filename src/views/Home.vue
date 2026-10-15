@@ -62,17 +62,7 @@
 
     <div class="grid grid-cols-3">
       <div></div>
-      <div class="flex flex-col items-center justify-center gap-2">
-        <div class="flex items-center gap-5">
-          <FontAwesomeIcon :icon="faShuffle" class="text-gray-400" />
-          <FontAwesomeIcon :icon="faBackwardStep" class="text-gray-400" />
-          <PlayPauseButton @click="onPlayPauseClick" />
-          <FontAwesomeIcon :icon="faForwardStep" class="text-gray-400" />
-          <FontAwesomeIcon :icon="faRepeat" class="text-gray-400" />
-        </div>
-
-        <TimeBar class="max-w-180 self-stretch" />
-      </div>
+      <PlayerControlBar v-if="playerState" :playing="playerState.playing" />
       <div></div>
     </div>
   </div>
@@ -85,18 +75,14 @@ import { useLibraryStore } from "../state/library.ts";
 
 import Panel from "@/components/Panel.vue";
 import ResizablePanel from "@/components/ResizablePanel.vue";
-import PlayPauseButton from "../components/PlayPauseButton.vue";
-import TimeBar from "../components/TimeBar.vue";
 import HomeTopBar from "../components/HomeTopBar.vue";
 import SmallSearchBox from "../components/SmallSearchBox.vue";
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
-import { faBackwardStep } from "@fortawesome/free-solid-svg-icons/faBackwardStep";
-import { faForwardStep } from "@fortawesome/free-solid-svg-icons/faForwardStep";
-import { faShuffle } from "@fortawesome/free-solid-svg-icons/faShuffle";
-import { faRepeat } from "@fortawesome/free-solid-svg-icons/faRepeat";
-import { playerGetState, playerPause, playerPlay } from "@/generated/commands.ts";
+import { playerGetState, playerAction } from "@/generated/commands.ts";
+import PlayerControlBar from "@/components/PlayerControlBar.vue";
+import { State } from "@/generated/types.ts";
 
 const sidebarSearchQuery = ref("");
 
@@ -109,13 +95,10 @@ const filteredAlbums = computed(() => {
   return [...library.albums.values()].filter(a => a.name.toLowerCase().includes(query) || a.artist.toLowerCase().includes(query));
 });
 
-async function onPlayPauseClick() {
-  const playerState = await playerGetState();
+const playerState = ref<State>();
 
-  if (playerState.playing) {
-    await playerPause();
-  } else {
-    await playerPlay();
-  }
-}
+playerGetState().then(s => {
+  console.log(s);
+  playerState.value = s
+});
 </script>
