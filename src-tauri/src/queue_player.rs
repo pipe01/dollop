@@ -228,6 +228,8 @@ impl QueuePlayer {
                     continue;
                 }
                 this.audio.sleep_until_end().await;
+
+                let _ = this.send_updated_state();
             }
         });
     }
