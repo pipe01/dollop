@@ -1,6 +1,6 @@
 <template>
   <div
-    class="animate-appear-down grid size-full h-screen w-screen grid-rows-[70px_1fr_70px] gap-2 p-2"
+    class="animate-appear-down grid size-full h-screen w-screen grid-rows-[64px_1fr_72px] p-2"
   >
     <div>
       <HomeTopBar />
@@ -23,7 +23,7 @@
         <div v-if="library.isLoaded" class="flex flex-col overflow-y-scroll">
           <router-link
             v-for="album in filteredAlbums"
-            class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-2 rounded-md p-1.5 hover:bg-white/7"
+            class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 hover:bg-white/7"
             :to="{ name: 'album', params: { id: album.jellyfinId } }"
           >
             <div class="relative size-12 overflow-hidden rounded-md">
