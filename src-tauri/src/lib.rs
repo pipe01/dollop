@@ -158,15 +158,11 @@ async fn play_song(state: State<'_, Mutex<AppState>>, id: String) -> Result<(), 
         id
     );
 
-    state
-        .player()
-        .unwrap()
-        .enqueue(QueuedTrack {
-            id,
-            url,
-            duration: Duration::ZERO,
-        })
-        .await;
+    state.player().unwrap().enqueue(QueuedTrack {
+        id,
+        url,
+        duration: Duration::ZERO,
+    });
 
     info!("Playing song");
 
@@ -175,13 +171,13 @@ async fn play_song(state: State<'_, Mutex<AppState>>, id: String) -> Result<(), 
 
 #[tauri::command]
 async fn player_play(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
-    state.lock().await.player().unwrap().player().play();
+    state.lock().await.player().unwrap().play().unwrap();
     Ok(())
 }
 
 #[tauri::command]
 async fn player_pause(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
-    state.lock().await.player().unwrap().player().pause();
+    state.lock().await.player().unwrap().pause().unwrap();
     Ok(())
 }
 
@@ -192,14 +188,14 @@ async fn player_set_volume(state: State<'_, Mutex<AppState>>, volume: f32) -> Re
         .await
         .player()
         .unwrap()
-        .player()
-        .set_volume(volume);
+        .set_volume(volume)
+        .unwrap();
     Ok(())
 }
 
 #[tauri::command]
 async fn player_get_state(state: State<'_, Mutex<AppState>>) -> Result<url_player::State, ()> {
-    Ok(state.lock().await.player().unwrap().player().state())
+    Ok(state.lock().await.player().unwrap().state())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -208,7 +204,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .setup(|app| {
-            app.manage(Mutex::new(AppState::new()));
+            app.manage(Mutex::new(AppState::new(app.handle().clone())));
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())

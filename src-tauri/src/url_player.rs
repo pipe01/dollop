@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::time::Duration;
 
 use rodio::Decoder;
 use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player};
@@ -8,7 +7,7 @@ use stream_download::http::HttpStream;
 use stream_download::{StreamDownload, storage::memory::MemoryStorageProvider};
 use tracing::debug;
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub struct State {
     pub playing: bool,
     pub position: f32,
@@ -32,6 +31,10 @@ impl UrlPlayer {
             _sink: sink,
             http_client,
         }
+    }
+
+    pub fn player(&self) -> Arc<Player> {
+        self.player.clone()
     }
 
     pub async fn play_url(&self, url: &str) -> Result<(), Box<dyn std::error::Error>> {
@@ -60,24 +63,12 @@ impl UrlPlayer {
         Ok(())
     }
 
-    pub fn set_volume(&self, volume: f32) {
-        self.player.set_volume(volume);
-    }
-
     pub fn state(&self) -> State {
         State {
             playing: !self.player.is_paused(),
             position: self.player.get_pos().as_secs_f32(),
             volume: self.player.volume(),
         }
-    }
-
-    pub fn pause(&self) {
-        self.player.pause();
-    }
-
-    pub fn play(&self) {
-        self.player.play();
     }
 
     pub async fn sleep_until_end(&self) {

@@ -1,10 +1,11 @@
 use serde::Serialize;
+use tauri::AppHandle;
 use thiserror::Error;
+use tokio::sync::mpsc;
 
 use crate::{
     jellyfin::{Jellyfin, JellyfinError},
     queue_player::QueuePlayer,
-    url_player::UrlPlayer,
 };
 
 #[derive(Error, Debug)]
@@ -27,16 +28,17 @@ impl Serialize for AppError {
         serializer.serialize_str(self.to_string().as_ref())
     }
 }
-
 pub struct AppState {
+    app: AppHandle,
     jellyfin: Option<Jellyfin>,
 
     player: Option<QueuePlayer>,
 }
 
 impl AppState {
-    pub fn new() -> Self {
+    pub fn new(app: AppHandle) -> Self {
         Self {
+            app,
             jellyfin: None,
             player: None,
         }
@@ -50,7 +52,10 @@ impl AppState {
         if self.player.is_some() {
             self.player.as_ref()
         } else if let Some(jellyfin) = &self.jellyfin {
-            self.player = Some(QueuePlayer::new(jellyfin.http_client().clone()));
+            self.player = Some(QueuePlayer::new(
+                self.app.clone(),
+                jellyfin.http_client().clone(),
+            ));
             self.player.as_ref()
         } else {
             None
