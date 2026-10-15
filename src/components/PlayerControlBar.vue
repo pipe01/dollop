@@ -34,7 +34,7 @@
       <TimeBar
         class="max-w-180 grow"
         :duration="currentDuration"
-        :position="currentPosition"
+        :position="guessedPosition"
         @seek="(pos) => $emit('seek', pos)"
       />
     </div>
@@ -42,6 +42,8 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from "vue";
+
 import PlayPauseButton from "../components/PlayPauseButton.vue";
 import TimeBar from "../components/TimeBar.vue";
 
@@ -56,11 +58,12 @@ defineEmits<{
   (ev: "pause"): void;
   (ev: "previous"): void;
   (ev: "next"): void;
-  (ev: "seek", positon: number): void;
+  (ev: "seek", position: number): void;
 }>();
 
-defineProps<{
+const props = defineProps<{
   playing: boolean;
+  stateUpdateTime: number;
   currentDuration?: number;
   currentPosition?: number;
   canPlay: boolean;
@@ -69,4 +72,17 @@ defineProps<{
   canNext: boolean;
   canRepeat: boolean;
 }>();
+
+const guessedPosition = ref<number>();
+
+function updateGuessedPosition() {
+  if (props.currentPosition != null) {
+    guessedPosition.value = props.currentPosition + (props.playing ? (performance.now() - props.stateUpdateTime) / 1000 : 0);
+  } else {
+    guessedPosition.value = undefined;
+  }
+
+  requestAnimationFrame(updateGuessedPosition);
+}
+updateGuessedPosition();
 </script>

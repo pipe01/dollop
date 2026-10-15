@@ -103,6 +103,7 @@
       <PlayerControlBar
         v-if="playerState"
         :playing="playerState.playing"
+        :state-update-time="playerState.updatedAt"
         :current-duration="playerState.current_track?.duration"
         :current-position="playerState.position"
         @pause="playerAction('Pause')"
@@ -174,13 +175,14 @@ const filteredAlbums = computed(() => {
   );
 });
 
-const playerState = ref<State>();
-listen("player-state", (s) => (playerState.value = s.payload as State));
+const playerState = ref<State & { updatedAt: number }>();
+listen("player-state", (s) => (playerState.value = { ...(s.payload as State), updatedAt: performance.now() }));
 async function refreshState() {
-  playerState.value = await playerGetState();
+  const state = await playerGetState();
+  playerState.value = { ...state, updatedAt: performance.now() };
 }
 refreshState();
-useIntervalFn(refreshState, 250);
+useIntervalFn(refreshState, 2000);
 
 const currentPlayingAlbum = computedAsync(async () => {
   if (playerState.value?.current_track) return await libraryGetAlbum(playerState.value.current_track.album_id);
