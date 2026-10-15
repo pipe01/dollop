@@ -13,7 +13,7 @@ use tracing::info;
 use crate::{
     app_state::{AppError, AppState},
     library::{Album, Song},
-    queue_player::{PlayerAction, Track},
+    queue_player::PlayerAction,
 };
 
 #[tauri::command]
@@ -84,21 +84,13 @@ async fn library_get_album_songs(
 async fn play_song(state: State<'_, Mutex<AppState>>, id: String) -> Result<(), AppError> {
     let state = state.lock().await;
 
-    let url = format!(
-        "{}/Audio/{}/stream",
-        state.jellyfin().unwrap().base_url(),
-        id
-    );
-
-    state
-        .player()
+    let song = state
+        .library()
         .unwrap()
-        .do_action(PlayerAction::Enqueue(Track {
-            id,
-            url,
-            duration: Duration::ZERO,
-        }))
-        .await;
+        .get_song(&id)
+        .ok_or_else(|| AppError::MissingSong(id.clone()))?;
+
+    state.player().unwrap().enqueue(song).await;
 
     info!("Playing song");
 

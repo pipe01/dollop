@@ -8,21 +8,14 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::{Mutex, Notify};
 use tracing::{debug, error};
 
-#[serde_as]
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct Track {
-    pub id: String,
-    pub url: String,
-    #[serde_as(as = "DurationSeconds<f64>")]
-    pub duration: Duration,
-}
+use crate::library::Song;
 
 pub struct PlayQueue {
-    context: Vec<Track>,
+    context: Vec<Song>,
     context_pos: usize,
     pub loop_context: bool,
 
-    up_next: VecDeque<Track>,
+    up_next: VecDeque<Song>,
 
     notify: Arc<Notify>,
 }
@@ -38,7 +31,7 @@ impl PlayQueue {
         }
     }
 
-    fn peek(&self) -> Option<&Track> {
+    fn peek(&self) -> Option<&Song> {
         self.up_next.back().or_else(|| {
             let mut index = self.context_pos + 1;
             if self.loop_context {
@@ -55,7 +48,7 @@ impl PlayQueue {
         self.up_next.clear();
     }
 
-    fn dequeue(&mut self) -> Option<Track> {
+    fn dequeue(&mut self) -> Option<Song> {
         self.up_next.pop_back().or_else(|| {
             self.context_pos += 1;
 
@@ -84,7 +77,7 @@ impl PlayQueue {
         }
     }
 
-    pub fn enqueue_next(&mut self, track: Track) {
+    pub fn enqueue_next(&mut self, track: Song) {
         self.up_next.push_front(track);
         self.notify.notify_one();
     }
@@ -151,12 +144,11 @@ pub enum PlayerAction {
     Previous,
     Next,
     SetVolume(f32),
-    Enqueue(Track),
 }
 
 #[derive(Serialize, Clone)]
 pub struct State {
-    pub current_track: Option<Track>,
+    pub current_track: Option<Song>,
     pub playing: bool,
     pub position: f32,
     pub volume: f32,
@@ -165,19 +157,21 @@ pub struct State {
 #[derive(Clone)]
 pub struct QueuePlayer {
     app: AppHandle,
+    base_url: String,
     audio: Arc<AudioPlayer>,
 
     queue: Arc<Mutex<PlayQueue>>,
     queue_notify: Arc<Notify>,
-    current_track: Arc<std::sync::Mutex<Option<Track>>>,
+    current_track: Arc<std::sync::Mutex<Option<Song>>>,
 }
 
 impl QueuePlayer {
-    pub fn new(app: AppHandle, http_client: reqwest::Client) -> Self {
+    pub fn new(app: AppHandle, base_url: String, http_client: reqwest::Client) -> Self {
         let queue_notify = Arc::new(Notify::new());
 
         let inst = Self {
             app,
+            base_url,
             audio: Arc::new(AudioPlayer::new(http_client.clone())),
             queue: Arc::new(Mutex::new(PlayQueue::new(queue_notify.clone()))),
             queue_notify,
@@ -191,12 +185,10 @@ impl QueuePlayer {
         self.audio.player.stop();
     }
 
-    pub async fn enqueue(&self, track: Track) {
+    pub async fn enqueue(&self, track: &Song) {
         let mut queue = self.queue.lock().await;
 
         queue.enqueue_next(track.clone());
-
-        debug!(track.id, "Queued track");
 
         let _ = self.app.emit("track-queued", track);
     }
@@ -220,14 +212,14 @@ impl QueuePlayer {
                     }
                 };
 
-                debug!(next.id, "Got track");
-
                 *this.current_track.lock().unwrap() = Some(next.clone());
 
                 let _ = this.app.emit("track-started", next.clone());
                 let _ = this.send_updated_state();
 
-                if let Err(e) = this.audio.play_url(next.url.as_str()).await {
+                let url = format!("{}/Audio/{}/stream", this.base_url.clone(), next.id,);
+
+                if let Err(e) = this.audio.play_url(url.as_str()).await {
                     error!("play_url failed: {e}");
                     continue;
                 }
@@ -259,7 +251,6 @@ impl QueuePlayer {
             PlayerAction::Pause => self.audio.player.pause(),
             PlayerAction::Previous => {}
             PlayerAction::Next => {}
-            PlayerAction::Enqueue(track) => self.enqueue(track).await,
             PlayerAction::SetVolume(vol) => self.audio.player.set_volume(vol),
         }
 

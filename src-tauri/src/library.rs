@@ -35,13 +35,13 @@ impl<T: std::fmt::Debug> From<ApiOpError<T>> for LibraryError {
 
 #[derive(Serialize, Clone)]
 pub struct Album {
-    id: String,
-    title: String,
-    artists: Vec<String>,
-    image_tag: Option<String>,
-    year: Option<i32>,
-    total_seconds: f32,
-    song_count: u32,
+    pub id: String,
+    pub title: String,
+    pub artists: Vec<String>,
+    pub image_tag: Option<String>,
+    pub year: Option<i32>,
+    pub total_seconds: f32,
+    pub song_count: u32,
 }
 
 impl From<&Box<BaseItemDto>> for Album {
@@ -68,10 +68,10 @@ impl From<&Box<BaseItemDto>> for Album {
 
 #[derive(Serialize, Clone)]
 pub struct Song {
-    id: String,
-    title: String,
-    album_id: String,
-    duration: f32,
+    pub id: String,
+    pub title: String,
+    pub album_id: String,
+    pub duration: f32,
 }
 
 impl From<&Box<BaseItemDto>> for Song {
@@ -93,6 +93,7 @@ pub struct Library {
     jellyfin: Arc<Jellyfin>,
     albums: Option<OrderedHashMap<String, Album>>,
     album_songs: BTreeMap<String, Vec<Song>>,
+    songs: BTreeMap<String, Song>,
 }
 
 impl Library {
@@ -101,6 +102,7 @@ impl Library {
             jellyfin,
             albums: None,
             album_songs: BTreeMap::new(),
+            songs: BTreeMap::new(),
         }
     }
 
@@ -330,9 +332,16 @@ impl Library {
 
             let songs = resp.items.as_ref().unwrap().iter().map(Into::into);
 
+            self.songs
+                .extend(songs.clone().map(|s: Song| (s.id.clone(), s)));
+
             self.album_songs.insert(album_id.clone(), songs.collect());
         }
 
         Ok(&self.album_songs[&album_id])
+    }
+
+    pub fn get_song(&self, song_id: &String) -> Option<&Song> {
+        self.songs.get(song_id)
     }
 }

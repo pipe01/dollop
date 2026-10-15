@@ -6,7 +6,7 @@ use thiserror::Error;
 
 use crate::{
     jellyfin::{Jellyfin, JellyfinError},
-    library::{self, Library, LibraryError},
+    library::{Library, LibraryError},
     queue_player::QueuePlayer,
 };
 
@@ -22,6 +22,8 @@ pub enum AppError {
     StreamError(#[from] stream_download::http::HttpStreamError<reqwest::Client>),
     #[error("Library error: {0}")]
     LibraryError(#[from] LibraryError),
+    #[error("Missing song: {0}")]
+    MissingSong(String),
 }
 
 impl Serialize for AppError {
@@ -65,6 +67,12 @@ impl AppState {
         }
     }
 
+    pub fn library(&self) -> Option<&Library> {
+        match &self.inner {
+            InnerState::LoggedIn(_, _, library) => Some(library),
+            _ => None,
+        }
+    }
     pub fn library_mut(&mut self) -> Option<&mut Library> {
         match &mut self.inner {
             InnerState::LoggedIn(_, _, library) => Some(library),
@@ -83,13 +91,13 @@ impl AppState {
             return Err(AppError::AlreadyLoggedIn);
         }
 
-        let mut client = Jellyfin::new(base_url);
+        let mut client = Jellyfin::new(base_url.clone());
 
         client.log_in_username(username, password).await?;
 
         let client = Arc::new(client);
 
-        let player = QueuePlayer::new(self.app.clone(), client.http_client().clone());
+        let player = QueuePlayer::new(self.app.clone(), base_url, client.http_client().clone());
         let library = Library::new(client.clone());
 
         self.inner = InnerState::LoggedIn(client, player, library);
