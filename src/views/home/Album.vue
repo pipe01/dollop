@@ -16,7 +16,7 @@
             :icon="faCopy"
             class="-ms-2 cursor-pointer text-lg not-group-hover:invisible"
             title="Copy album name"
-            @click="copy(album.title)"
+            @click="copy(album.title, 'album title')"
           />
         </h1>
 
@@ -99,6 +99,7 @@ import { formatDuration, formatDurationShort } from "@/utils";
 import { libraryGetAlbum, libraryGetAlbumSongs, playSong } from "@/generated/commands";
 import { useAppStore } from "@/state/app";
 import { computedAsync } from "@vueuse/core";
+import { emitter } from "@/events";
 
 const props = defineProps<{
   id: string;
@@ -145,8 +146,10 @@ watch(
   { immediate: true },
 );
 
-function copy(str: string) {
+function copy(str: string, what: string) {
   navigator.clipboard.writeText(str);
+
+  emitter.emit("toast", { message: `Copied ${what} to clipboard`, severity: "info" });
 }
 
 async function startPlaySong(index: number) {
