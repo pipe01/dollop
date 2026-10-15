@@ -3,9 +3,6 @@ mod jellyfin;
 mod library;
 mod queue_player;
 
-use std::time::Duration;
-
-use jellyfin_api::{BaseItemDtoQueryResult, BaseItemKind, ItemFields};
 use tauri::{Manager, State};
 use tokio::sync::Mutex;
 use tracing::info;
@@ -55,7 +52,7 @@ async fn library_get_album(
 ) -> Result<Option<Album>, AppError> {
     let mut state = state.lock().await;
 
-    Ok(state.library_mut().unwrap().get_album(id).await?)
+    Ok(state.library_mut().unwrap().get_album(id).await?.cloned())
 }
 
 #[tauri::command]
@@ -79,12 +76,23 @@ async fn library_get_album_songs(
 ) -> Result<Vec<Song>, AppError> {
     let mut state = state.lock().await;
 
-    Ok(state
+    let album = state
         .library_mut()
         .unwrap()
-        .get_album_songs(album_id)
+        .get_album(album_id)
         .await?
-        .clone())
+        .cloned();
+
+    if let Some(album) = album {
+        Ok(state
+            .library_mut()
+            .unwrap()
+            .get_container_songs(&album)
+            .await?
+            .clone())
+    } else {
+        Err(AppError::MissingSong("".to_string()))
+    }
 }
 
 #[tauri::command]

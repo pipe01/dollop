@@ -1,4 +1,7 @@
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
 
 use jellyfin_api::{ApiError, ApiOpError, BaseItemDto, BaseItemKind, ItemFields};
 use ordered_hash_map::OrderedHashMap;
@@ -34,6 +37,16 @@ impl<T: std::fmt::Debug> From<ApiOpError<T>> for LibraryError {
     }
 }
 
+pub trait SongContainer {
+    fn id(&self) -> String;
+    fn container_type() -> &'static str;
+}
+
+trait JellyfinItem {
+    fn kind() -> BaseItemKind;
+    fn id(&self) -> String;
+}
+
 #[derive(Serialize, Clone)]
 pub struct Album {
     pub id: String,
@@ -45,8 +58,8 @@ pub struct Album {
     pub song_count: u32,
 }
 
-impl From<&Box<BaseItemDto>> for Album {
-    fn from(value: &Box<BaseItemDto>) -> Self {
+impl From<Box<BaseItemDto>> for Album {
+    fn from(value: Box<BaseItemDto>) -> Self {
         Self {
             id: value.id.unwrap().to_string(),
             title: value.name.clone().flatten().unwrap_or_default(),
@@ -67,6 +80,26 @@ impl From<&Box<BaseItemDto>> for Album {
     }
 }
 
+impl JellyfinItem for Album {
+    fn kind() -> BaseItemKind {
+        BaseItemKind::MusicAlbum
+    }
+
+    fn id(&self) -> String {
+        self.id.clone()
+    }
+}
+
+impl SongContainer for Album {
+    fn container_type() -> &'static str {
+        BaseItemKind::MusicAlbum.as_str()
+    }
+
+    fn id(&self) -> String {
+        self.id.clone()
+    }
+}
+
 #[derive(Serialize, Clone)]
 pub struct Song {
     pub id: String,
@@ -76,8 +109,18 @@ pub struct Song {
     pub duration: f32,
 }
 
-impl From<&Box<BaseItemDto>> for Song {
-    fn from(value: &Box<BaseItemDto>) -> Self {
+impl JellyfinItem for Song {
+    fn kind() -> BaseItemKind {
+        BaseItemKind::Audio
+    }
+
+    fn id(&self) -> String {
+        self.id.clone()
+    }
+}
+
+impl From<Box<BaseItemDto>> for Song {
+    fn from(value: Box<BaseItemDto>) -> Self {
         Self {
             id: value.id.unwrap().to_string(),
             title: value.name.clone().flatten().unwrap_or_default(),
@@ -92,35 +135,42 @@ impl From<&Box<BaseItemDto>> for Song {
     }
 }
 
-pub struct Library {
-    jellyfin: Arc<Jellyfin>,
-
-    albums: Option<OrderedHashMap<String, Album>>,
-    album_songs: BTreeMap<String, Vec<Song>>,
-    songs: BTreeMap<String, Song>,
+#[derive(Serialize, Clone)]
+pub struct Playlist {
+    pub id: String,
+    pub title: String,
 }
 
-impl Library {
-    pub fn new(jellyfin: Arc<Jellyfin>) -> Self {
+impl JellyfinItem for Playlist {
+    fn kind() -> BaseItemKind {
+        BaseItemKind::Playlist
+    }
+
+    fn id(&self) -> String {
+        self.id.clone()
+    }
+}
+
+struct CachedItemMap<T: JellyfinItem + From<Box<BaseItemDto>>> {
+    jellyfin: Arc<Jellyfin>,
+    map: Option<OrderedHashMap<String, T>>,
+}
+
+impl<T: JellyfinItem + From<Box<BaseItemDto>>> CachedItemMap<T> {
+    fn new(jellyfin: Arc<Jellyfin>) -> Self {
         Self {
             jellyfin,
-            albums: None,
-            album_songs: BTreeMap::new(),
-            songs: BTreeMap::new(),
+            map: None,
         }
     }
 
-    pub fn clear(&mut self) {
-        self.albums = None;
-        self.album_songs.clear();
-        self.songs.clear();
-
-        debug!("Cleared library cache");
+    fn clear(&mut self) {
+        self.map = None;
     }
 
-    async fn ensure_albums(&mut self) -> Result<(), LibraryError> {
-        if self.albums.is_none() {
-            debug!("Fetching albums list");
+    async fn get(&mut self) -> Result<&OrderedHashMap<String, T>, LibraryError> {
+        if self.map.is_none() {
+            debug!(kind = T::kind().as_str(), "Fetching jellyfin items list");
 
             let user_id = self.jellyfin.user().unwrap().id.unwrap().to_string();
 
@@ -221,35 +271,71 @@ impl Library {
                 .items
                 .unwrap_or_else(|| vec![]);
 
-            let albums_iter = resp.iter().map(|i| {
-                let album: Album = i.into();
+            let items_iter = resp.into_iter().map(|i| {
+                let item: T = i.into();
 
-                (album.id.clone(), album)
+                (item.id().clone(), item)
             });
 
-            self.albums = Some(OrderedHashMap::from_iter(albums_iter));
+            self.map = Some(OrderedHashMap::from_iter(items_iter));
         }
 
-        Ok(())
+        Ok(&self.map.as_ref().unwrap())
+    }
+}
+
+pub struct Library {
+    jellyfin: Arc<Jellyfin>,
+
+    albums: CachedItemMap<Album>,
+    container_songs: HashMap<(&'static str, String), Vec<Song>>,
+    songs: BTreeMap<String, Song>,
+}
+
+impl Library {
+    pub fn new(jellyfin: Arc<Jellyfin>) -> Self {
+        Self {
+            jellyfin: jellyfin.clone(),
+            albums: CachedItemMap::new(jellyfin.clone()),
+            container_songs: HashMap::new(),
+            songs: BTreeMap::new(),
+        }
     }
 
-    pub async fn get_album(&mut self, id: String) -> Result<Option<Album>, LibraryError> {
-        self.ensure_albums().await?;
+    pub fn clear(&mut self) {
+        self.albums.clear();
+        self.container_songs.clear();
+        self.songs.clear();
 
-        Ok(self.albums.as_ref().unwrap().get(&id).cloned())
+        debug!("Cleared library cache");
+    }
+
+    pub async fn get_album(&mut self, id: String) -> Result<Option<&Album>, LibraryError> {
+        let albums = self.albums.get().await?;
+
+        Ok(albums.get(&id))
     }
 
     pub async fn get_albums(&mut self) -> Result<Vec<&Album>, LibraryError> {
-        self.ensure_albums().await?;
+        let albums = self.albums.get().await?;
 
-        Ok(self.albums.as_ref().unwrap().values().collect())
+        Ok(albums.values().collect())
     }
 
-    pub async fn get_album_songs(&mut self, album_id: String) -> Result<&Vec<Song>, LibraryError> {
-        if !self.album_songs.contains_key(&album_id) {
+    pub async fn get_container_songs<T: SongContainer>(
+        &mut self,
+        container: &T,
+    ) -> Result<&Vec<Song>, LibraryError> {
+        let key = (T::container_type(), container.id());
+
+        if !self.container_songs.contains_key(&key) {
             let user_id = self.jellyfin.user().unwrap().id.unwrap().to_string();
 
-            debug!(album_id, "Fetching songs list for album");
+            debug!(
+                cont_type = T::container_type(),
+                id = container.id(),
+                "Fetching songs list for container"
+            );
 
             let resp = self
                 .jellyfin
@@ -293,7 +379,7 @@ impl Library {
                     None,
                     Option::<String>::None,
                     None,
-                    Option::<String>::None,
+                    Some(container.id()),
                     Some(vec![ItemFields::ChildCount]),
                     None,
                     Some(vec![BaseItemKind::Audio]),
@@ -320,7 +406,7 @@ impl Library {
                     None,
                     None,
                     None,
-                    Some(vec![album_id.clone()]),
+                    None,
                     None,
                     None,
                     Option::<String>::None,
@@ -346,15 +432,15 @@ impl Library {
                 )
                 .await?;
 
-            let songs = resp.items.as_ref().unwrap().iter().map(Into::into);
+            let songs = resp.items.unwrap().into_iter().map(Into::into);
 
             self.songs
                 .extend(songs.clone().map(|s: Song| (s.id.clone(), s)));
 
-            self.album_songs.insert(album_id.clone(), songs.collect());
+            self.container_songs.insert(key.clone(), songs.collect());
         }
 
-        Ok(&self.album_songs[&album_id])
+        Ok(&self.container_songs[&key])
     }
 
     pub fn get_song(&self, song_id: &String) -> Option<&Song> {
