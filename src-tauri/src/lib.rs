@@ -1,5 +1,6 @@
 mod app_state;
 mod jellyfin;
+mod library;
 mod queue_player;
 
 use std::time::Duration;
@@ -11,6 +12,7 @@ use tracing::info;
 
 use crate::{
     app_state::{AppError, AppState},
+    library::{Album, Song},
     queue_player::{PlayerAction, Track},
 };
 
@@ -40,116 +42,47 @@ async fn log_out(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
 }
 
 #[tauri::command]
-async fn get_items(
+async fn library_get_album(
     state: State<'_, Mutex<AppState>>,
-    include_types: Vec<BaseItemKind>,
-    album_ids: Option<Vec<String>>,
-) -> Result<BaseItemDtoQueryResult, AppError> {
-    let state = state.lock().await;
-    let jf = state.jellyfin().unwrap();
-    let user_id = jf.user().unwrap().id.unwrap().to_string();
+    id: String,
+) -> Result<Option<Album>, AppError> {
+    let mut state = state.lock().await;
 
-    let resp = jf
-        .client()
-        .get_items(
-            Some(user_id),
-            Option::<String>::None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            Option::<String>::None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            Option::<String>::None,
-            Option::<String>::None,
-            Option::<String>::None,
-            Option::<String>::None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            Option::<String>::None,
-            None,
-            Option::<String>::None,
-            Some(vec![ItemFields::ChildCount]),
-            None,
-            Some(include_types),
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            Option::<String>::None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            album_ids,
-            None,
-            None,
-            Option::<String>::None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            Option::<String>::None,
-            Option::<String>::None,
-            Option::<String>::None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-        )
-        .await
-        .unwrap();
+    Ok(state.library_mut().unwrap().get_album(id).await?)
+}
 
-    Ok(resp)
+#[tauri::command]
+async fn library_get_albums(state: State<'_, Mutex<AppState>>) -> Result<Vec<Album>, AppError> {
+    let mut state = state.lock().await;
+
+    Ok(state
+        .library_mut()
+        .unwrap()
+        .get_albums()
+        .await?
+        .into_iter()
+        .cloned()
+        .collect())
+}
+
+#[tauri::command]
+async fn library_get_album_songs(
+    state: State<'_, Mutex<AppState>>,
+    album_id: String,
+) -> Result<Vec<Song>, AppError> {
+    let mut state = state.lock().await;
+
+    Ok(state
+        .library_mut()
+        .unwrap()
+        .get_album_songs(album_id)
+        .await?
+        .clone())
 }
 
 #[tauri::command]
 async fn play_song(state: State<'_, Mutex<AppState>>, id: String) -> Result<(), AppError> {
-    let mut state = state.lock().await;
+    let state = state.lock().await;
 
     let url = format!(
         "{}/Audio/{}/stream",
@@ -196,7 +129,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             log_in,
             log_out,
-            get_items,
+            library_get_album,
+            library_get_albums,
+            library_get_album_songs,
             play_song,
             player_action,
             player_get_state,

@@ -16,38 +16,39 @@
 
       <div class="flex flex-col">
         <h1 class="group mt-auto text-5xl font-extrabold">
-          {{ album.name }}
+          {{ album.title }}
           <FontAwesomeIcon
             :icon="faCopy"
             class="-ms-2 cursor-pointer text-lg not-group-hover:invisible"
             title="Copy album name"
-            @click="copy(album.name)"
+            @click="copy(album.title)"
           />
         </h1>
 
         <h3 class="ms-1 mt-2 text-sm">
-          <span class="font-bold">{{ album.artist }}</span>
+          <span class="font-bold">{{ album.artists.join(", ") }}</span>
           <span class="opacity-70">
             •
             {{ album.year }}
             •
-            {{ album.songCount }} song{{ album.songCount === 1 ? "" : "s" }}
+            {{ album.song_count }} song{{ album.song_count === 1 ? "" : "s" }}
             •
-            {{ formatDuration(album.totalSeconds) }}
+            {{ formatDuration(album.total_seconds) }}
           </span>
         </h3>
       </div>
     </div>
 
     <div
+      v-if="!loadingAlbum"
       class="to-panel bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
       :style="{ '--tw-gradient-from': hslToCSS(accentColor, 0.15) }"
     >
       <div class="grid auto-rows-14 grid-cols-[3em_1fr_auto]">
         <div
-          v-for="i in album.songCount"
+          v-for="i in album.song_count"
           class="group contents"
-          :class="{ 'pointer-events-none': !songs[i - 1] }"
+          :class="{ 'pointer-events-none': loadingSongs }"
           @dblclick="startPlaySong(i - 1)"
         >
           <div
@@ -62,16 +63,18 @@
             </span>
           </div>
           <div class="grid items-center group-hover:bg-white/7">
-            <template v-if="songs[i - 1]">{{ songs[i - 1].title }}</template>
+            <template v-if="songs && !loadingSongs">{{
+              songs[i - 1].title
+            }}</template>
             <div
               v-else
               class="h-3 w-8/12 animate-pulse rounded-sm bg-white/40"
             ></div>
           </div>
           <div
-            class="grid items-center rounded-r-md group-hover:bg-white/7 pe-3"
+            class="grid items-center rounded-r-md pe-3 group-hover:bg-white/7"
           >
-            <template v-if="songs[i - 1]">
+            <template v-if="songs && !loadingSongs">
               {{ formatDurationShort(songs[i - 1].duration) }}
             </template>
           </div>
@@ -82,21 +85,27 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from "vue";
+import { onUnmounted, ref, watch } from "vue";
 import { Vibrant } from "node-vibrant/browser";
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faCopy } from "@fortawesome/free-regular-svg-icons/faCopy";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 
-import { useLibraryStore } from "@/state/library";
-import { formatDuration, formatDurationShort } from "@/utils";
-import { playSong } from "@/generated/commands";
+import { formatDuration, formatDurationShort, getAlbumArtUrl } from "@/utils";
+import {
+  libraryGetAlbum,
+  libraryGetAlbumSongs,
+  playSong,
+} from "@/generated/commands";
+import { useAppStore } from "@/state/app";
 import { computedAsync } from "@vueuse/core";
 
 const props = defineProps<{
   id: string;
 }>();
+
+const app = useAppStore();
 
 const accentColor = ref<[number, number, number]>([0, 0, 0]);
 const coverUrl = ref<string>();
@@ -104,10 +113,18 @@ onUnmounted(() => {
   if (coverUrl.value) URL.revokeObjectURL(coverUrl.value);
 });
 
-const library = useLibraryStore();
-
-const album = computed(() => library.albums.get(props.id));
-const songs = computedAsync(() => library.getAlbumSongs(album.value!), []);
+const loadingAlbum = ref(true);
+const album = computedAsync(
+  () => libraryGetAlbum(props.id),
+  null,
+  loadingAlbum,
+);
+const loadingSongs = ref(true);
+const songs = computedAsync(
+  () => libraryGetAlbumSongs(props.id),
+  null,
+  loadingSongs,
+);
 
 function hslToCSS(hsl: [number, number, number], luminance?: number): string {
   return `hsl(${hsl[0] * 360} ${hsl[1] * 100}% ${(luminance ?? hsl[2]) * 100}%)`;
@@ -121,7 +138,7 @@ watch(
     if (coverUrl.value) URL.revokeObjectURL(coverUrl.value);
     coverUrl.value = undefined;
 
-    const resp = await fetch(album.artUrl);
+    const resp = await fetch(getAlbumArtUrl(app.baseUrl, album!));
     const blob = await resp.blob();
 
     const dataUrl = URL.createObjectURL(blob);
@@ -142,7 +159,7 @@ function copy(str: string) {
 }
 
 async function startPlaySong(index: number) {
-  const song = songs.value[index];
+  const song = songs.value?.[index];
 
   if (song) await playSong(song.id);
 }

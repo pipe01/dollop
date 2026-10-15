@@ -1,9 +1,12 @@
+use std::sync::Arc;
+
 use serde::Serialize;
 use tauri::AppHandle;
 use thiserror::Error;
 
 use crate::{
     jellyfin::{Jellyfin, JellyfinError},
+    library::{self, Library, LibraryError},
     queue_player::QueuePlayer,
 };
 
@@ -17,6 +20,8 @@ pub enum AppError {
     HttpError(#[from] reqwest::Error),
     #[error("Streaming error: {0}")]
     StreamError(#[from] stream_download::http::HttpStreamError<reqwest::Client>),
+    #[error("Library error: {0}")]
+    LibraryError(#[from] LibraryError),
 }
 
 impl Serialize for AppError {
@@ -27,37 +32,43 @@ impl Serialize for AppError {
         serializer.serialize_str(self.to_string().as_ref())
     }
 }
+
+enum InnerState {
+    LoggedOut,
+    LoggedIn(Arc<Jellyfin>, QueuePlayer, Library),
+}
+
 pub struct AppState {
     app: AppHandle,
-    jellyfin: Option<Jellyfin>,
-
-    player: Option<QueuePlayer>,
+    inner: InnerState,
 }
 
 impl AppState {
     pub fn new(app: AppHandle) -> Self {
         Self {
             app,
-            jellyfin: None,
-            player: None,
+            inner: InnerState::LoggedOut,
         }
     }
 
     pub fn jellyfin(&self) -> Option<&Jellyfin> {
-        self.jellyfin.as_ref()
+        match &self.inner {
+            InnerState::LoggedIn(j, _, _) => Some(j),
+            _ => None,
+        }
     }
 
-    pub fn player(&mut self) -> Option<&QueuePlayer> {
-        if self.player.is_some() {
-            self.player.as_ref()
-        } else if let Some(jellyfin) = &self.jellyfin {
-            self.player = Some(QueuePlayer::new(
-                self.app.clone(),
-                jellyfin.http_client().clone(),
-            ));
-            self.player.as_ref()
-        } else {
-            None
+    pub fn player(&self) -> Option<&QueuePlayer> {
+        match &self.inner {
+            InnerState::LoggedIn(_, player, _) => Some(player),
+            _ => None,
+        }
+    }
+
+    pub fn library_mut(&mut self) -> Option<&mut Library> {
+        match &mut self.inner {
+            InnerState::LoggedIn(_, _, library) => Some(library),
+            _ => None,
         }
     }
 
@@ -67,7 +78,8 @@ impl AppState {
         username: String,
         password: String,
     ) -> Result<(), AppError> {
-        if self.jellyfin.is_some() {
+        if let InnerState::LoggedOut = self.inner {
+        } else {
             return Err(AppError::AlreadyLoggedIn);
         }
 
@@ -75,12 +87,17 @@ impl AppState {
 
         client.log_in_username(username, password).await?;
 
-        self.jellyfin = Some(client);
+        let client = Arc::new(client);
+
+        let player = QueuePlayer::new(self.app.clone(), client.http_client().clone());
+        let library = Library::new(client.clone());
+
+        self.inner = InnerState::LoggedIn(client, player, library);
 
         Ok(())
     }
 
     pub fn log_out(&mut self) {
-        self.jellyfin = None;
+        self.inner = InnerState::LoggedOut;
     }
 }

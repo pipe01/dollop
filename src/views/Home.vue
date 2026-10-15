@@ -20,10 +20,7 @@
           <SmallSearchBox @input="(v) => (sidebarSearchQuery = v)" />
         </div>
 
-        <div
-          v-if="library.isLoaded"
-          class="flex grow flex-col overflow-y-scroll"
-        >
+        <div class="flex grow flex-col overflow-y-scroll">
           <div
             v-if="filteredAlbums.length == 0 && sidebarSearchQuery.length > 0"
             class="my-auto self-center px-3 text-center"
@@ -42,7 +39,10 @@
             :key="album.id"
           >
             <div class="relative size-12 overflow-hidden rounded-md">
-              <img class="size-full object-cover" :src="album.artUrl" />
+              <img
+                class="size-full object-cover"
+                :src="getAlbumArtUrl(app.baseUrl, album)"
+              />
 
               <div
                 class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible"
@@ -52,15 +52,21 @@
             </div>
 
             <div class="flex min-w-0 flex-col">
-              <p class="truncate text-sm">{{ album.name }}</p>
-              <p class="truncate text-sm opacity-60">{{ album.artist }}</p>
+              <p class="truncate text-sm">{{ album.title }}</p>
+              <p class="truncate text-sm opacity-60">
+                {{ album.artists.join(", ") }}
+              </p>
             </div>
           </router-link>
         </div>
       </ResizablePanel>
 
       <Panel side="center" class="overflow-y-auto">
-        <router-view />
+        <router-view v-slot="{ Component }">
+          <Suspense>
+            <component :is="Component"></component>
+          </Suspense>
+        </router-view>
       </Panel>
 
       <ResizablePanel
@@ -88,8 +94,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 
-import { useLibraryStore } from "../state/library.ts";
-
 import Panel from "@/components/Panel.vue";
 import ResizablePanel from "@/components/ResizablePanel.vue";
 import HomeTopBar from "../components/HomeTopBar.vue";
@@ -99,30 +103,37 @@ import PlayerControlBar from "@/components/PlayerControlBar.vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 
-import { playerGetState, playerAction } from "@/generated/commands.ts";
+import {
+  playerGetState,
+  playerAction,
+  libraryGetAlbums,
+} from "@/generated/commands.ts";
 import { State } from "@/generated/types.ts";
 import { listen } from "@tauri-apps/api/event";
-import { useIntervalFn } from "@vueuse/core";
+import { useAsyncState, useIntervalFn } from "@vueuse/core";
+import { useAppStore } from "@/state/app.ts";
+import { getAlbumArtUrl } from "@/utils.ts";
 
 const sidebarSearchQuery = ref("");
 
-const library = useLibraryStore();
-library.load();
+const app = useAppStore();
+
+const { state: albums } = useAsyncState(libraryGetAlbums(), []);
 
 const filteredAlbums = computed(() => {
   const query = sidebarSearchQuery.value.toLowerCase();
 
-  return [...library.albums.values()].filter(
+  return albums.value.filter(
     (a) =>
-      a.name.toLowerCase().includes(query) ||
-      a.artist.toLowerCase().includes(query),
+      a.title.toLowerCase().includes(query) ||
+      a.artists.some((r) => r.toLowerCase().includes(query)),
   );
 });
 
+setTimeout(() => console.log(filteredAlbums.value), 1000);
+
 const playerState = ref<State>();
-
 listen("player-state", (s) => (playerState.value = s.payload as State));
-
 async function refreshState() {
   playerState.value = await playerGetState();
 }

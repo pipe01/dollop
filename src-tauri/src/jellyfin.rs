@@ -25,14 +25,13 @@ impl<T> From<ApiError<T>> for JellyfinError {
 impl<T: std::fmt::Debug> From<ApiOpError<T>> for JellyfinError {
     fn from(value: ApiOpError<T>) -> Self {
         match value {
-            ApiOpError::Transport(http_error) => {
-                JellyfinError::TransportError(http_error.to_string())
-            }
+            ApiOpError::Transport(http_error) => Self::TransportError(http_error.to_string()),
             ApiOpError::Api(api_error) => api_error.into(),
         }
     }
 }
 
+#[derive(Clone)]
 pub struct Jellyfin {
     base_url: String,
     client: jellyfin_api::HttpClient,
