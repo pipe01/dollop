@@ -20,11 +20,16 @@
           <SmallSearchBox @input="v => sidebarSearchQuery = v" />
         </div>
 
-        <div v-if="library.isLoaded" class="flex flex-col overflow-y-scroll">
+        <div v-if="library.isLoaded" class="flex flex-col grow overflow-y-scroll">
+          <div v-if="filteredAlbums.length == 0 && sidebarSearchQuery.length > 0" class="self-center my-auto text-center px-3">
+            <p class="font-bold mb-3">Couldn't find &ldquo;{{ sidebarSearchQuery }}&rdquo;</p>
+            <p class="text-sm">Try searching again using a different spelling or keyword.</p>
+          </div>
           <router-link
             v-for="album in filteredAlbums"
             class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 hover:bg-white/7"
             :to="{ name: 'album', params: { id: album.jellyfinId } }"
+            :key="album.jellyfinId"
           >
             <div class="relative size-12 overflow-hidden rounded-md">
               <img class="size-full object-cover" :src="album.artUrl" />
