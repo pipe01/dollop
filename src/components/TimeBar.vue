@@ -1,5 +1,5 @@
 <template>
-  <div class="flex items-center">
+  <div class="flex items-center" :class="{ 'pointer-events-none': !enabled }">
     <span class="w-10 text-end text-xs text-[#b3b3b3]">{{ enabled ? formatDurationShort(position!) : "--:--" }}</span>
 
     <Slider

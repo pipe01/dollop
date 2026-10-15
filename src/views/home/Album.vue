@@ -22,7 +22,7 @@
 
         <h3 class="ms-1 mt-2 text-sm">
           <span class="font-bold">{{ album.artists.join(", ") }}</span>
-          <span class="opacity-70">
+          <span class="opacity-70 font-semibold">
             •
             {{ album.year }}
             •
