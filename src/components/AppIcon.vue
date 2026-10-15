@@ -1,9 +1,13 @@
 <template>
   <div
-    class="flex aspect-square size-12 items-center justify-center rounded-full bg-white"
+    class="group flex aspect-square size-12 items-center justify-center rounded-full bg-white"
     :style="{ transform: `scale(${size})` }"
   >
-    <FontAwesomeIcon :icon="faDroplet" class="rotate-35 text-black" size="2x" />
+    <FontAwesomeIcon
+      :icon="faDroplet"
+      class="rotate-35 text-black transition-colors group-hover:text-blue-600"
+      size="2x"
+    />
   </div>
 </template>
 

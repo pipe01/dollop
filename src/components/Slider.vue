@@ -9,7 +9,7 @@
   >
     <div class="pointer-events-none h-1 w-full overflow-hidden rounded-full bg-[#4d4d4d]">
       <div
-        class="h-full rounded-e-full bg-white group-hover:bg-green-500"
+        class="h-full rounded-e-full bg-white group-hover:bg-blue-500"
         :style="{ width: (grabbingAt ?? value) * 100 + '%' }"
       ></div>
     </div>

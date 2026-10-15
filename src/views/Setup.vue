@@ -40,7 +40,7 @@
 
         <button
           type="submit"
-          class="mt-3 cursor-pointer rounded-full bg-green-500 p-3 font-semibold text-black transition hover:bg-green-400 hover:not-active:not-disabled:scale-105 disabled:cursor-not-allowed disabled:bg-green-900"
+          class="mt-3 cursor-pointer rounded-full bg-blue-500 p-3 font-semibold text-black transition hover:bg-blue-400 hover:not-active:not-disabled:scale-105 disabled:cursor-not-allowed disabled:bg-blue-900"
           :disabled="isLoading"
         >
           Continue
