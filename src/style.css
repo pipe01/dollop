@@ -1,7 +1,9 @@
+@import "@fontsource-variable/figtree";
 @import "tailwindcss";
 
 @theme {
     --color-panel: #121212;
+    --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
 
     --animate-appear-down: appear-down 0.4s ease-out;
 
