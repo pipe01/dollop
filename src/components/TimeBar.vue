@@ -34,5 +34,5 @@ const enabled = computed(() => props.position != null && props.duration != null)
 
 const timeLeftMode = ref(false);
 
-const throttledSeek = throttle((pos: number) => emit("seek", pos * props.duration!), 250);
+const throttledSeek = throttle((pos: number) => emit("seek", pos * props.duration!), 0);
 </script>
