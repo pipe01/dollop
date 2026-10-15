@@ -1,11 +1,9 @@
 <template>
-  <div class="bg-panel flex h-screen justify-center pt-10 animate-appear-down overflow-y-auto">
-    <div class="w-80 flex flex-col">
-      <AppIcon class="self-center mb-5" />
+  <div class="bg-panel animate-appear-down flex h-screen justify-center overflow-y-auto pt-10">
+    <div class="flex w-80 flex-col">
+      <AppIcon class="mb-5 self-center" />
 
-      <h1 class="mb-5 text-center text-4xl font-bold tracking-tighter">
-        Welcome back
-      </h1>
+      <h1 class="mb-5 text-center text-4xl font-bold tracking-tighter">Welcome back</h1>
 
       <div v-if="error" class="mb-3 bg-red-600 p-4 break-all">
         <FontAwesomeIcon :icon="faCircleExclamation" />
@@ -13,9 +11,7 @@
       </div>
 
       <form class="flex flex-col" @submit.prevent="onSubmit">
-        <label for="baseUrl" class="mb-1 text-sm font-semibold">
-          Base URL
-        </label>
+        <label for="baseUrl" class="mb-1 text-sm font-semibold"> Base URL </label>
         <input
           type="text"
           id="baseUrl"
@@ -25,9 +21,7 @@
           placeholder="https://myserver.com"
         />
 
-        <label for="username" class="mb-1 text-sm font-semibold">
-          Username
-        </label>
+        <label for="username" class="mb-1 text-sm font-semibold"> Username </label>
         <input
           type="text"
           id="username"
@@ -36,9 +30,7 @@
           class="mb-3 rounded-sm border border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
         />
 
-        <label for="password" class="mb-1 text-sm font-semibold">
-          Password
-        </label>
+        <label for="password" class="mb-1 text-sm font-semibold"> Password </label>
         <input
           type="password"
           id="password"

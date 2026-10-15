@@ -1,7 +1,5 @@
 <template>
-  <div
-    class="animate-appear-down grid size-full h-screen w-screen grid-rows-[64px_1fr_88px] px-2"
-  >
+  <div class="animate-appear-down grid size-full h-screen w-screen grid-rows-[64px_1fr_88px] px-2">
     <div>
       <HomeTopBar />
     </div>
@@ -25,12 +23,8 @@
             v-if="filteredAlbums.length == 0 && sidebarSearchQuery.length > 0"
             class="my-auto self-center px-3 text-center"
           >
-            <p class="mb-3 font-bold">
-              Couldn't find &ldquo;{{ sidebarSearchQuery }}&rdquo;
-            </p>
-            <p class="text-sm">
-              Try searching again using a different spelling or keyword.
-            </p>
+            <p class="mb-3 font-bold">Couldn't find &ldquo;{{ sidebarSearchQuery }}&rdquo;</p>
+            <p class="text-sm">Try searching again using a different spelling or keyword.</p>
           </div>
           <router-link
             v-for="album in filteredAlbums"
@@ -39,14 +33,9 @@
             :key="album.id"
           >
             <div class="relative size-12 overflow-hidden rounded-md">
-              <img
-                class="size-full object-cover"
-                :src="app.getAlbumArtUrl(album)"
-              />
+              <img class="size-full object-cover" :src="app.getAlbumArtUrl(album)" />
 
-              <div
-                class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible"
-              >
+              <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
                 <FontAwesomeIcon :icon="faPlay" size="lg" />
               </div>
             </div>
@@ -69,24 +58,17 @@
         </router-view>
       </Panel>
 
-      <ResizablePanel
-        side="right"
-        :max-size="400"
-        :min-size="40"
-      ></ResizablePanel>
+      <ResizablePanel side="right" :max-size="400" :min-size="40"></ResizablePanel>
     </div>
 
     <div class="grid grid-cols-3 items-center">
       <div>
         <div class="grid grid-cols-[auto_1fr] items-center ps-2" v-if="currentPlayingAlbum">
-          <img
-            class="size-14 rounded-md object-cover"
-            :src="app.getAlbumArtUrl(currentPlayingAlbum)"
-          />
+          <img class="size-14 rounded-md object-cover" :src="app.getAlbumArtUrl(currentPlayingAlbum)" />
 
-          <div class="flex min-w-0 flex-col ms-3">
+          <div class="ms-3 flex min-w-0 flex-col">
             <p class="truncate text-sm">
-              <router-link class=" hover:underline" :to="{ name: 'album', params: { id: currentPlayingAlbum.id } }">
+              <router-link class="hover:underline" :to="{ name: 'album', params: { id: currentPlayingAlbum.id } }">
                 {{ currentPlayingAlbum.title }}
               </router-link>
             </p>
@@ -129,12 +111,7 @@ import PlayerControlBar from "@/components/PlayerControlBar.vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 
-import {
-  playerGetState,
-  playerAction,
-  libraryGetAlbums,
-  libraryGetAlbum,
-} from "@/generated/commands.ts";
+import { playerGetState, playerAction, libraryGetAlbums, libraryGetAlbum } from "@/generated/commands.ts";
 import { State } from "@/generated/types.ts";
 import { listen } from "@tauri-apps/api/event";
 import { computedAsync, useAsyncState, useIntervalFn } from "@vueuse/core";
@@ -150,9 +127,7 @@ const filteredAlbums = computed(() => {
   const query = sidebarSearchQuery.value.toLowerCase();
 
   return albums.value.filter(
-    (a) =>
-      a.title.toLowerCase().includes(query) ||
-      a.artists.some((r) => r.toLowerCase().includes(query)),
+    (a) => a.title.toLowerCase().includes(query) || a.artists.some((r) => r.toLowerCase().includes(query)),
   );
 });
 
@@ -167,10 +142,9 @@ refreshState();
 useIntervalFn(refreshState, 250);
 
 const currentPlayingAlbum = computedAsync(async () => {
-  if (playerState.value?.current_track)
-    return await libraryGetAlbum(playerState.value.current_track.album_id);
+  if (playerState.value?.current_track) return await libraryGetAlbum(playerState.value.current_track.album_id);
   return null;
-})
+});
 
 const onPause = () => playerAction("Pause");
 const onPlay = () => playerAction("Play");

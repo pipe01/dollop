@@ -1,8 +1,6 @@
 <template>
   <div class="flex items-center">
-    <span class="text-xs text-[#b3b3b3] w-10 text-end">{{
-      enabled ? formatDurationShort(position!) : "--:--"
-    }}</span>
+    <span class="w-10 text-end text-xs text-[#b3b3b3]">{{ enabled ? formatDurationShort(position!) : "--:--" }}</span>
 
     <div
       class="group relative mx-2 flex h-4 grow cursor-pointer items-center"
@@ -13,9 +11,7 @@
       @pointercancel="grabbingAt = null"
       @lostpointercapture="grabbingAt = null"
     >
-      <div
-        class="pointer-events-none h-1 w-full overflow-hidden rounded-full bg-[#4d4d4d]"
-      >
+      <div class="pointer-events-none h-1 w-full overflow-hidden rounded-full bg-[#4d4d4d]">
         <div
           class="h-full rounded-e-full bg-white group-hover:bg-green-500"
           :style="{ width: (grabbingAt ?? completedRatio) * 100 + '%' }"
@@ -28,9 +24,7 @@
       ></div>
     </div>
 
-    <span class="text-xs text-[#b3b3b3] w-10">{{
-      enabled ? formatDurationShort(duration!) : "--:--"
-    }}</span>
+    <span class="w-10 text-xs text-[#b3b3b3]">{{ enabled ? formatDurationShort(duration!) : "--:--" }}</span>
   </div>
 </template>
 
@@ -49,20 +43,15 @@ const props = defineProps<{
   position?: number;
 }>();
 
-const enabled = computed(
-  () => props.position != null && props.duration != null,
-);
+const enabled = computed(() => props.position != null && props.duration != null);
 
-const completedRatio = computed(() =>
-  !enabled.value ? 0 : props.position! / props.duration!,
-);
+const completedRatio = computed(() => (!enabled.value ? 0 : props.position! / props.duration!));
 
 const grabbingAt = ref<number | null>(null);
 const throttledSeek = useThrottleFn(() => grabbingAt.value && emit("seek", props.duration! * grabbingAt.value), 200);
 
 function updateGrabPosition(e: MouseEvent) {
-  const pos =
-    e.offsetX / (e.target as HTMLElement).getBoundingClientRect().width;
+  const pos = e.offsetX / (e.target as HTMLElement).getBoundingClientRect().width;
 
   grabbingAt.value = Math.min(1, Math.max(0, pos));
 }

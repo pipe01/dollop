@@ -6,7 +6,7 @@
     v-if="show"
     ref="floating"
     :style="floatingStyles"
-    class="z-10 min-w-70 rounded-sm bg-[#282828] p-1 text-sm mt-3"
+    class="z-10 mt-3 min-w-70 rounded-sm bg-[#282828] p-1 text-sm"
   >
     <slot name="content" />
   </div>
@@ -32,5 +32,5 @@ const { floatingStyles } = useFloating(reference, floating, {
   open: show,
 });
 
-onClickOutside(floating, () => show.value = false);
+onClickOutside(floating, () => (show.value = false));
 </script>

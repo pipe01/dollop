@@ -2,21 +2,14 @@
   <div class="relative h-8 text-white/65">
     <label
       class="absolute z-1 flex size-8 items-center justify-center rounded-full"
-      :class="
-        isShown
-          ? 'cursor-text'
-          : 'cursor-pointer hover:bg-white/10 hover:text-white/80'
-      "
+      :class="isShown ? 'cursor-text' : 'cursor-pointer hover:bg-white/10 hover:text-white/80'"
       @click="isShown = true"
       :for="id"
     >
       <FontAwesomeIcon :icon="faSearch" />
     </label>
 
-    <div
-      v-if="isShown"
-      class="animate-appear-right h-full rounded-md bg-[#2a2a2a] ps-8"
-    >
+    <div v-if="isShown" class="animate-appear-right h-full rounded-md bg-[#2a2a2a] ps-8">
       <div class="grid h-full w-38 grid-cols-[1fr_auto]">
         <input
           class="h-full min-w-0 text-sm outline-none"

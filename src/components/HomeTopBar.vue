@@ -10,9 +10,7 @@
     <div class="flex items-center justify-end">
       <Dropdown>
         <template v-slot:trigger>
-          <button
-            class="size-12 cursor-pointer rounded-full bg-[#1f1f1f]"
-          >
+          <button class="size-12 cursor-pointer rounded-full bg-[#1f1f1f]">
             <FontAwesomeIcon :icon="faUser" size="lg" />
           </button>
         </template>

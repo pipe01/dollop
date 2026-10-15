@@ -7,12 +7,7 @@
         '--tw-gradient-from': hslToCSS(accentColor, accentColor[2] + 0.3),
       }"
     >
-      <img
-        :src="coverUrl"
-        width="230"
-        height="230"
-        class="self-end shadow-xl"
-      />
+      <img :src="coverUrl" width="230" height="230" class="self-end shadow-xl" />
 
       <div class="flex flex-col">
         <h1 class="group mt-auto text-5xl font-extrabold">
@@ -51,29 +46,17 @@
           :class="{ 'pointer-events-none': loadingSongs }"
           @dblclick="startPlaySong(i - 1)"
         >
-          <div
-            class="grid items-center rounded-l-md px-4 opacity-80 group-hover:bg-white/7"
-          >
+          <div class="grid items-center rounded-l-md px-4 opacity-80 group-hover:bg-white/7">
             <span class="group-hover:hidden">{{ i }}</span>
-            <span
-              class="-ms-1 not-group-hover:hidden"
-              @click="startPlaySong(i - 1)"
-            >
+            <span class="-ms-1 not-group-hover:hidden" @click="startPlaySong(i - 1)">
               <FontAwesomeIcon :icon="faPlay" size="sm" />
             </span>
           </div>
           <div class="grid items-center group-hover:bg-white/7">
-            <template v-if="songs && !loadingSongs">{{
-              songs[i - 1].title
-            }}</template>
-            <div
-              v-else
-              class="h-3 w-8/12 animate-pulse rounded-sm bg-white/40"
-            ></div>
+            <template v-if="songs && !loadingSongs">{{ songs[i - 1].title }}</template>
+            <div v-else class="h-3 w-8/12 animate-pulse rounded-sm bg-white/40"></div>
           </div>
-          <div
-            class="grid items-center rounded-r-md pe-3 group-hover:bg-white/7"
-          >
+          <div class="grid items-center rounded-r-md pe-3 group-hover:bg-white/7">
             <template v-if="songs && !loadingSongs">
               {{ formatDurationShort(songs[i - 1].duration) }}
             </template>
@@ -93,11 +76,7 @@ import { faCopy } from "@fortawesome/free-regular-svg-icons/faCopy";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 
 import { formatDuration, formatDurationShort } from "@/utils";
-import {
-  libraryGetAlbum,
-  libraryGetAlbumSongs,
-  playSong,
-} from "@/generated/commands";
+import { libraryGetAlbum, libraryGetAlbumSongs, playSong } from "@/generated/commands";
 import { useAppStore } from "@/state/app";
 import { computedAsync } from "@vueuse/core";
 
@@ -114,17 +93,9 @@ onUnmounted(() => {
 });
 
 const loadingAlbum = ref(true);
-const album = computedAsync(
-  () => libraryGetAlbum(props.id),
-  null,
-  loadingAlbum,
-);
+const album = computedAsync(() => libraryGetAlbum(props.id), null, loadingAlbum);
 const loadingSongs = ref(true);
-const songs = computedAsync(
-  () => libraryGetAlbumSongs(props.id),
-  null,
-  loadingSongs,
-);
+const songs = computedAsync(() => libraryGetAlbumSongs(props.id), null, loadingSongs);
 
 function hslToCSS(hsl: [number, number, number], luminance?: number): string {
   return `hsl(${hsl[0] * 360} ${hsl[1] * 100}% ${(luminance ?? hsl[2]) * 100}%)`;

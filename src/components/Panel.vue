@@ -1,5 +1,5 @@
 <template>
-  <div class="relative bg-panel rounded-lg">
+  <div class="bg-panel relative rounded-lg">
     <slot></slot>
   </div>
 </template>

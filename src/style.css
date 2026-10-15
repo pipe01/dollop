@@ -2,32 +2,32 @@
 @import "tailwindcss";
 
 @theme {
-    --color-panel: #121212;
-    --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-panel: #121212;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
 
-    --animate-appear-down: appear-down 0.4s ease-out;
+  --animate-appear-down: appear-down 0.4s ease-out;
 
-    @keyframes appear-down {
-        0% {
-            opacity: 0;
-            transform: translateY(-20px);
-        }
-        100% {
-            opacity: 1;
-            transform: translateY(0);
-        }
+  @keyframes appear-down {
+    0% {
+      opacity: 0;
+      transform: translateY(-20px);
     }
-
-    --animate-appear-right: appear-right 0.2s ease-out;
-
-    @keyframes appear-right {
-        0% {
-            opacity: 0;
-            transform: translateX(-10px);
-        }
-        100% {
-            opacity: 1;
-            transform: translateX(0);
-        }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
     }
+  }
+
+  --animate-appear-right: appear-right 0.2s ease-out;
+
+  @keyframes appear-right {
+    0% {
+      opacity: 0;
+      transform: translateX(-10px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
 }
