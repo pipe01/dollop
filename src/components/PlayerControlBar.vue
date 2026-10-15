@@ -8,7 +8,7 @@
       <FontAwesomeIcon :icon="faRepeat" class="text-gray-400" />
     </div>
 
-    <TimeBar class="max-w-180 self-stretch" />
+    <TimeBar class="max-w-180 self-stretch" :duration="currentDuration" :position="currentPosition" />
   </div>
 </template>
 
@@ -29,5 +29,7 @@ defineEmits<{
 
 defineProps<{
   playing: boolean,
+  currentDuration?: number,
+  currentPosition?: number,
 }>();
 </script>

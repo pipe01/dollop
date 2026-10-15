@@ -1,15 +1,19 @@
 use std::{collections::VecDeque, sync::Arc, time::Duration};
 
 use serde::{Deserialize, Serialize};
+use serde_with::DurationSeconds;
+use serde_with::serde_as;
 use stream_download::{StreamDownload, http::HttpStream, storage::temp::TempStorageProvider};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{Mutex, Notify};
 use tracing::{debug, error};
 
+#[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Track {
     pub id: String,
     pub url: String,
+    #[serde_as(as = "DurationSeconds<f64>")]
     pub duration: Duration,
 }
 

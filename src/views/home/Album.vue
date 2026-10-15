@@ -91,7 +91,8 @@ import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 
 import { useLibraryStore } from "@/state/library";
 import { formatDuration, formatDurationShort } from "@/utils";
-import { getItems, playSong } from "@/generated/commands";
+import { playSong } from "@/generated/commands";
+import { computedAsync } from "@vueuse/core";
 
 const props = defineProps<{
   id: string;
@@ -106,28 +107,7 @@ onUnmounted(() => {
 const library = useLibraryStore();
 
 const album = computed(() => library.albums.get(props.id));
-
-type Song = { id: string; title: string, duration: number };
-
-const songs = ref<Song[]>([]);
-
-watch(
-  album,
-  async (album) => {
-    songs.value = [];
-    if (!album) return;
-
-    const resp = await getItems(["Audio"], [album.jellyfinId]);
-
-    resp.Items?.sort((a, b) => (a.IndexNumber ?? 0) - (b.IndexNumber ?? 0));
-    songs.value = resp.Items!.map((i) => ({
-      id: i.Id!,
-      title: i.Name!,
-      duration: (i.RunTimeTicks ?? 0) / 10_000_000,
-    }));
-  },
-  { immediate: true },
-);
+const songs = computedAsync(() => library.getAlbumSongs(album.value!), []);
 
 function hslToCSS(hsl: [number, number, number], luminance?: number): string {
   return `hsl(${hsl[0] * 360} ${hsl[1] * 100}% ${(luminance ?? hsl[2]) * 100}%)`;

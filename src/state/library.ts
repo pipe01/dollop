@@ -3,7 +3,7 @@ import { getItems } from "../generated/commands";
 import { useAppStore } from "./app";
 
 export type Album = {
-    jellyfinId: string,
+    id: string,
     name: string,
     artist: string,
     artUrl: string,
@@ -12,11 +12,19 @@ export type Album = {
     songCount: number,
 }
 
+export type Song = {
+    id: string,
+    title: string,
+    album: Album,
+    duration: number,
+}
+
 export const useLibraryStore = defineStore("library", {
     state() {
         return {
             isLoaded: false,
             albums: new Map<string, Album>(),
+            albumSongs: new Map<string, Song[]>(),
         }
     },
     actions: {
@@ -28,7 +36,7 @@ export const useLibraryStore = defineStore("library", {
                 throw new Error("Invalid items response");
 
             this.albums = new Map<string, Album>(response.Items.map(i => [i.Id!, {
-                jellyfinId: i.Id!,
+                id: i.Id!,
                 name: i.Name!,
                 artist: i.Artists!.join(", "),
                 artUrl: `${appStore.baseUrl}/Items/${i.Id}/Images/Primary?tag=${i.ImageTags?.Primary}`,
@@ -38,6 +46,23 @@ export const useLibraryStore = defineStore("library", {
             }]));
 
             this.isLoaded = true;
+        },
+        async getAlbumSongs(album: Album): Promise<Song[]> {
+            if (this.albumSongs.has(album.id))
+                return this.albumSongs.get(album.id)!;
+
+                const resp = await getItems(["Audio"], [album.id]);
+
+                resp.Items?.sort((a, b) => (a.IndexNumber ?? 0) - (b.IndexNumber ?? 0));
+                const songs = resp.Items!.map<Song>((i) => ({
+                    id: i.Id!,
+                    title: i.Name!,
+                    album,
+                    duration: (i.RunTimeTicks ?? 0) / 10_000_000,
+                }));
+                this.albumSongs.set(album.id, songs);
+
+                return songs;
         }
-    }
+    },
 })
