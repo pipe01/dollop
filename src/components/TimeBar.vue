@@ -5,7 +5,7 @@
     }}</span>
 
     <div
-      class="group relative mx-2 flex h-full grow cursor-pointer items-center"
+      class="group relative mx-2 flex h-4 grow cursor-pointer items-center"
       :class="{ 'pointer-events-none': !enabled }"
       @pointerdown="onMouseDown"
       @pointermove="onMouseMove"

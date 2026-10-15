@@ -1,6 +1,6 @@
 <template>
   <div
-    class="animate-appear-down grid size-full h-screen w-screen grid-rows-[64px_1fr_72px] p-2"
+    class="animate-appear-down grid size-full h-screen w-screen grid-rows-[64px_1fr_88px] px-2"
   >
     <div>
       <HomeTopBar />
@@ -76,7 +76,7 @@
       ></ResizablePanel>
     </div>
 
-    <div class="grid grid-cols-3">
+    <div class="grid grid-cols-3 items-center">
       <div></div>
       <PlayerControlBar
         v-if="playerState"
