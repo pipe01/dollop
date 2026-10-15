@@ -4,6 +4,7 @@ use jellyfin_api::{ApiError, ApiOpError, BaseItemDto, BaseItemKind, ItemFields};
 use ordered_hash_map::OrderedHashMap;
 use serde::Serialize;
 use thiserror::Error;
+use tracing::debug;
 
 use crate::jellyfin::Jellyfin;
 
@@ -91,6 +92,7 @@ impl From<&Box<BaseItemDto>> for Song {
 
 pub struct Library {
     jellyfin: Arc<Jellyfin>,
+
     albums: Option<OrderedHashMap<String, Album>>,
     album_songs: BTreeMap<String, Vec<Song>>,
     songs: BTreeMap<String, Song>,
@@ -106,8 +108,18 @@ impl Library {
         }
     }
 
+    pub fn clear(&mut self) {
+        self.albums = None;
+        self.album_songs.clear();
+        self.songs.clear();
+
+        debug!("Cleared library cache");
+    }
+
     async fn ensure_albums(&mut self) -> Result<(), LibraryError> {
         if self.albums.is_none() {
+            debug!("Fetching albums list");
+
             let user_id = self.jellyfin.user().unwrap().id.unwrap().to_string();
 
             let resp = self
@@ -234,6 +246,8 @@ impl Library {
     pub async fn get_album_songs(&mut self, album_id: String) -> Result<&Vec<Song>, LibraryError> {
         if !self.album_songs.contains_key(&album_id) {
             let user_id = self.jellyfin.user().unwrap().id.unwrap().to_string();
+
+            debug!(album_id, "Fetching songs list for album");
 
             let resp = self
                 .jellyfin

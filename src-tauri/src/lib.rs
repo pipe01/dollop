@@ -42,6 +42,13 @@ async fn log_out(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
 }
 
 #[tauri::command]
+async fn library_clear_cache(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
+    state.lock().await.library_mut().unwrap().clear();
+
+    Ok(())
+}
+
+#[tauri::command]
 async fn library_get_album(
     state: State<'_, Mutex<AppState>>,
     id: String,
@@ -121,6 +128,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             log_in,
             log_out,
+            library_clear_cache,
             library_get_album,
             library_get_albums,
             library_get_album_songs,

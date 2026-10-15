@@ -12,6 +12,10 @@ export async function logOut(): Promise<void> {
   return invoke<void>("log_out");
 }
 
+export async function libraryClearCache(): Promise<void> {
+  return invoke<void>("library_clear_cache");
+}
+
 export async function libraryGetAlbum(id: string): Promise<Album | null> {
   return invoke<Album | null>("library_get_album", { id });
 }

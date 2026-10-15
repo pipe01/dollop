@@ -19,34 +19,55 @@
         </div>
 
         <div class="flex grow flex-col overflow-y-scroll">
-          <div
-            v-if="filteredAlbums.length == 0 && sidebarSearchQuery.length > 0"
-            class="my-auto self-center px-3 text-center"
-          >
-            <p class="mb-3 font-bold">Couldn't find &ldquo;{{ sidebarSearchQuery }}&rdquo;</p>
-            <p class="text-sm">Try searching again using a different spelling or keyword.</p>
-          </div>
-          <router-link
-            v-for="album in filteredAlbums"
-            class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 hover:bg-white/7"
-            :to="{ name: 'album', params: { id: album.id } }"
-            :key="album.id"
-          >
-            <div class="relative size-12 overflow-hidden rounded-md">
-              <img class="size-full object-cover" :src="app.getAlbumArtUrl(album)" />
+          <!-- Albums list -->
+          <template v-if="loadedAlbums">
+            <div
+              v-if="filteredAlbums.length == 0 && sidebarSearchQuery.length > 0"
+              class="my-auto self-center px-3 text-center"
+            >
+              <p class="mb-3 font-bold">Couldn't find &ldquo;{{ sidebarSearchQuery }}&rdquo;</p>
+              <p class="text-sm">Try searching again using a different spelling or keyword.</p>
+            </div>
+            <router-link
+              v-for="album in filteredAlbums"
+              class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 hover:bg-white/7"
+              :to="{ name: 'album', params: { id: album.id } }"
+              :key="album.id"
+            >
+              <div class="relative size-12 overflow-hidden rounded-md">
+                <img class="size-full object-cover" :src="app.getAlbumArtUrl(album)" />
 
-              <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
-                <FontAwesomeIcon :icon="faPlay" size="lg" />
+                <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
+                  <FontAwesomeIcon :icon="faPlay" size="lg" />
+                </div>
+              </div>
+
+              <div class="flex min-w-0 flex-col">
+                <p class="truncate text-sm">{{ album.title }}</p>
+                <p class="truncate text-sm opacity-60">
+                  {{ album.artists.join(", ") }}
+                </p>
+              </div>
+            </router-link>
+          </template>
+
+          <!-- Album placeholders -->
+          <template v-else>
+            <div v-for="i in 50" class="grid grid-cols-[auto_1fr] items-center gap-3 p-2">
+              <div class="size-12 animate-pulse rounded-md bg-white/30"></div>
+
+              <div class="flex min-w-0 flex-col gap-2">
+                <div
+                  class="h-3 animate-pulse truncate rounded-sm bg-white/30 text-sm"
+                  :style="{ width: 50 + (Math.sin(i) + 1) * 50 + 'px' }"
+                ></div>
+                <div
+                  class="h-3 animate-pulse truncate rounded-sm bg-white/30 text-sm"
+                  :style="{ width: 30 + (Math.cos(i * 3) + 1) * 30 + 'px' }"
+                ></div>
               </div>
             </div>
-
-            <div class="flex min-w-0 flex-col">
-              <p class="truncate text-sm">{{ album.title }}</p>
-              <p class="truncate text-sm opacity-60">
-                {{ album.artists.join(", ") }}
-              </p>
-            </div>
-          </router-link>
+          </template>
         </div>
       </ResizablePanel>
 
@@ -105,7 +126,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { computedAsync, useAsyncState, useIntervalFn } from "@vueuse/core";
+import { computedAsync, useAsyncState, useEventListener, useIntervalFn } from "@vueuse/core";
 import { listen } from "@tauri-apps/api/event";
 
 import Panel from "@/components/Panel.vue";
@@ -118,7 +139,13 @@ import Slider from "@/components/Slider.vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 
-import { playerGetState, playerAction, libraryGetAlbums, libraryGetAlbum } from "@/generated/commands.ts";
+import {
+  playerGetState,
+  playerAction,
+  libraryGetAlbums,
+  libraryGetAlbum,
+  libraryClearCache,
+} from "@/generated/commands.ts";
 import { State } from "@/generated/types.ts";
 import { useAppStore } from "@/state/app.ts";
 
@@ -126,7 +153,18 @@ const sidebarSearchQuery = ref("");
 
 const app = useAppStore();
 
-const { state: albums } = useAsyncState(libraryGetAlbums(), []);
+const {
+  state: albums,
+  executeImmediate: reloadAlbums,
+  isReady: loadedAlbums,
+} = useAsyncState(() => libraryGetAlbums(), []);
+
+useEventListener(window, "keydown", async (e) => {
+  if (e.key == "F5") {
+    await libraryClearCache();
+    await reloadAlbums();
+  }
+});
 
 const filteredAlbums = computed(() => {
   const query = sidebarSearchQuery.value.toLowerCase();
@@ -135,8 +173,6 @@ const filteredAlbums = computed(() => {
     (a) => a.title.toLowerCase().includes(query) || a.artists.some((r) => r.toLowerCase().includes(query)),
   );
 });
-
-setTimeout(() => console.log(filteredAlbums.value), 1000);
 
 const playerState = ref<State>();
 listen("player-state", (s) => (playerState.value = s.payload as State));

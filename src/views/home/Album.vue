@@ -54,7 +54,11 @@
           </div>
           <div class="grid items-center group-hover:bg-white/7">
             <template v-if="songs && !loadingSongs">{{ songs[i - 1].title }}</template>
-            <div v-else class="h-3 w-8/12 animate-pulse rounded-sm bg-white/40"></div>
+            <div
+              v-else
+              class="h-3 animate-pulse rounded-sm bg-white/40"
+              :style="{ width: 100 + (Math.sin(i * 2) + 1) * 50 + 'px' }"
+            ></div>
           </div>
           <div class="grid items-center rounded-r-md pe-3 group-hover:bg-white/7">
             <template v-if="songs && !loadingSongs">
