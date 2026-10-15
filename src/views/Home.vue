@@ -69,7 +69,7 @@
           <div class="ms-3 flex min-w-0 flex-col">
             <p class="truncate text-sm">
               <router-link class="hover:underline" :to="{ name: 'album', params: { id: currentPlayingAlbum.id } }">
-                {{ currentPlayingAlbum.title }}
+                {{ playerState!.current_track!.title }}
               </router-link>
             </p>
             <p class="truncate text-sm opacity-60">
