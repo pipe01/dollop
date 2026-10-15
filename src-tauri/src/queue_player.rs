@@ -1,11 +1,10 @@
 use std::{collections::VecDeque, sync::Arc, time::Duration};
 
 use serde::{Deserialize, Serialize};
+use stream_download::{StreamDownload, http::HttpStream, storage::temp::TempStorageProvider};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{Mutex, Notify};
 use tracing::{debug, error};
-
-use crate::url_player::{self, UrlPlayer};
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Track {
@@ -87,6 +86,60 @@ impl PlayQueue {
     }
 }
 
+struct AudioPlayer {
+    player: Arc<rodio::Player>,
+    _sink: rodio::MixerDeviceSink, // Must not drop in order to keep streams playing
+    http_client: reqwest::Client,
+}
+
+impl AudioPlayer {
+    fn new(http_client: reqwest::Client) -> Self {
+        let sink = rodio::DeviceSinkBuilder::open_default_sink().unwrap();
+        let player = Arc::new(rodio::Player::connect_new(sink.mixer()));
+
+        Self {
+            player,
+            _sink: sink,
+            http_client,
+        }
+    }
+
+    async fn play_url(&self, url: &str) -> Result<(), Box<dyn std::error::Error>> {
+        self.player.clear();
+        self.player.play();
+        self.player.set_volume(0.1);
+
+        let stream = HttpStream::new(self.http_client.clone(), url.parse().unwrap()).await?;
+
+        debug!(url, "Initiating stream download");
+
+        let reader = StreamDownload::from_stream(
+            stream,
+            TempStorageProvider::new(),
+            stream_download::Settings::default(),
+        )
+        .await?;
+
+        let player = self.player.clone();
+        tokio::task::spawn_blocking(move || {
+            let source = rodio::Decoder::new(reader).unwrap();
+            player.append(source);
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    async fn sleep_until_end(&self) {
+        let player = self.player.clone();
+        tokio::task::spawn_blocking(move || {
+            player.sleep_until_end();
+        })
+        .await
+        .unwrap();
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub enum PlayerAction {
     Play,
@@ -99,16 +152,16 @@ pub enum PlayerAction {
 
 #[derive(Serialize, Clone)]
 pub struct State {
-    current_track: Option<Track>,
-
-    #[serde(flatten)]
-    inner_state: url_player::State,
+    pub current_track: Option<Track>,
+    pub playing: bool,
+    pub position: f32,
+    pub volume: f32,
 }
 
 #[derive(Clone)]
 pub struct QueuePlayer {
     app: AppHandle,
-    player: Arc<UrlPlayer>,
+    audio: Arc<AudioPlayer>,
 
     queue: Arc<Mutex<PlayQueue>>,
     queue_notify: Arc<Notify>,
@@ -121,7 +174,7 @@ impl QueuePlayer {
 
         let inst = Self {
             app,
-            player: Arc::new(UrlPlayer::new(http_client.clone())),
+            audio: Arc::new(AudioPlayer::new(http_client.clone())),
             queue: Arc::new(Mutex::new(PlayQueue::new(queue_notify.clone()))),
             queue_notify,
             current_track: Arc::new(std::sync::Mutex::new(None)),
@@ -131,7 +184,7 @@ impl QueuePlayer {
     }
 
     pub fn stop(&self) {
-        self.player.player().stop();
+        self.audio.player.stop();
     }
 
     pub async fn enqueue(&self, track: Track) {
@@ -168,24 +221,29 @@ impl QueuePlayer {
                 *this.current_track.lock().unwrap() = Some(next.clone());
 
                 let _ = this.app.emit("track-started", next.clone());
+                let _ = this.send_updated_state();
 
-                if let Err(e) = this.player.play_url(next.url.as_str()).await {
+                if let Err(e) = this.audio.play_url(next.url.as_str()).await {
                     error!("play_url failed: {e}");
                     continue;
                 }
-                this.player.sleep_until_end().await;
+                this.audio.sleep_until_end().await;
             }
         });
     }
 
     fn send_updated_state(&self) -> Result<(), impl std::error::Error> {
-        self.app.emit("player-state", self.player.state())
+        self.app.emit("player-state", self.state())
     }
 
     pub fn state(&self) -> State {
+        let current_track = self.current_track.lock().unwrap();
+
         State {
-            current_track: self.current_track.lock().unwrap().clone(),
-            inner_state: self.player.state(),
+            current_track: current_track.clone(),
+            playing: !self.audio.player.is_paused() && !current_track.is_none(),
+            position: self.audio.player.get_pos().as_secs_f32(),
+            volume: self.audio.player.volume(),
         }
     }
 
@@ -193,12 +251,12 @@ impl QueuePlayer {
         debug!("Performing player action");
 
         match action {
-            PlayerAction::Play => self.player.player().play(),
-            PlayerAction::Pause => self.player.player().pause(),
+            PlayerAction::Play => self.audio.player.play(),
+            PlayerAction::Pause => self.audio.player.pause(),
             PlayerAction::Previous => {}
             PlayerAction::Next => {}
             PlayerAction::Enqueue(track) => self.enqueue(track).await,
-            PlayerAction::SetVolume(vol) => self.player.player().set_volume(vol),
+            PlayerAction::SetVolume(vol) => self.audio.player.set_volume(vol),
         }
 
         self.send_updated_state().unwrap();

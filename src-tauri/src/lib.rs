@@ -1,7 +1,6 @@
 mod app_state;
 mod jellyfin;
 mod queue_player;
-mod url_player;
 
 use std::time::Duration;
 
