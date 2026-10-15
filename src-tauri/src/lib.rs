@@ -158,6 +158,7 @@ async fn play_song(state: State<'_, Mutex<AppState>>, id: String) -> Result<(), 
         id
     );
 
+    state.player().unwrap().stop();
     state.player().unwrap().enqueue(QueuedTrack {
         id,
         url,

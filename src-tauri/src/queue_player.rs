@@ -49,6 +49,10 @@ impl QueuePlayer {
         inst
     }
 
+    pub fn stop(&self) {
+        self.player.player().stop();
+    }
+
     pub fn enqueue(&self, track: QueuedTrack) {
         let mut s = self.state.lock().unwrap();
 
