@@ -105,6 +105,11 @@
         @pause="onPause"
         @play="onPlay"
         @seek="onSeek"
+        :can-play="!!playerState.current_track"
+        :can-shuffle="!!playerState.current_track"
+        :can-previous="!!playerState.current_track"
+        :can-next="!!playerState.current_track"
+        :can-repeat="!!playerState.current_track"
       />
 
       <div></div>

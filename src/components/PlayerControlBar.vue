@@ -1,17 +1,34 @@
 <template>
   <div class="flex flex-col items-center justify-center gap-2">
     <div class="flex items-center gap-5">
-      <FontAwesomeIcon :icon="faShuffle" class="text-gray-400" />
-      <FontAwesomeIcon :icon="faBackwardStep" class="text-gray-400" />
+      <FontAwesomeIcon
+        :icon="faShuffle"
+        class="cursor-pointer transition-colors not-active:hover:text-gray-200 active:scale-95"
+        :class="[canShuffle ? 'cursor-not-allowed text-gray-400' : 'pointer-events-none text-gray-400/50']"
+      />
+      <FontAwesomeIcon
+        :icon="faBackwardStep"
+        class="cursor-pointer transition-colors not-active:hover:text-gray-200 active:scale-95"
+        :class="[canPrevious ? 'cursor-not-allowed text-gray-400' : 'pointer-events-none text-gray-400/50']"
+      />
       <PlayPauseButton
+        :class="{ 'opacity-50': !canPlay, 'pointer-events-none': !canPlay }"
         :playing="playing"
         @click="playing ? $emit('pause') : $emit('play')"
       />
-      <FontAwesomeIcon :icon="faForwardStep" class="text-gray-400" />
-      <FontAwesomeIcon :icon="faRepeat" class="text-gray-400" />
+      <FontAwesomeIcon
+        :icon="faForwardStep"
+        class="cursor-pointer transition-colors not-active:hover:text-gray-200 active:scale-95"
+        :class="[canNext ? 'cursor-not-allowed text-gray-400' : 'pointer-events-none text-gray-400/50']"
+      />
+      <FontAwesomeIcon
+        :icon="faRepeat"
+        class="cursor-pointer transition-colors not-active:hover:text-gray-200 active:scale-95"
+        :class="[canRepeat ? 'cursor-not-allowed text-gray-400' : 'pointer-events-none text-gray-400/50']"
+      />
     </div>
 
-    <div class="self-stretch flex items-center justify-center">
+    <div class="flex items-center justify-center self-stretch">
       <TimeBar
         class="max-w-180 grow"
         :duration="currentDuration"
@@ -42,5 +59,10 @@ defineProps<{
   playing: boolean;
   currentDuration?: number;
   currentPosition?: number;
+  canPlay: boolean;
+  canShuffle: boolean;
+  canPrevious: boolean;
+  canNext: boolean;
+  canRepeat: boolean;
 }>();
 </script>
