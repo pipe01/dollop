@@ -84,8 +84,10 @@
         :playing="playerState.playing"
         :current-duration="playerState.current_track?.duration"
         :current-position="playerState.position"
-        @pause="onPause"
-        @play="onPlay"
+        @pause="playerAction('Pause')"
+        @play="playerAction('Play')"
+        @next="playerAction('Next')"
+        @previous="playerAction('Previous')"
         @seek="onSeek"
         :can-play="!!playerState.current_track"
         :can-shuffle="!!playerState.current_track"
@@ -149,8 +151,6 @@ const currentPlayingAlbum = computedAsync(async () => {
   return null;
 });
 
-const onPause = () => playerAction("Pause");
-const onPlay = () => playerAction("Play");
 const onSeek = (pos: number) => playerAction({ SetPosition: pos });
 
 async function setVolume(volume: number) {

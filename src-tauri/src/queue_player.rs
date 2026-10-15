@@ -274,7 +274,7 @@ impl QueuePlayer {
             PlayerAction::Play => self.audio.player.play(),
             PlayerAction::Pause => self.audio.player.pause(),
             PlayerAction::Previous => {}
-            PlayerAction::Next => {}
+            PlayerAction::Next => self.audio.player.stop(),
             PlayerAction::SetVolume(vol) => self.audio.set_volume(vol),
             PlayerAction::SetPosition(pos) => {
                 let res = self.audio.player.try_seek(Duration::from_secs_f32(pos));

@@ -8,6 +8,7 @@
       />
       <FontAwesomeIcon
         :icon="faBackwardStep"
+        @click="$emit('previous')"
         class="cursor-pointer transition-colors not-active:hover:text-gray-200 active:scale-95"
         :class="[canPrevious ? 'cursor-not-allowed text-gray-400' : 'pointer-events-none text-gray-400/50']"
       />
@@ -18,6 +19,7 @@
       />
       <FontAwesomeIcon
         :icon="faForwardStep"
+        @click="$emit('next')"
         class="cursor-pointer transition-colors not-active:hover:text-gray-200 active:scale-95"
         :class="[canNext ? 'cursor-not-allowed text-gray-400' : 'pointer-events-none text-gray-400/50']"
       />
@@ -52,6 +54,8 @@ import { faRepeat } from "@fortawesome/free-solid-svg-icons/faRepeat";
 defineEmits<{
   (ev: "play"): void;
   (ev: "pause"): void;
+  (ev: "previous"): void;
+  (ev: "next"): void;
   (ev: "seek", positon: number): void;
 }>();
 
