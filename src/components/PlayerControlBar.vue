@@ -11,12 +11,14 @@
       <FontAwesomeIcon :icon="faRepeat" class="text-gray-400" />
     </div>
 
-    <TimeBar
-      class="max-w-180 self-stretch"
-      :duration="currentDuration"
-      :position="currentPosition"
-      @seek="(pos) => $emit('seek', pos)"
-    />
+    <div class="self-stretch flex items-center justify-center">
+      <TimeBar
+        class="max-w-180 grow"
+        :duration="currentDuration"
+        :position="currentPosition"
+        @seek="(pos) => $emit('seek', pos)"
+      />
+    </div>
   </div>
 </template>
 

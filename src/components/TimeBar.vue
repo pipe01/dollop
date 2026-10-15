@@ -1,6 +1,6 @@
 <template>
   <div class="flex items-center">
-    <span class="text-xs text-[#b3b3b3]">{{
+    <span class="text-xs text-[#b3b3b3] w-10 text-end">{{
       enabled ? formatDurationShort(position!) : "--:--"
     }}</span>
 
@@ -28,7 +28,7 @@
       ></div>
     </div>
 
-    <span class="text-xs text-[#b3b3b3]">{{
+    <span class="text-xs text-[#b3b3b3] w-10">{{
       enabled ? formatDurationShort(duration!) : "--:--"
     }}</span>
   </div>
