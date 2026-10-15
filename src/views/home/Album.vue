@@ -92,7 +92,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faCopy } from "@fortawesome/free-regular-svg-icons/faCopy";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 
-import { formatDuration, formatDurationShort, getAlbumArtUrl } from "@/utils";
+import { formatDuration, formatDurationShort } from "@/utils";
 import {
   libraryGetAlbum,
   libraryGetAlbumSongs,
@@ -138,7 +138,7 @@ watch(
     if (coverUrl.value) URL.revokeObjectURL(coverUrl.value);
     coverUrl.value = undefined;
 
-    const resp = await fetch(getAlbumArtUrl(app.baseUrl, album!));
+    const resp = await fetch(app.getAlbumArtUrl(album!));
     const blob = await resp.blob();
 
     const dataUrl = URL.createObjectURL(blob);

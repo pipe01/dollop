@@ -18,8 +18,3 @@ export function formatDurationShort(seconds: number): string {
 
     return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
 }
-
-export function getAlbumArtUrl(baseUrl: string, album: Album) {
-  return `${baseUrl}/Items/${album.id}/Images/Primary?tag=${album.image_tag}`;
-}
-

@@ -41,7 +41,7 @@
             <div class="relative size-12 overflow-hidden rounded-md">
               <img
                 class="size-full object-cover"
-                :src="getAlbumArtUrl(app.baseUrl, album)"
+                :src="app.getAlbumArtUrl(album)"
               />
 
               <div
@@ -77,7 +77,26 @@
     </div>
 
     <div class="grid grid-cols-3 items-center">
-      <div></div>
+      <div>
+        <div class="grid grid-cols-[auto_1fr] items-center ps-2" v-if="currentPlayingAlbum">
+          <img
+            class="size-14 rounded-md object-cover"
+            :src="app.getAlbumArtUrl(currentPlayingAlbum)"
+          />
+
+          <div class="flex min-w-0 flex-col ms-3">
+            <p class="truncate text-sm">
+              <router-link class=" hover:underline" :to="{ name: 'album', params: { id: currentPlayingAlbum.id } }">
+                {{ currentPlayingAlbum.title }}
+              </router-link>
+            </p>
+            <p class="truncate text-sm opacity-60">
+              {{ currentPlayingAlbum.artists.join(", ") }}
+            </p>
+          </div>
+        </div>
+      </div>
+
       <PlayerControlBar
         v-if="playerState"
         :playing="playerState.playing"
@@ -87,6 +106,7 @@
         @play="onPlay"
         @seek="onSeek"
       />
+
       <div></div>
     </div>
   </div>
@@ -108,12 +128,12 @@ import {
   playerGetState,
   playerAction,
   libraryGetAlbums,
+  libraryGetAlbum,
 } from "@/generated/commands.ts";
 import { State } from "@/generated/types.ts";
 import { listen } from "@tauri-apps/api/event";
-import { useAsyncState, useIntervalFn } from "@vueuse/core";
+import { computedAsync, useAsyncState, useIntervalFn } from "@vueuse/core";
 import { useAppStore } from "@/state/app.ts";
-import { getAlbumArtUrl } from "@/utils.ts";
 
 const sidebarSearchQuery = ref("");
 
@@ -140,6 +160,12 @@ async function refreshState() {
 }
 refreshState();
 useIntervalFn(refreshState, 250);
+
+const currentPlayingAlbum = computedAsync(async () => {
+  if (playerState.value?.current_track)
+    return await libraryGetAlbum(playerState.value.current_track.album_id);
+  return null;
+})
 
 const onPause = () => playerAction("Pause");
 const onPlay = () => playerAction("Play");
