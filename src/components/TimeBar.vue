@@ -24,7 +24,13 @@
       ></div>
     </div>
 
-    <span class="w-10 text-xs text-[#b3b3b3]">{{ enabled ? formatDurationShort(duration!) : "--:--" }}</span>
+    <span @click="timeLeftMode = !timeLeftMode" class="w-10 text-xs text-[#b3b3b3]">{{
+      enabled
+        ? timeLeftMode
+          ? "-" + formatDurationShort(duration! - position!)
+          : formatDurationShort(duration!)
+        : "--:--"
+    }}</span>
   </div>
 </template>
 
@@ -44,6 +50,8 @@ const props = defineProps<{
 }>();
 
 const enabled = computed(() => props.position != null && props.duration != null);
+
+const timeLeftMode = ref(false);
 
 const completedRatio = computed(() => (!enabled.value ? 0 : props.position! / props.duration!));
 
