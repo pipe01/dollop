@@ -11,6 +11,7 @@ export interface State {
 export interface Song {
   id: string;
   title: string;
+  artists: string[];
   album_id: string;
   duration: number;
 }

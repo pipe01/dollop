@@ -44,7 +44,7 @@
 
               <div class="flex min-w-0 flex-col">
                 <p class="truncate text-sm">{{ album.title }}</p>
-                <p class="truncate text-sm opacity-60">
+                <p class="truncate text-sm text-white/75">
                   {{ album.artists.join(", ") }}
                 </p>
               </div>

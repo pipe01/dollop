@@ -39,7 +39,13 @@
       class="to-panel bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
       :style="{ '--tw-gradient-from': hslToCSS(accentColor, 0.15) }"
     >
-      <div class="grid auto-rows-14 grid-cols-[3em_1fr_auto]">
+      <div class="grid auto-rows-14 grid-cols-[3em_1fr_auto] grid-rows-[3rem]">
+        <div class="mb-4 grid items-center border-b border-b-white/15 px-4 text-sm text-white/75">#</div>
+        <div class="mb-4 grid items-center border-b border-b-white/15 text-sm text-white/75">Title</div>
+        <div class="mb-4 grid items-center justify-end border-b border-b-white/15 pe-4 text-sm text-white/75">
+          <FontAwesomeIcon :icon="faClock" />
+        </div>
+
         <div
           v-for="i in album.song_count"
           class="group contents"
@@ -52,15 +58,18 @@
               <FontAwesomeIcon :icon="faPlay" size="sm" />
             </span>
           </div>
-          <div class="grid items-center group-hover:bg-white/7">
-            <template v-if="songs && !loadingSongs">{{ songs[i - 1].title }}</template>
+          <div class="flex flex-col justify-center group-hover:bg-white/7">
+            <template v-if="songs && !loadingSongs">
+              <p>{{ songs[i - 1].title }}</p>
+              <p class="text-sm text-white/70">{{ songs[i - 1].artists.join(", ") }}</p>
+            </template>
             <div
               v-else
               class="h-3 animate-pulse rounded-sm bg-white/40"
               :style="{ width: 100 + (Math.sin(i * 2) + 1) * 50 + 'px' }"
             ></div>
           </div>
-          <div class="grid items-center rounded-r-md pe-3 group-hover:bg-white/7">
+          <div class="grid items-center rounded-r-md pe-3 text-sm text-white/70 group-hover:bg-white/7">
             <template v-if="songs && !loadingSongs">
               {{ formatDurationShort(songs[i - 1].duration) }}
             </template>
@@ -84,6 +93,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faCopy } from "@fortawesome/free-regular-svg-icons/faCopy";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 import { faCircleExclamation } from "@fortawesome/free-solid-svg-icons/faCircleExclamation";
+import { faClock } from "@fortawesome/free-regular-svg-icons/faClock";
 
 import { formatDuration, formatDurationShort } from "@/utils";
 import { libraryGetAlbum, libraryGetAlbumSongs, playSong } from "@/generated/commands";

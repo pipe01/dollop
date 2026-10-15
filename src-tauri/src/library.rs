@@ -71,6 +71,7 @@ impl From<&Box<BaseItemDto>> for Album {
 pub struct Song {
     pub id: String,
     pub title: String,
+    pub artists: Vec<String>,
     pub album_id: String,
     pub duration: f32,
 }
@@ -80,6 +81,7 @@ impl From<&Box<BaseItemDto>> for Song {
         Self {
             id: value.id.unwrap().to_string(),
             title: value.name.clone().flatten().unwrap_or_default(),
+            artists: value.artists.clone().flatten().unwrap_or_else(|| vec![]),
             album_id: value.album_id.flatten().map(|i| i.to_string()).unwrap(),
             duration: value
                 .run_time_ticks
