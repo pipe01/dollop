@@ -69,6 +69,11 @@
       </div>
     </div>
   </div>
+  <div v-else-if="!loadingAlbum" class="flex h-full flex-col items-center justify-center">
+    <FontAwesomeIcon :icon="faCircleExclamation" size="4x" />
+    <h1 class="mt-6 text-3xl font-bold">Couldn't find that album</h1>
+    <h2 class="mt-2">Search for something else?</h2>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -78,6 +83,7 @@ import { Vibrant } from "node-vibrant/browser";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faCopy } from "@fortawesome/free-regular-svg-icons/faCopy";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
+import { faCircleExclamation } from "@fortawesome/free-solid-svg-icons/faCircleExclamation";
 
 import { formatDuration, formatDurationShort } from "@/utils";
 import { libraryGetAlbum, libraryGetAlbumSongs, playSong } from "@/generated/commands";
