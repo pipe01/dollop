@@ -1,4 +1,9 @@
-use std::{collections::VecDeque, sync::Arc, time::Duration};
+use std::{
+    cell::RefCell,
+    collections::VecDeque,
+    sync::{Arc, RwLock},
+    time::Duration,
+};
 
 use serde::{Deserialize, Serialize};
 use stream_download::{StreamDownload, http::HttpStream, storage::temp::TempStorageProvider};
@@ -85,7 +90,7 @@ struct AudioPlayer {
     player: Arc<rodio::Player>,
     _sink: rodio::MixerDeviceSink, // Must not drop in order to keep streams playing
     http_client: reqwest::Client,
-    // current_url
+    linear_volume: RwLock<f32>,
 }
 
 impl AudioPlayer {
@@ -93,17 +98,19 @@ impl AudioPlayer {
         let sink = rodio::DeviceSinkBuilder::open_default_sink().unwrap();
         let player = Arc::new(rodio::Player::connect_new(sink.mixer()));
 
-        Self {
+        let mut inst = Self {
             player,
             _sink: sink,
             http_client,
-        }
+            linear_volume: RwLock::new(0.0),
+        };
+        inst.set_volume(0.5);
+        inst
     }
 
     async fn play_url(&self, url: &str) -> Result<(), Box<dyn std::error::Error>> {
         self.player.clear();
         self.player.play();
-        self.player.set_volume(0.1);
 
         let stream = HttpStream::new(self.http_client.clone(), url.parse().unwrap()).await?;
 
@@ -137,6 +144,17 @@ impl AudioPlayer {
         })
         .await
         .unwrap();
+    }
+
+    fn volume(&self) -> f32 {
+        *self.linear_volume.read().unwrap()
+    }
+    fn set_volume(&self, volume: f32) {
+        *self.linear_volume.write().unwrap() = volume;
+
+        // https://www.dr-lex.be/info-stuff/implement-a-volume-control.html
+        self.player
+            .set_volume(3.1623 * 10f32.powf(-3.0) * (5.757 * volume).exp());
     }
 }
 
@@ -245,7 +263,7 @@ impl QueuePlayer {
             current_track: current_track.clone(),
             playing: !self.audio.player.is_paused() && !current_track.is_none(),
             position: self.audio.player.get_pos().as_secs_f32(),
-            volume: self.audio.player.volume(),
+            volume: self.audio.volume(),
         }
     }
 
@@ -257,14 +275,8 @@ impl QueuePlayer {
             PlayerAction::Pause => self.audio.player.pause(),
             PlayerAction::Previous => {}
             PlayerAction::Next => {}
-            PlayerAction::SetVolume(vol) => self.audio.player.set_volume(vol),
+            PlayerAction::SetVolume(vol) => self.audio.set_volume(vol),
             PlayerAction::SetPosition(pos) => {
-                let backwards = pos < self.audio.player.get_pos().as_secs_f32();
-
-                // if backwards {
-                //     self.audio.play_url(self.current_track.lock().unwrap().unwrap().)
-                // }
-
                 let res = self.audio.player.try_seek(Duration::from_secs_f32(pos));
                 if let Err(err) = res {
                     error!(err = err.to_string(), "Failed to seek");

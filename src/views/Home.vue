@@ -94,27 +94,30 @@
         :can-repeat="!!playerState.current_track"
       />
 
-      <div></div>
+      <div class="flex justify-end pe-2">
+        <Slider :model-value="playerState?.volume ?? 0" @update:model-value="setVolume" class="w-25" />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { computedAsync, useAsyncState, useIntervalFn } from "@vueuse/core";
+import { listen } from "@tauri-apps/api/event";
 
 import Panel from "@/components/Panel.vue";
 import ResizablePanel from "@/components/ResizablePanel.vue";
-import HomeTopBar from "../components/HomeTopBar.vue";
-import SmallSearchBox from "../components/SmallSearchBox.vue";
+import HomeTopBar from "@/components/HomeTopBar.vue";
+import SmallSearchBox from "@/components/SmallSearchBox.vue";
 import PlayerControlBar from "@/components/PlayerControlBar.vue";
+import Slider from "@/components/Slider.vue";
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 
 import { playerGetState, playerAction, libraryGetAlbums, libraryGetAlbum } from "@/generated/commands.ts";
 import { State } from "@/generated/types.ts";
-import { listen } from "@tauri-apps/api/event";
-import { computedAsync, useAsyncState, useIntervalFn } from "@vueuse/core";
 import { useAppStore } from "@/state/app.ts";
 
 const sidebarSearchQuery = ref("");
@@ -149,4 +152,8 @@ const currentPlayingAlbum = computedAsync(async () => {
 const onPause = () => playerAction("Pause");
 const onPlay = () => playerAction("Play");
 const onSeek = (pos: number) => playerAction({ SetPosition: pos });
+
+async function setVolume(volume: number) {
+  await playerAction({ SetVolume: volume });
+}
 </script>
