@@ -1,5 +1,4 @@
 mod app_state;
-mod async_queue;
 mod jellyfin;
 mod queue_player;
 mod url_player;
@@ -162,11 +161,11 @@ async fn play_song(state: State<'_, Mutex<AppState>>, id: String) -> Result<(), 
     state
         .player()
         .unwrap()
-        .enqueue(Track {
+        .do_action(PlayerAction::Enqueue(Track {
             id,
             url,
             duration: Duration::ZERO,
-        })
+        }))
         .await;
 
     info!("Playing song");
@@ -181,7 +180,7 @@ async fn player_action(state: State<'_, Mutex<AppState>>, action: PlayerAction) 
 }
 
 #[tauri::command]
-async fn player_get_state(state: State<'_, Mutex<AppState>>) -> Result<url_player::State, ()> {
+async fn player_get_state(state: State<'_, Mutex<AppState>>) -> Result<queue_player::State, ()> {
     Ok(state.lock().await.player().unwrap().state())
 }
 

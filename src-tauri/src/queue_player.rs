@@ -7,7 +7,7 @@ use tracing::{debug, error};
 
 use crate::url_player::{self, UrlPlayer};
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Track {
     pub id: String,
     pub url: String,
@@ -21,17 +21,17 @@ pub struct PlayQueue {
 
     up_next: VecDeque<Track>,
 
-    notify: Notify,
+    notify: Arc<Notify>,
 }
 
 impl PlayQueue {
-    fn new() -> Self {
+    fn new(notify: Arc<Notify>) -> Self {
         Self {
             context: vec![],
             context_pos: 0,
             loop_context: false,
             up_next: VecDeque::new(),
-            notify: Notify::new(),
+            notify,
         }
     }
 
@@ -70,16 +70,6 @@ impl PlayQueue {
         })
     }
 
-    async fn dequeue_wait(&mut self) -> Track {
-        loop {
-            if let Some(track) = self.dequeue() {
-                return track;
-            }
-
-            self.notify.notified().await;
-        }
-    }
-
     pub fn context_pos(&self) -> usize {
         self.context_pos
     }
@@ -97,7 +87,7 @@ impl PlayQueue {
     }
 }
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub enum PlayerAction {
     Play,
     Pause,
@@ -108,25 +98,33 @@ pub enum PlayerAction {
 }
 
 #[derive(Serialize, Clone)]
-pub enum PlayerEvent {
-    TrackQueued(Track),
-    PlayingTrack(Track),
-    State(url_player::State),
+pub struct State {
+    current_track: Option<Track>,
+
+    #[serde(flatten)]
+    inner_state: url_player::State,
 }
 
 #[derive(Clone)]
 pub struct QueuePlayer {
     app: AppHandle,
     player: Arc<UrlPlayer>,
+
     queue: Arc<Mutex<PlayQueue>>,
+    queue_notify: Arc<Notify>,
+    current_track: Arc<std::sync::Mutex<Option<Track>>>,
 }
 
 impl QueuePlayer {
     pub fn new(app: AppHandle, http_client: reqwest::Client) -> Self {
+        let queue_notify = Arc::new(Notify::new());
+
         let inst = Self {
             app,
             player: Arc::new(UrlPlayer::new(http_client.clone())),
-            queue: Arc::new(Mutex::new(PlayQueue::new())),
+            queue: Arc::new(Mutex::new(PlayQueue::new(queue_notify.clone()))),
+            queue_notify,
+            current_track: Arc::new(std::sync::Mutex::new(None)),
         };
         inst.start_loop();
         inst
@@ -154,13 +152,20 @@ impl QueuePlayer {
         tokio::spawn(async move {
             loop {
                 debug!("Waiting for next track");
+                *this.current_track.lock().unwrap() = None;
 
-                let next = {
-                    let mut queue = this.queue.lock().await;
-                    queue.dequeue_wait().await
+                let next = loop {
+                    let next = this.queue.lock().await.dequeue();
+                    if let Some(next) = next {
+                        break next;
+                    } else {
+                        this.queue_notify.notified().await;
+                    }
                 };
 
                 debug!(next.id, "Got track");
+
+                *this.current_track.lock().unwrap() = Some(next.clone());
 
                 let _ = this.app.emit("track-started", next.clone());
 
@@ -177,26 +182,16 @@ impl QueuePlayer {
         self.app.emit("player-state", self.player.state())
     }
 
-    pub fn play(&self) -> Result<(), impl std::error::Error> {
-        self.player.player().play();
-        self.send_updated_state()
-    }
-
-    pub fn pause(&self) -> Result<(), impl std::error::Error> {
-        self.player.player().pause();
-        self.send_updated_state()
-    }
-
-    pub fn set_volume(&self, volume: f32) -> Result<(), impl std::error::Error> {
-        self.player.player().set_volume(volume);
-        self.send_updated_state()
-    }
-
-    pub fn state(&self) -> url_player::State {
-        self.player.state()
+    pub fn state(&self) -> State {
+        State {
+            current_track: self.current_track.lock().unwrap().clone(),
+            inner_state: self.player.state(),
+        }
     }
 
     pub async fn do_action(&self, action: PlayerAction) {
+        debug!("Performing player action");
+
         match action {
             PlayerAction::Play => self.player.player().play(),
             PlayerAction::Pause => self.player.player().pause(),
@@ -205,5 +200,7 @@ impl QueuePlayer {
             PlayerAction::Enqueue(track) => self.enqueue(track).await,
             PlayerAction::SetVolume(vol) => self.player.player().set_volume(vol),
         }
+
+        self.send_updated_state().unwrap();
     }
 }

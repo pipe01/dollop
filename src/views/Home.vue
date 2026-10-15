@@ -62,7 +62,7 @@
 
     <div class="grid grid-cols-3">
       <div></div>
-      <PlayerControlBar v-if="playerState" :playing="playerState.playing" />
+      <PlayerControlBar v-if="playerState" :playing="playerState.playing" @pause="onPause" @play="onPlay" />
       <div></div>
     </div>
   </div>
@@ -77,12 +77,14 @@ import Panel from "@/components/Panel.vue";
 import ResizablePanel from "@/components/ResizablePanel.vue";
 import HomeTopBar from "../components/HomeTopBar.vue";
 import SmallSearchBox from "../components/SmallSearchBox.vue";
+import PlayerControlBar from "@/components/PlayerControlBar.vue";
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
+
 import { playerGetState, playerAction } from "@/generated/commands.ts";
-import PlayerControlBar from "@/components/PlayerControlBar.vue";
 import { State } from "@/generated/types.ts";
+import { listen } from '@tauri-apps/api/event';
 
 const sidebarSearchQuery = ref("");
 
@@ -97,8 +99,9 @@ const filteredAlbums = computed(() => {
 
 const playerState = ref<State>();
 
-playerGetState().then(s => {
-  console.log(s);
-  playerState.value = s
-});
+listen("player-state", s => playerState.value = s.payload as State);
+playerGetState().then(s => playerState.value = s);
+
+const onPause = () => playerAction("Pause");
+const onPlay = () => playerAction("Play");
 </script>
