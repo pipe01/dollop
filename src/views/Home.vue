@@ -85,6 +85,7 @@
         :current-position="playerState.position"
         @pause="onPause"
         @play="onPlay"
+        @seek="onSeek"
       />
       <div></div>
     </div>
@@ -142,4 +143,5 @@ useIntervalFn(refreshState, 250);
 
 const onPause = () => playerAction("Pause");
 const onPlay = () => playerAction("Play");
+const onSeek = (pos: number) => playerAction({ SetPosition: pos });
 </script>

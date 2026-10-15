@@ -1,8 +1,6 @@
 use std::{collections::VecDeque, sync::Arc, time::Duration};
 
 use serde::{Deserialize, Serialize};
-use serde_with::DurationSeconds;
-use serde_with::serde_as;
 use stream_download::{StreamDownload, http::HttpStream, storage::temp::TempStorageProvider};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{Mutex, Notify};
@@ -87,6 +85,7 @@ struct AudioPlayer {
     player: Arc<rodio::Player>,
     _sink: rodio::MixerDeviceSink, // Must not drop in order to keep streams playing
     http_client: reqwest::Client,
+    // current_url
 }
 
 impl AudioPlayer {
@@ -119,7 +118,11 @@ impl AudioPlayer {
 
         let player = self.player.clone();
         tokio::task::spawn_blocking(move || {
-            let source = rodio::Decoder::new(reader).unwrap();
+            let source = rodio::Decoder::builder()
+                .with_data(reader)
+                .with_seekable(true)
+                .build()
+                .unwrap();
             player.append(source);
         })
         .await?;
@@ -144,6 +147,7 @@ pub enum PlayerAction {
     Previous,
     Next,
     SetVolume(f32),
+    SetPosition(f32),
 }
 
 #[derive(Serialize, Clone)]
@@ -217,7 +221,7 @@ impl QueuePlayer {
                 let _ = this.app.emit("track-started", next.clone());
                 let _ = this.send_updated_state();
 
-                let url = format!("{}/Audio/{}/stream", this.base_url.clone(), next.id,);
+                let url = format!("{}/Audio/{}/stream", this.base_url.clone(), next.id);
 
                 if let Err(e) = this.audio.play_url(url.as_str()).await {
                     error!("play_url failed: {e}");
@@ -252,6 +256,18 @@ impl QueuePlayer {
             PlayerAction::Previous => {}
             PlayerAction::Next => {}
             PlayerAction::SetVolume(vol) => self.audio.player.set_volume(vol),
+            PlayerAction::SetPosition(pos) => {
+                let backwards = pos < self.audio.player.get_pos().as_secs_f32();
+
+                // if backwards {
+                //     self.audio.play_url(self.current_track.lock().unwrap().unwrap().)
+                // }
+
+                let res = self.audio.player.try_seek(Duration::from_secs_f32(pos));
+                if let Err(err) = res {
+                    error!(err = err.to_string(), "Failed to seek");
+                }
+            }
         }
 
         self.send_updated_state().unwrap();

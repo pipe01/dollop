@@ -3,12 +3,20 @@
     <div class="flex items-center gap-5">
       <FontAwesomeIcon :icon="faShuffle" class="text-gray-400" />
       <FontAwesomeIcon :icon="faBackwardStep" class="text-gray-400" />
-      <PlayPauseButton :playing="playing" @click="playing ? $emit('pause') : $emit('play')" />
+      <PlayPauseButton
+        :playing="playing"
+        @click="playing ? $emit('pause') : $emit('play')"
+      />
       <FontAwesomeIcon :icon="faForwardStep" class="text-gray-400" />
       <FontAwesomeIcon :icon="faRepeat" class="text-gray-400" />
     </div>
 
-    <TimeBar class="max-w-180 self-stretch" :duration="currentDuration" :position="currentPosition" />
+    <TimeBar
+      class="max-w-180 self-stretch"
+      :duration="currentDuration"
+      :position="currentPosition"
+      @seek="(pos) => $emit('seek', pos)"
+    />
   </div>
 </template>
 
@@ -25,11 +33,12 @@ import { faRepeat } from "@fortawesome/free-solid-svg-icons/faRepeat";
 defineEmits<{
   (ev: "play"): void;
   (ev: "pause"): void;
+  (ev: "seek", positon: number): void;
 }>();
 
 defineProps<{
-  playing: boolean,
-  currentDuration?: number,
-  currentPosition?: number,
+  playing: boolean;
+  currentDuration?: number;
+  currentPosition?: number;
 }>();
 </script>
