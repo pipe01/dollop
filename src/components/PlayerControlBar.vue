@@ -3,14 +3,22 @@
     <div class="flex items-center gap-5">
       <FontAwesomeIcon
         :icon="faShuffle"
-        class="cursor-pointer transition-colors not-active:hover:text-gray-200 active:scale-95"
-        :class="[canShuffle ? 'cursor-not-allowed text-gray-400' : 'pointer-events-none text-gray-400/50']"
+        class="transition-colors"
+        :class="[
+          canShuffle
+            ? 'cursor-pointer text-gray-400 not-active:hover:text-gray-200 active:scale-95'
+            : 'cursor-not-allowed text-gray-400/50',
+        ]"
       />
       <FontAwesomeIcon
         :icon="faBackwardStep"
         @click="$emit('previous')"
-        class="cursor-pointer transition-colors not-active:hover:text-gray-200 active:scale-95"
-        :class="[canPrevious ? 'cursor-not-allowed text-gray-400' : 'pointer-events-none text-gray-400/50']"
+        class="transition-colors"
+        :class="[
+          canPrevious
+            ? 'cursor-pointer text-gray-400 not-active:hover:text-gray-200 active:scale-95'
+            : 'cursor-not-allowed text-gray-400/50',
+        ]"
       />
       <PlayPauseButton
         :class="{ 'opacity-50': !canPlay, 'pointer-events-none': !canPlay }"
@@ -20,13 +28,21 @@
       <FontAwesomeIcon
         :icon="faForwardStep"
         @click="$emit('next')"
-        class="cursor-pointer transition-colors not-active:hover:text-gray-200 active:scale-95"
-        :class="[canNext ? 'cursor-not-allowed text-gray-400' : 'pointer-events-none text-gray-400/50']"
+        class="transition-colors"
+        :class="[
+          canNext
+            ? 'cursor-pointer text-gray-400 not-active:hover:text-gray-200 active:scale-95'
+            : 'cursor-not-allowed text-gray-400/50',
+        ]"
       />
       <FontAwesomeIcon
         :icon="faRepeat"
-        class="cursor-pointer transition-colors not-active:hover:text-gray-200 active:scale-95"
-        :class="[canRepeat ? 'cursor-not-allowed text-gray-400' : 'pointer-events-none text-gray-400/50']"
+        class="transition-colors"
+        :class="[
+          canRepeat
+            ? 'cursor-pointer text-gray-400 not-active:hover:text-gray-200 active:scale-95'
+            : 'cursor-not-allowed text-gray-400/50',
+        ]"
       />
     </div>
 

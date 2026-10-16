@@ -15,7 +15,7 @@
         <HomeSidebar />
       </ResizablePanel>
 
-      <Panel side="center" class="overflow-y-auto grow">
+      <Panel side="center" class="grow overflow-y-auto">
         <router-view v-slot="{ Component }">
           <Suspense>
             <component :is="Component"></component>
@@ -36,7 +36,10 @@
 
           <div class="ms-3 flex min-w-0 flex-col">
             <p class="truncate text-sm">
-              <router-link class="hover:underline" :to="{ name: 'album', params: { id: playerState.current_track.album_id[1] } }">
+              <router-link
+                class="hover:underline"
+                :to="{ name: 'album', params: { id: playerState.current_track.album_id[1] } }"
+              >
                 {{ playerState.current_track.title }}
               </router-link>
             </p>
@@ -66,6 +69,7 @@
       />
 
       <div class="flex justify-end pe-2">
+        <FontAwesomeIcon :icon="faVolume" class="me-2 text-gray-400" />
         <Slider :model-value="playerState?.volume ?? 0" @update:model-value="setVolume" class="w-25" />
       </div>
     </div>
@@ -76,6 +80,9 @@
 import { ref } from "vue";
 import { computedAsync, useEventListener, useIntervalFn } from "@vueuse/core";
 import { listen } from "@tauri-apps/api/event";
+
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
+import { faVolume } from "@fortawesome/free-solid-svg-icons/faVolume";
 
 import Panel from "@/components/Panel.vue";
 import ResizablePanel from "@/components/ResizablePanel.vue";
