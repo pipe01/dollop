@@ -6,6 +6,7 @@
       :model-value="enabled ? props.position! / props.duration! : 0"
       @update:model-value="throttledSeek"
       class="mx-2 grow"
+      update-on-release
     />
 
     <span @click="timeLeftMode = !timeLeftMode" class="w-10 text-xs text-[#b3b3b3]">{{
