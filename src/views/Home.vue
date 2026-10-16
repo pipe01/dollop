@@ -4,7 +4,7 @@
       <HomeTopBar />
     </div>
 
-    <div class="grid min-h-0 grid-cols-[auto_1fr_auto] gap-2">
+    <div class="flex min-h-0 gap-2">
       <ResizablePanel
         side="left"
         :max-size="400"
@@ -15,7 +15,7 @@
         <HomeSidebar />
       </ResizablePanel>
 
-      <Panel side="center" class="overflow-y-auto">
+      <Panel side="center" class="overflow-y-auto grow">
         <router-view v-slot="{ Component }">
           <Suspense>
             <component :is="Component"></component>
@@ -23,7 +23,7 @@
         </router-view>
       </Panel>
 
-      <ResizablePanel side="right" :max-size="400" :min-size="40"></ResizablePanel>
+      <ResizablePanel v-if="showRightPanel" side="right" :max-size="400" :min-size="40"></ResizablePanel>
     </div>
 
     <div class="grid grid-cols-3 items-center">
@@ -90,6 +90,8 @@ import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
 
 const app = useAppStore();
+
+const showRightPanel = ref(false);
 
 useEventListener(window, "keydown", async (e) => {
   if (e.key == "F5") {
