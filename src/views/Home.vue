@@ -32,16 +32,16 @@
           class="grid grid-cols-[auto_1fr] items-center ps-2"
           v-if="currentPlayingAlbum && playerState?.current_track"
         >
-          <img class="size-14 rounded-md object-cover" :src="app.getItemArtUrl(currentPlayingAlbum)" />
+          <img class="size-14 rounded-md object-cover" :src="app.getItemArtUrl(playerState.current_track)" />
 
           <div class="ms-3 flex min-w-0 flex-col">
             <p class="truncate text-sm">
-              <router-link class="hover:underline" :to="{ name: 'album', params: { id: currentPlayingAlbum.id[1] } }">
-                {{ playerState!.current_track!.title }}
+              <router-link class="hover:underline" :to="{ name: 'album', params: { id: playerState.current_track.album_id[1] } }">
+                {{ playerState.current_track.title }}
               </router-link>
             </p>
             <p class="truncate text-sm opacity-60">
-              {{ currentPlayingAlbum.artists.join(", ") }}
+              {{ playerState.current_track.artists.join(", ") }}
             </p>
           </div>
         </div>
