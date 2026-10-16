@@ -340,6 +340,42 @@ pub struct BaseItemDtoQueryResult {
     #[serde(rename = "TotalRecordCount", skip_serializing_if = "Option::is_none")]
     pub total_record_count: Option<i32>,
 }
+///A class representing an authentication result.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct AuthenticationResult {
+    ///Gets or sets the access token.
+    #[serde(
+        rename = "AccessToken",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub access_token: Option<Option<String>>,
+    ///Gets or sets the server id.
+    #[serde(
+        rename = "ServerId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub server_id: Option<Option<String>>,
+    ///Session info DTO.
+    #[serde(
+        rename = "SessionInfo",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub session_info: Option<Option<SessionInfoDto>>,
+    ///Class UserDto.
+    #[serde(
+        rename = "User",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub user: Option<Option<UserDto>>,
+}
 ///Class UserDto.
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct UserDto {
@@ -825,6 +861,1376 @@ impl AsRef<str> for SubtitlePlaybackMode {
     fn as_ref(&self) -> &str {
         self.as_str()
     }
+}
+///Session info DTO.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct SessionInfoDto {
+    ///Gets or sets the additional users.
+    #[serde(
+        rename = "AdditionalUsers",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub additional_users: Option<Option<Vec<SessionUserInfo>>>,
+    ///Gets or sets the application version.
+    #[serde(
+        rename = "ApplicationVersion",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub application_version: Option<Option<String>>,
+    ///Gets or sets the client capabilities.
+    #[serde(
+        rename = "Capabilities",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub capabilities: Option<Option<ClientCapabilitiesDto>>,
+    ///Gets or sets the type of the client.
+    #[serde(
+        rename = "Client",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub client: Option<Option<String>>,
+    ///Gets or sets the device id.
+    #[serde(
+        rename = "DeviceId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub device_id: Option<Option<String>>,
+    ///Gets or sets the name of the device.
+    #[serde(
+        rename = "DeviceName",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub device_name: Option<Option<String>>,
+    ///Gets or sets the type of the device.
+    #[serde(
+        rename = "DeviceType",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub device_type: Option<Option<String>>,
+    ///Gets or sets a value indicating whether this session has a custom device name.
+    #[serde(rename = "HasCustomDeviceName", skip_serializing_if = "Option::is_none")]
+    pub has_custom_device_name: Option<bool>,
+    ///Gets or sets the id.
+    #[serde(
+        rename = "Id",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub id: Option<Option<String>>,
+    ///Gets or sets a value indicating whether this session is active.
+    #[serde(rename = "IsActive", skip_serializing_if = "Option::is_none")]
+    pub is_active: Option<bool>,
+    ///Gets or sets the last activity date.
+    #[serde(rename = "LastActivityDate", skip_serializing_if = "Option::is_none")]
+    pub last_activity_date: Option<chrono::DateTime<chrono::Utc>>,
+    ///Gets or sets the last paused date.
+    #[serde(
+        rename = "LastPausedDate",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub last_paused_date: Option<Option<chrono::DateTime<chrono::Utc>>>,
+    ///Gets or sets the last playback check in.
+    #[serde(rename = "LastPlaybackCheckIn", skip_serializing_if = "Option::is_none")]
+    pub last_playback_check_in: Option<chrono::DateTime<chrono::Utc>>,
+    ///Gets or sets the now playing item.
+    #[serde(
+        rename = "NowPlayingItem",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub now_playing_item: Option<Option<Box<BaseItemDto>>>,
+    ///Gets or sets the now playing queue.
+    #[serde(
+        rename = "NowPlayingQueue",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub now_playing_queue: Option<Option<Vec<QueueItem>>>,
+    ///Gets or sets the now viewing item.
+    #[serde(
+        rename = "NowViewingItem",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub now_viewing_item: Option<Option<Box<BaseItemDto>>>,
+    ///Gets or sets the play state.
+    #[serde(
+        rename = "PlayState",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub play_state: Option<Option<PlayerStateInfo>>,
+    ///Gets or sets the playable media types.
+    #[serde(rename = "PlayableMediaTypes", skip_serializing_if = "Option::is_none")]
+    pub playable_media_types: Option<Vec<MediaType>>,
+    ///Gets or sets the playlist item id.
+    #[serde(
+        rename = "PlaylistItemId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub playlist_item_id: Option<Option<String>>,
+    ///Gets or sets the remote end point.
+    #[serde(
+        rename = "RemoteEndPoint",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub remote_end_point: Option<Option<String>>,
+    ///Gets or sets the server id.
+    #[serde(
+        rename = "ServerId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub server_id: Option<Option<String>>,
+    ///Gets or sets the supported commands.
+    #[serde(rename = "SupportedCommands", skip_serializing_if = "Option::is_none")]
+    pub supported_commands: Option<Vec<GeneralCommandType>>,
+    ///Gets or sets a value indicating whether the session supports media control.
+    #[serde(rename = "SupportsMediaControl", skip_serializing_if = "Option::is_none")]
+    pub supports_media_control: Option<bool>,
+    ///Gets or sets a value indicating whether the session supports remote control.
+    #[serde(rename = "SupportsRemoteControl", skip_serializing_if = "Option::is_none")]
+    pub supports_remote_control: Option<bool>,
+    ///Gets or sets the transcoding info.
+    #[serde(
+        rename = "TranscodingInfo",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub transcoding_info: Option<Option<TranscodingInfo>>,
+    ///Gets or sets the user id.
+    #[serde(rename = "UserId", skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<uuid::Uuid>,
+    ///Gets or sets the username.
+    #[serde(
+        rename = "UserName",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub user_name: Option<Option<String>>,
+    ///Gets or sets the user primary image tag.
+    #[serde(
+        rename = "UserPrimaryImageTag",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub user_primary_image_tag: Option<Option<String>>,
+}
+///Class holding information on a running transcode.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct TranscodingInfo {
+    ///Gets or sets the audio channels.
+    #[serde(
+        rename = "AudioChannels",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub audio_channels: Option<Option<i32>>,
+    ///Gets or sets the thread count used for encoding.
+    #[serde(
+        rename = "AudioCodec",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub audio_codec: Option<Option<String>>,
+    ///Gets or sets the bitrate.
+    #[serde(
+        rename = "Bitrate",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub bitrate: Option<Option<i32>>,
+    ///Gets or sets the completion percentage.
+    #[serde(
+        rename = "CompletionPercentage",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub completion_percentage: Option<Option<f64>>,
+    ///Gets or sets the thread count used for encoding.
+    #[serde(
+        rename = "Container",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub container: Option<Option<String>>,
+    ///Gets or sets the framerate.
+    #[serde(
+        rename = "Framerate",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub framerate: Option<Option<f64>>,
+    ///Gets or sets the hardware acceleration type.
+    #[serde(
+        rename = "HardwareAccelerationType",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub hardware_acceleration_type: Option<Option<HardwareAccelerationType>>,
+    ///Gets or sets the video height.
+    #[serde(
+        rename = "Height",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub height: Option<Option<i32>>,
+    ///Gets or sets a value indicating whether the audio is passed through.
+    #[serde(rename = "IsAudioDirect", skip_serializing_if = "Option::is_none")]
+    pub is_audio_direct: Option<bool>,
+    ///Gets or sets a value indicating whether the video is passed through.
+    #[serde(rename = "IsVideoDirect", skip_serializing_if = "Option::is_none")]
+    pub is_video_direct: Option<bool>,
+    ///Gets or sets the transcode reasons.
+    #[serde(rename = "TranscodeReasons", skip_serializing_if = "Option::is_none")]
+    pub transcode_reasons: Option<Vec<TranscodeReason>>,
+    ///Gets or sets the thread count used for encoding.
+    #[serde(
+        rename = "VideoCodec",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub video_codec: Option<Option<String>>,
+    ///Gets or sets the video width.
+    #[serde(
+        rename = "Width",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub width: Option<Option<i32>>,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+pub enum TranscodeReason {
+    #[default]
+    #[serde(rename = "ContainerNotSupported")]
+    ContainerNotSupported,
+    #[serde(rename = "VideoCodecNotSupported")]
+    VideoCodecNotSupported,
+    #[serde(rename = "AudioCodecNotSupported")]
+    AudioCodecNotSupported,
+    #[serde(rename = "SubtitleCodecNotSupported")]
+    SubtitleCodecNotSupported,
+    #[serde(rename = "AudioIsExternal")]
+    AudioIsExternal,
+    #[serde(rename = "SecondaryAudioNotSupported")]
+    SecondaryAudioNotSupported,
+    #[serde(rename = "VideoProfileNotSupported")]
+    VideoProfileNotSupported,
+    #[serde(rename = "VideoLevelNotSupported")]
+    VideoLevelNotSupported,
+    #[serde(rename = "VideoResolutionNotSupported")]
+    VideoResolutionNotSupported,
+    #[serde(rename = "VideoBitDepthNotSupported")]
+    VideoBitDepthNotSupported,
+    #[serde(rename = "VideoFramerateNotSupported")]
+    VideoFramerateNotSupported,
+    #[serde(rename = "RefFramesNotSupported")]
+    RefFramesNotSupported,
+    #[serde(rename = "AnamorphicVideoNotSupported")]
+    AnamorphicVideoNotSupported,
+    #[serde(rename = "InterlacedVideoNotSupported")]
+    InterlacedVideoNotSupported,
+    #[serde(rename = "AudioChannelsNotSupported")]
+    AudioChannelsNotSupported,
+    #[serde(rename = "AudioProfileNotSupported")]
+    AudioProfileNotSupported,
+    #[serde(rename = "AudioSampleRateNotSupported")]
+    AudioSampleRateNotSupported,
+    #[serde(rename = "AudioBitDepthNotSupported")]
+    AudioBitDepthNotSupported,
+    #[serde(rename = "ContainerBitrateExceedsLimit")]
+    ContainerBitrateExceedsLimit,
+    #[serde(rename = "VideoBitrateNotSupported")]
+    VideoBitrateNotSupported,
+    #[serde(rename = "AudioBitrateNotSupported")]
+    AudioBitrateNotSupported,
+    #[serde(rename = "UnknownVideoStreamInfo")]
+    UnknownVideoStreamInfo,
+    #[serde(rename = "UnknownAudioStreamInfo")]
+    UnknownAudioStreamInfo,
+    #[serde(rename = "DirectPlayError")]
+    DirectPlayError,
+    #[serde(rename = "VideoRangeTypeNotSupported")]
+    VideoRangeTypeNotSupported,
+    #[serde(rename = "VideoCodecTagNotSupported")]
+    VideoCodecTagNotSupported,
+    #[serde(rename = "StreamCountExceedsLimit")]
+    StreamCountExceedsLimit,
+    #[serde(rename = "VideoRotationNotSupported")]
+    VideoRotationNotSupported,
+}
+impl TranscodeReason {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::ContainerNotSupported => "ContainerNotSupported",
+            Self::VideoCodecNotSupported => "VideoCodecNotSupported",
+            Self::AudioCodecNotSupported => "AudioCodecNotSupported",
+            Self::SubtitleCodecNotSupported => "SubtitleCodecNotSupported",
+            Self::AudioIsExternal => "AudioIsExternal",
+            Self::SecondaryAudioNotSupported => "SecondaryAudioNotSupported",
+            Self::VideoProfileNotSupported => "VideoProfileNotSupported",
+            Self::VideoLevelNotSupported => "VideoLevelNotSupported",
+            Self::VideoResolutionNotSupported => "VideoResolutionNotSupported",
+            Self::VideoBitDepthNotSupported => "VideoBitDepthNotSupported",
+            Self::VideoFramerateNotSupported => "VideoFramerateNotSupported",
+            Self::RefFramesNotSupported => "RefFramesNotSupported",
+            Self::AnamorphicVideoNotSupported => "AnamorphicVideoNotSupported",
+            Self::InterlacedVideoNotSupported => "InterlacedVideoNotSupported",
+            Self::AudioChannelsNotSupported => "AudioChannelsNotSupported",
+            Self::AudioProfileNotSupported => "AudioProfileNotSupported",
+            Self::AudioSampleRateNotSupported => "AudioSampleRateNotSupported",
+            Self::AudioBitDepthNotSupported => "AudioBitDepthNotSupported",
+            Self::ContainerBitrateExceedsLimit => "ContainerBitrateExceedsLimit",
+            Self::VideoBitrateNotSupported => "VideoBitrateNotSupported",
+            Self::AudioBitrateNotSupported => "AudioBitrateNotSupported",
+            Self::UnknownVideoStreamInfo => "UnknownVideoStreamInfo",
+            Self::UnknownAudioStreamInfo => "UnknownAudioStreamInfo",
+            Self::DirectPlayError => "DirectPlayError",
+            Self::VideoRangeTypeNotSupported => "VideoRangeTypeNotSupported",
+            Self::VideoCodecTagNotSupported => "VideoCodecTagNotSupported",
+            Self::StreamCountExceedsLimit => "StreamCountExceedsLimit",
+            Self::VideoRotationNotSupported => "VideoRotationNotSupported",
+        }
+    }
+}
+impl ::std::fmt::Display for TranscodeReason {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for TranscodeReason {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+///Enum containing hardware acceleration types.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+pub enum HardwareAccelerationType {
+    #[default]
+    #[serde(rename = "none")]
+    None,
+    #[serde(rename = "amf")]
+    Amf,
+    #[serde(rename = "qsv")]
+    Qsv,
+    #[serde(rename = "nvenc")]
+    Nvenc,
+    #[serde(rename = "v4l2m2m")]
+    V4l2m2m,
+    #[serde(rename = "vaapi")]
+    Vaapi,
+    #[serde(rename = "videotoolbox")]
+    Videotoolbox,
+    #[serde(rename = "rkmpp")]
+    Rkmpp,
+}
+impl HardwareAccelerationType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Amf => "amf",
+            Self::Qsv => "qsv",
+            Self::Nvenc => "nvenc",
+            Self::V4l2m2m => "v4l2m2m",
+            Self::Vaapi => "vaapi",
+            Self::Videotoolbox => "videotoolbox",
+            Self::Rkmpp => "rkmpp",
+        }
+    }
+}
+impl ::std::fmt::Display for HardwareAccelerationType {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for HardwareAccelerationType {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+///Class SessionUserInfo.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct SessionUserInfo {
+    ///Gets or sets the user identifier.
+    #[serde(rename = "UserId", skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<uuid::Uuid>,
+    ///Gets or sets the name of the user.
+    #[serde(
+        rename = "UserName",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub user_name: Option<Option<String>>,
+}
+///An item in a play queue.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct QueueItem {
+    ///Gets or sets the item id.
+    #[serde(rename = "Id", skip_serializing_if = "Option::is_none")]
+    pub id: Option<uuid::Uuid>,
+    ///Gets or sets the playlist item id.
+    #[serde(
+        rename = "PlaylistItemId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub playlist_item_id: Option<Option<String>>,
+}
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct PlayerStateInfo {
+    ///Gets or sets the index of the now playing audio stream.
+    #[serde(
+        rename = "AudioStreamIndex",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub audio_stream_index: Option<Option<i32>>,
+    ///Gets or sets a value indicating whether this instance can seek.
+    #[serde(rename = "CanSeek", skip_serializing_if = "Option::is_none")]
+    pub can_seek: Option<bool>,
+    ///Gets or sets a value indicating whether this instance is muted.
+    #[serde(rename = "IsMuted", skip_serializing_if = "Option::is_none")]
+    pub is_muted: Option<bool>,
+    ///Gets or sets a value indicating whether this instance is paused.
+    #[serde(rename = "IsPaused", skip_serializing_if = "Option::is_none")]
+    pub is_paused: Option<bool>,
+    ///Gets or sets the now playing live stream identifier.
+    #[serde(
+        rename = "LiveStreamId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub live_stream_id: Option<Option<String>>,
+    ///Gets or sets the now playing media version identifier.
+    #[serde(
+        rename = "MediaSourceId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub media_source_id: Option<Option<String>>,
+    ///Gets or sets the play method.
+    #[serde(
+        rename = "PlayMethod",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub play_method: Option<Option<PlayMethod>>,
+    ///Gets or sets the playback order.
+    #[serde(rename = "PlaybackOrder", skip_serializing_if = "Option::is_none")]
+    pub playback_order: Option<PlaybackOrder>,
+    ///Gets or sets the now playing position ticks.
+    #[serde(
+        rename = "PositionTicks",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub position_ticks: Option<Option<i64>>,
+    ///Gets or sets the repeat mode.
+    #[serde(rename = "RepeatMode", skip_serializing_if = "Option::is_none")]
+    pub repeat_mode: Option<RepeatMode>,
+    ///Gets or sets the index of the now playing subtitle stream.
+    #[serde(
+        rename = "SubtitleStreamIndex",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub subtitle_stream_index: Option<Option<i32>>,
+    ///Gets or sets the volume level.
+    #[serde(
+        rename = "VolumeLevel",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub volume_level: Option<Option<i32>>,
+}
+///The repeat mode of a play queue.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+pub enum RepeatMode {
+    #[default]
+    #[serde(rename = "RepeatNone")]
+    RepeatNone,
+    #[serde(rename = "RepeatAll")]
+    RepeatAll,
+    #[serde(rename = "RepeatOne")]
+    RepeatOne,
+}
+impl RepeatMode {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::RepeatNone => "RepeatNone",
+            Self::RepeatAll => "RepeatAll",
+            Self::RepeatOne => "RepeatOne",
+        }
+    }
+}
+impl ::std::fmt::Display for RepeatMode {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for RepeatMode {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+///Enum PlaybackOrder.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+pub enum PlaybackOrder {
+    #[default]
+    #[serde(rename = "Default")]
+    Default,
+    #[serde(rename = "Shuffle")]
+    Shuffle,
+}
+impl PlaybackOrder {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Default => "Default",
+            Self::Shuffle => "Shuffle",
+        }
+    }
+}
+impl ::std::fmt::Display for PlaybackOrder {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for PlaybackOrder {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+///The play method.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+pub enum PlayMethod {
+    #[default]
+    #[serde(rename = "Transcode")]
+    Transcode,
+    #[serde(rename = "DirectStream")]
+    DirectStream,
+    #[serde(rename = "DirectPlay")]
+    DirectPlay,
+}
+impl PlayMethod {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Transcode => "Transcode",
+            Self::DirectStream => "DirectStream",
+            Self::DirectPlay => "DirectPlay",
+        }
+    }
+}
+impl ::std::fmt::Display for PlayMethod {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for PlayMethod {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+///Client capabilities dto.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct ClientCapabilitiesDto {
+    ///Gets or sets the app store url.
+    #[serde(
+        rename = "AppStoreUrl",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub app_store_url: Option<Option<String>>,
+    ///Gets or sets the device profile.
+    #[serde(
+        rename = "DeviceProfile",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub device_profile: Option<Option<DeviceProfile>>,
+    ///Gets or sets the icon url.
+    #[serde(
+        rename = "IconUrl",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub icon_url: Option<Option<String>>,
+    ///Gets or sets the list of playable media types.
+    #[serde(rename = "PlayableMediaTypes", skip_serializing_if = "Option::is_none")]
+    pub playable_media_types: Option<Vec<MediaType>>,
+    ///Gets or sets the list of supported commands.
+    #[serde(rename = "SupportedCommands", skip_serializing_if = "Option::is_none")]
+    pub supported_commands: Option<Vec<GeneralCommandType>>,
+    ///Gets or sets a value indicating whether session supports media control.
+    #[serde(rename = "SupportsMediaControl", skip_serializing_if = "Option::is_none")]
+    pub supports_media_control: Option<bool>,
+    ///Gets or sets a value indicating whether session supports a persistent identifier.
+    #[serde(
+        rename = "SupportsPersistentIdentifier",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub supports_persistent_identifier: Option<bool>,
+}
+///This exists simply to identify a set of known commands.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+pub enum GeneralCommandType {
+    #[default]
+    #[serde(rename = "MoveUp")]
+    MoveUp,
+    #[serde(rename = "MoveDown")]
+    MoveDown,
+    #[serde(rename = "MoveLeft")]
+    MoveLeft,
+    #[serde(rename = "MoveRight")]
+    MoveRight,
+    #[serde(rename = "PageUp")]
+    PageUp,
+    #[serde(rename = "PageDown")]
+    PageDown,
+    #[serde(rename = "PreviousLetter")]
+    PreviousLetter,
+    #[serde(rename = "NextLetter")]
+    NextLetter,
+    #[serde(rename = "ToggleOsd")]
+    ToggleOsd,
+    #[serde(rename = "ToggleContextMenu")]
+    ToggleContextMenu,
+    #[serde(rename = "Select")]
+    Select,
+    #[serde(rename = "Back")]
+    Back,
+    #[serde(rename = "TakeScreenshot")]
+    TakeScreenshot,
+    #[serde(rename = "SendKey")]
+    SendKey,
+    #[serde(rename = "SendString")]
+    SendString,
+    #[serde(rename = "GoHome")]
+    GoHome,
+    #[serde(rename = "GoToSettings")]
+    GoToSettings,
+    #[serde(rename = "VolumeUp")]
+    VolumeUp,
+    #[serde(rename = "VolumeDown")]
+    VolumeDown,
+    #[serde(rename = "Mute")]
+    Mute,
+    #[serde(rename = "Unmute")]
+    Unmute,
+    #[serde(rename = "ToggleMute")]
+    ToggleMute,
+    #[serde(rename = "SetVolume")]
+    SetVolume,
+    #[serde(rename = "SetAudioStreamIndex")]
+    SetAudioStreamIndex,
+    #[serde(rename = "SetSubtitleStreamIndex")]
+    SetSubtitleStreamIndex,
+    #[serde(rename = "ToggleFullscreen")]
+    ToggleFullscreen,
+    #[serde(rename = "DisplayContent")]
+    DisplayContent,
+    #[serde(rename = "GoToSearch")]
+    GoToSearch,
+    #[serde(rename = "DisplayMessage")]
+    DisplayMessage,
+    #[serde(rename = "SetRepeatMode")]
+    SetRepeatMode,
+    #[serde(rename = "ChannelUp")]
+    ChannelUp,
+    #[serde(rename = "ChannelDown")]
+    ChannelDown,
+    #[serde(rename = "Guide")]
+    Guide,
+    #[serde(rename = "ToggleStats")]
+    ToggleStats,
+    #[serde(rename = "PlayMediaSource")]
+    PlayMediaSource,
+    #[serde(rename = "PlayTrailers")]
+    PlayTrailers,
+    #[serde(rename = "SetShuffleQueue")]
+    SetShuffleQueue,
+    #[serde(rename = "PlayState")]
+    PlayState,
+    #[serde(rename = "PlayNext")]
+    PlayNext,
+    #[serde(rename = "ToggleOsdMenu")]
+    ToggleOsdMenu,
+    #[serde(rename = "Play")]
+    Play,
+    #[serde(rename = "SetMaxStreamingBitrate")]
+    SetMaxStreamingBitrate,
+    #[serde(rename = "SetPlaybackOrder")]
+    SetPlaybackOrder,
+}
+impl GeneralCommandType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::MoveUp => "MoveUp",
+            Self::MoveDown => "MoveDown",
+            Self::MoveLeft => "MoveLeft",
+            Self::MoveRight => "MoveRight",
+            Self::PageUp => "PageUp",
+            Self::PageDown => "PageDown",
+            Self::PreviousLetter => "PreviousLetter",
+            Self::NextLetter => "NextLetter",
+            Self::ToggleOsd => "ToggleOsd",
+            Self::ToggleContextMenu => "ToggleContextMenu",
+            Self::Select => "Select",
+            Self::Back => "Back",
+            Self::TakeScreenshot => "TakeScreenshot",
+            Self::SendKey => "SendKey",
+            Self::SendString => "SendString",
+            Self::GoHome => "GoHome",
+            Self::GoToSettings => "GoToSettings",
+            Self::VolumeUp => "VolumeUp",
+            Self::VolumeDown => "VolumeDown",
+            Self::Mute => "Mute",
+            Self::Unmute => "Unmute",
+            Self::ToggleMute => "ToggleMute",
+            Self::SetVolume => "SetVolume",
+            Self::SetAudioStreamIndex => "SetAudioStreamIndex",
+            Self::SetSubtitleStreamIndex => "SetSubtitleStreamIndex",
+            Self::ToggleFullscreen => "ToggleFullscreen",
+            Self::DisplayContent => "DisplayContent",
+            Self::GoToSearch => "GoToSearch",
+            Self::DisplayMessage => "DisplayMessage",
+            Self::SetRepeatMode => "SetRepeatMode",
+            Self::ChannelUp => "ChannelUp",
+            Self::ChannelDown => "ChannelDown",
+            Self::Guide => "Guide",
+            Self::ToggleStats => "ToggleStats",
+            Self::PlayMediaSource => "PlayMediaSource",
+            Self::PlayTrailers => "PlayTrailers",
+            Self::SetShuffleQueue => "SetShuffleQueue",
+            Self::PlayState => "PlayState",
+            Self::PlayNext => "PlayNext",
+            Self::ToggleOsdMenu => "ToggleOsdMenu",
+            Self::Play => "Play",
+            Self::SetMaxStreamingBitrate => "SetMaxStreamingBitrate",
+            Self::SetPlaybackOrder => "SetPlaybackOrder",
+        }
+    }
+}
+impl ::std::fmt::Display for GeneralCommandType {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for GeneralCommandType {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+/**A MediaBrowser.Model.Dlna.DeviceProfile represents a set of metadata which determines which content a certain device is able to play.
+
+
+Specifically, it defines the supported <see cref="P:MediaBrowser.Model.Dlna.DeviceProfile.ContainerProfiles">containers</see> and
+<see cref="P:MediaBrowser.Model.Dlna.DeviceProfile.CodecProfiles">codecs</see> (video and/or audio, including codec profiles and levels)
+the device is able to direct play (without transcoding or remuxing),
+as well as which <see cref="P:MediaBrowser.Model.Dlna.DeviceProfile.TranscodingProfiles">containers/codecs to transcode to</see> in case it isn't.*/
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct DeviceProfile {
+    ///Gets or sets the codec profiles.
+    #[serde(rename = "CodecProfiles", skip_serializing_if = "Option::is_none")]
+    pub codec_profiles: Option<Vec<CodecProfile>>,
+    ///Gets or sets the container profiles. Failing to meet these optional conditions causes transcoding to occur.
+    #[serde(rename = "ContainerProfiles", skip_serializing_if = "Option::is_none")]
+    pub container_profiles: Option<Vec<ContainerProfile>>,
+    ///Gets or sets the direct play profiles.
+    #[serde(rename = "DirectPlayProfiles", skip_serializing_if = "Option::is_none")]
+    pub direct_play_profiles: Option<Vec<DirectPlayProfile>>,
+    ///Gets or sets the unique internal identifier.
+    #[serde(
+        rename = "Id",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub id: Option<Option<uuid::Uuid>>,
+    ///Gets or sets the maximum allowed bitrate for statically streamed content (= direct played files).
+    #[serde(
+        rename = "MaxStaticBitrate",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub max_static_bitrate: Option<Option<i32>>,
+    ///Gets or sets the maximum allowed bitrate for statically streamed (= direct played) music files.
+    #[serde(
+        rename = "MaxStaticMusicBitrate",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub max_static_music_bitrate: Option<Option<i32>>,
+    ///Gets or sets the maximum allowed bitrate for all streamed content.
+    #[serde(
+        rename = "MaxStreamingBitrate",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub max_streaming_bitrate: Option<Option<i32>>,
+    ///Gets or sets the maximum allowed bitrate for transcoded music streams.
+    #[serde(
+        rename = "MusicStreamingTranscodingBitrate",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub music_streaming_transcoding_bitrate: Option<Option<i32>>,
+    ///Gets or sets the name of this device profile. User profiles must have a unique name.
+    #[serde(
+        rename = "Name",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub name: Option<Option<String>>,
+    ///Gets or sets the subtitle profiles.
+    #[serde(rename = "SubtitleProfiles", skip_serializing_if = "Option::is_none")]
+    pub subtitle_profiles: Option<Vec<SubtitleProfile>>,
+    ///Gets or sets the transcoding profiles.
+    #[serde(rename = "TranscodingProfiles", skip_serializing_if = "Option::is_none")]
+    pub transcoding_profiles: Option<Vec<TranscodingProfile>>,
+}
+/**A class for transcoding profile information.
+Note for client developers: Conditions defined in MediaBrowser.Model.Dlna.CodecProfile has higher priority and can override values defined here.*/
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct TranscodingProfile {
+    ///Gets or sets the audio codec.
+    #[serde(rename = "AudioCodec", skip_serializing_if = "Option::is_none")]
+    pub audio_codec: Option<String>,
+    ///Gets or sets a value indicating whether breaking the video stream on non-keyframes is supported.
+    #[serde(
+        rename = "BreakOnNonKeyFrames",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub break_on_non_key_frames: Option<Option<bool>>,
+    ///Gets or sets the profile conditions.
+    #[serde(rename = "Conditions", skip_serializing_if = "Option::is_none")]
+    pub conditions: Option<Vec<ProfileCondition>>,
+    ///Gets or sets the container.
+    #[serde(rename = "Container", skip_serializing_if = "Option::is_none")]
+    pub container: Option<String>,
+    ///Gets or sets the encoding context.
+    #[serde(rename = "Context", skip_serializing_if = "Option::is_none")]
+    pub context: Option<EncodingContext>,
+    ///Gets or sets a value indicating whether timestamps should be copied.
+    #[serde(rename = "CopyTimestamps", skip_serializing_if = "Option::is_none")]
+    pub copy_timestamps: Option<bool>,
+    ///Gets or sets a value indicating whether variable bitrate encoding is supported.
+    #[serde(rename = "EnableAudioVbrEncoding", skip_serializing_if = "Option::is_none")]
+    pub enable_audio_vbr_encoding: Option<bool>,
+    ///Gets or sets a value indicating whether M2TS mode is enabled.
+    #[serde(rename = "EnableMpegtsM2TsMode", skip_serializing_if = "Option::is_none")]
+    pub enable_mpegts_m2_ts_mode: Option<bool>,
+    ///Gets or sets a value indicating whether subtitles are allowed in the manifest.
+    #[serde(
+        rename = "EnableSubtitlesInManifest",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub enable_subtitles_in_manifest: Option<bool>,
+    ///Gets or sets a value indicating whether the content length should be estimated.
+    #[serde(rename = "EstimateContentLength", skip_serializing_if = "Option::is_none")]
+    pub estimate_content_length: Option<bool>,
+    ///Gets or sets the maximum audio channels.
+    #[serde(
+        rename = "MaxAudioChannels",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub max_audio_channels: Option<Option<String>>,
+    ///Gets or sets the minimum amount of segments.
+    #[serde(rename = "MinSegments", skip_serializing_if = "Option::is_none")]
+    pub min_segments: Option<i32>,
+    /**Media streaming protocol.
+Lowercase for backwards compatibility.*/
+    #[serde(rename = "Protocol", skip_serializing_if = "Option::is_none")]
+    pub protocol: Option<MediaStreamProtocol>,
+    ///Gets or sets the segment length.
+    #[serde(rename = "SegmentLength", skip_serializing_if = "Option::is_none")]
+    pub segment_length: Option<i32>,
+    ///Gets or sets the transcoding seek info mode.
+    #[serde(rename = "TranscodeSeekInfo", skip_serializing_if = "Option::is_none")]
+    pub transcode_seek_info: Option<TranscodeSeekInfo>,
+    ///Gets or sets the DLNA profile type.
+    #[serde(rename = "Type", skip_serializing_if = "Option::is_none")]
+    pub r#type: Option<DlnaProfileType>,
+    ///Gets or sets the video codec.
+    #[serde(rename = "VideoCodec", skip_serializing_if = "Option::is_none")]
+    pub video_codec: Option<String>,
+}
+///The transcode seek info.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+pub enum TranscodeSeekInfo {
+    #[default]
+    #[serde(rename = "Auto")]
+    Auto,
+    #[serde(rename = "Bytes")]
+    Bytes,
+}
+impl TranscodeSeekInfo {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Auto => "Auto",
+            Self::Bytes => "Bytes",
+        }
+    }
+}
+impl ::std::fmt::Display for TranscodeSeekInfo {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for TranscodeSeekInfo {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+///The encoding context.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+pub enum EncodingContext {
+    #[default]
+    #[serde(rename = "Streaming")]
+    Streaming,
+    #[serde(rename = "Static")]
+    Static_,
+}
+impl EncodingContext {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Streaming => "Streaming",
+            Self::Static_ => "Static",
+        }
+    }
+}
+impl ::std::fmt::Display for EncodingContext {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for EncodingContext {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+///A class for subtitle profile information.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct SubtitleProfile {
+    ///Gets or sets the container.
+    #[serde(
+        rename = "Container",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub container: Option<Option<String>>,
+    ///Gets or sets the DIDL mode.
+    #[serde(
+        rename = "DidlMode",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub didl_mode: Option<Option<String>>,
+    ///Gets or sets the format.
+    #[serde(
+        rename = "Format",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub format: Option<Option<String>>,
+    ///Gets or sets the language.
+    #[serde(
+        rename = "Language",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub language: Option<Option<String>>,
+    ///Gets or sets the delivery method.
+    #[serde(rename = "Method", skip_serializing_if = "Option::is_none")]
+    pub method: Option<SubtitleDeliveryMethod>,
+}
+///Defines the MediaBrowser.Model.Dlna.DirectPlayProfile.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct DirectPlayProfile {
+    ///Gets or sets the audio codec.
+    #[serde(
+        rename = "AudioCodec",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub audio_codec: Option<Option<String>>,
+    ///Gets or sets the container.
+    #[serde(rename = "Container", skip_serializing_if = "Option::is_none")]
+    pub container: Option<String>,
+    ///Gets or sets the Dlna profile type.
+    #[serde(rename = "Type", skip_serializing_if = "Option::is_none")]
+    pub r#type: Option<DlnaProfileType>,
+    ///Gets or sets the video codec.
+    #[serde(
+        rename = "VideoCodec",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub video_codec: Option<Option<String>>,
+}
+///Defines the MediaBrowser.Model.Dlna.ContainerProfile.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct ContainerProfile {
+    ///Gets or sets the list of MediaBrowser.Model.Dlna.ProfileCondition which this container will be applied to.
+    #[serde(rename = "Conditions", skip_serializing_if = "Option::is_none")]
+    pub conditions: Option<Vec<ProfileCondition>>,
+    ///Gets or sets the container(s) which this container must meet.
+    #[serde(
+        rename = "Container",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub container: Option<Option<String>>,
+    ///Gets or sets the sub container(s) which this container must meet.
+    #[serde(
+        rename = "SubContainer",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub sub_container: Option<Option<String>>,
+    ///Gets or sets the MediaBrowser.Model.Dlna.DlnaProfileType which this container must meet.
+    #[serde(rename = "Type", skip_serializing_if = "Option::is_none")]
+    pub r#type: Option<DlnaProfileType>,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+pub enum DlnaProfileType {
+    #[default]
+    #[serde(rename = "Audio")]
+    Audio,
+    #[serde(rename = "Video")]
+    Video,
+    #[serde(rename = "Photo")]
+    Photo,
+    #[serde(rename = "Subtitle")]
+    Subtitle,
+    #[serde(rename = "Lyric")]
+    Lyric,
+}
+impl DlnaProfileType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Audio => "Audio",
+            Self::Video => "Video",
+            Self::Photo => "Photo",
+            Self::Subtitle => "Subtitle",
+            Self::Lyric => "Lyric",
+        }
+    }
+}
+impl ::std::fmt::Display for DlnaProfileType {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for DlnaProfileType {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+///Defines the MediaBrowser.Model.Dlna.CodecProfile.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct CodecProfile {
+    ///Gets or sets the list of MediaBrowser.Model.Dlna.ProfileCondition to apply if this profile is met.
+    #[serde(rename = "ApplyConditions", skip_serializing_if = "Option::is_none")]
+    pub apply_conditions: Option<Vec<ProfileCondition>>,
+    ///Gets or sets the codec(s) that this profile applies to.
+    #[serde(
+        rename = "Codec",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub codec: Option<Option<String>>,
+    ///Gets or sets the list of MediaBrowser.Model.Dlna.ProfileCondition which this profile must meet.
+    #[serde(rename = "Conditions", skip_serializing_if = "Option::is_none")]
+    pub conditions: Option<Vec<ProfileCondition>>,
+    ///Gets or sets the container(s) which this profile will be applied to.
+    #[serde(
+        rename = "Container",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub container: Option<Option<String>>,
+    ///Gets or sets the sub-container(s) which this profile will be applied to.
+    #[serde(
+        rename = "SubContainer",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub sub_container: Option<Option<String>>,
+    ///Gets or sets the MediaBrowser.Model.Dlna.CodecType which this container must meet.
+    #[serde(rename = "Type", skip_serializing_if = "Option::is_none")]
+    pub r#type: Option<CodecType>,
+}
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct ProfileCondition {
+    #[serde(rename = "Condition", skip_serializing_if = "Option::is_none")]
+    pub condition: Option<ProfileConditionType>,
+    #[serde(rename = "IsRequired", skip_serializing_if = "Option::is_none")]
+    pub is_required: Option<bool>,
+    #[serde(rename = "Property", skip_serializing_if = "Option::is_none")]
+    pub property: Option<ProfileConditionValue>,
+    #[serde(
+        rename = "Value",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub value: Option<Option<String>>,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+pub enum ProfileConditionValue {
+    #[default]
+    #[serde(rename = "AudioChannels")]
+    AudioChannels,
+    #[serde(rename = "AudioBitrate")]
+    AudioBitrate,
+    #[serde(rename = "AudioProfile")]
+    AudioProfile,
+    #[serde(rename = "Width")]
+    Width,
+    #[serde(rename = "Height")]
+    Height,
+    #[serde(rename = "Has64BitOffsets")]
+    Has64BitOffsets,
+    #[serde(rename = "PacketLength")]
+    PacketLength,
+    #[serde(rename = "VideoBitDepth")]
+    VideoBitDepth,
+    #[serde(rename = "VideoBitrate")]
+    VideoBitrate,
+    #[serde(rename = "VideoFramerate")]
+    VideoFramerate,
+    #[serde(rename = "VideoLevel")]
+    VideoLevel,
+    #[serde(rename = "VideoProfile")]
+    VideoProfile,
+    #[serde(rename = "VideoTimestamp")]
+    VideoTimestamp,
+    #[serde(rename = "IsAnamorphic")]
+    IsAnamorphic,
+    #[serde(rename = "RefFrames")]
+    RefFrames,
+    #[serde(rename = "NumAudioStreams")]
+    NumAudioStreams,
+    #[serde(rename = "NumVideoStreams")]
+    NumVideoStreams,
+    #[serde(rename = "IsSecondaryAudio")]
+    IsSecondaryAudio,
+    #[serde(rename = "VideoCodecTag")]
+    VideoCodecTag,
+    #[serde(rename = "IsAvc")]
+    IsAvc,
+    #[serde(rename = "IsInterlaced")]
+    IsInterlaced,
+    #[serde(rename = "AudioSampleRate")]
+    AudioSampleRate,
+    #[serde(rename = "AudioBitDepth")]
+    AudioBitDepth,
+    #[serde(rename = "VideoRangeType")]
+    VideoRangeType,
+    #[serde(rename = "NumStreams")]
+    NumStreams,
+    #[serde(rename = "VideoRotation")]
+    VideoRotation,
+}
+impl ProfileConditionValue {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::AudioChannels => "AudioChannels",
+            Self::AudioBitrate => "AudioBitrate",
+            Self::AudioProfile => "AudioProfile",
+            Self::Width => "Width",
+            Self::Height => "Height",
+            Self::Has64BitOffsets => "Has64BitOffsets",
+            Self::PacketLength => "PacketLength",
+            Self::VideoBitDepth => "VideoBitDepth",
+            Self::VideoBitrate => "VideoBitrate",
+            Self::VideoFramerate => "VideoFramerate",
+            Self::VideoLevel => "VideoLevel",
+            Self::VideoProfile => "VideoProfile",
+            Self::VideoTimestamp => "VideoTimestamp",
+            Self::IsAnamorphic => "IsAnamorphic",
+            Self::RefFrames => "RefFrames",
+            Self::NumAudioStreams => "NumAudioStreams",
+            Self::NumVideoStreams => "NumVideoStreams",
+            Self::IsSecondaryAudio => "IsSecondaryAudio",
+            Self::VideoCodecTag => "VideoCodecTag",
+            Self::IsAvc => "IsAvc",
+            Self::IsInterlaced => "IsInterlaced",
+            Self::AudioSampleRate => "AudioSampleRate",
+            Self::AudioBitDepth => "AudioBitDepth",
+            Self::VideoRangeType => "VideoRangeType",
+            Self::NumStreams => "NumStreams",
+            Self::VideoRotation => "VideoRotation",
+        }
+    }
+}
+impl ::std::fmt::Display for ProfileConditionValue {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for ProfileConditionValue {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+pub enum ProfileConditionType {
+    #[default]
+    #[serde(rename = "Equals")]
+    Equals,
+    #[serde(rename = "NotEquals")]
+    NotEquals,
+    #[serde(rename = "LessThanEqual")]
+    LessThanEqual,
+    #[serde(rename = "GreaterThanEqual")]
+    GreaterThanEqual,
+    #[serde(rename = "EqualsAny")]
+    EqualsAny,
+}
+impl ProfileConditionType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Equals => "Equals",
+            Self::NotEquals => "NotEquals",
+            Self::LessThanEqual => "LessThanEqual",
+            Self::GreaterThanEqual => "GreaterThanEqual",
+            Self::EqualsAny => "EqualsAny",
+        }
+    }
+}
+impl ::std::fmt::Display for ProfileConditionType {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for ProfileConditionType {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+///The codec type of a codec profile.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+pub enum CodecType {
+    #[default]
+    #[serde(rename = "Video")]
+    Video,
+    #[serde(rename = "VideoAudio")]
+    VideoAudio,
+    #[serde(rename = "Audio")]
+    Audio,
+}
+impl CodecType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Video => "Video",
+            Self::VideoAudio => "VideoAudio",
+            Self::Audio => "Audio",
+        }
+    }
+}
+impl ::std::fmt::Display for CodecType {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for CodecType {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+///The authenticate user by name request body.
+pub type AuthenticateUserByNameRequest = AuthenticateUserByName;
+///The authenticate user by name request body.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct AuthenticateUserByName {
+    ///Gets or sets the plain text password.
+    #[serde(
+        rename = "Pw",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub pw: Option<Option<String>>,
+    ///Gets or sets the username.
+    #[serde(
+        rename = "Username",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub username: Option<Option<String>>,
 }
 /**This is strictly used as a data transfer object from the api layer.
 This holds information about a BaseItem in a format that is convenient for the client.*/

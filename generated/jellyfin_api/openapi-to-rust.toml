@@ -13,6 +13,7 @@ enabled = false
 [client]
 prune_models = true
 operations = [
-    "GET /Users/Me",
-    "GET /Items",
+    "GetCurrentUser",
+    "GetItems",
+    "AuthenticateUserByName",
 ]
