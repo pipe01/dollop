@@ -227,6 +227,7 @@ impl QueuePlayer {
 
                 *this.current_track.lock().unwrap() = None;
 
+                // Get next song, waiting if necessary
                 let (next, should_play) = loop {
                     let next = this.queue.lock().await.dequeue();
                     if let Some(next) = next {
@@ -244,11 +245,9 @@ impl QueuePlayer {
                 debug!(id = ?next.id, play = should_play, "Got track");
 
                 *this.current_track.lock().unwrap() = Some(next.clone());
-
                 let _ = this.send_updated_state();
 
                 let url = format!("{}/Audio/{}/stream", this.base_url.clone(), next.id.1);
-
                 if let Err(e) = this.audio.play_url(url.as_str()).await {
                     error!("play_url failed: {e}");
                     continue;
@@ -261,11 +260,9 @@ impl QueuePlayer {
                 let _ = this.send_updated_state();
 
                 debug!("Sleeping until track end");
-
                 this.audio.sleep_until_end().await;
 
                 debug!("Track ended");
-
                 let _ = this.send_updated_state();
             }
         });
