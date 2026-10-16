@@ -43,7 +43,7 @@ pub trait SongContainer {
     fn container_type() -> &'static str;
 }
 
-trait JellyfinItem {
+pub trait JellyfinItem: From<Box<BaseItemDto>> {
     fn kind() -> BaseItemKind;
     fn id(&self) -> String;
 }
@@ -161,148 +161,11 @@ impl From<Box<BaseItemDto>> for Playlist {
     }
 }
 
-struct CachedItemMap<T: JellyfinItem + From<Box<BaseItemDto>>> {
-    jellyfin: Arc<Jellyfin>,
-    map: Option<OrderedHashMap<String, T>>,
-    lock: Arc<Mutex<()>>,
-}
-
-impl<T: JellyfinItem + From<Box<BaseItemDto>>> CachedItemMap<T> {
-    fn new(jellyfin: Arc<Jellyfin>) -> Self {
-        Self {
-            jellyfin,
-            map: None,
-            lock: Arc::new(Mutex::new(())),
-        }
-    }
-
-    fn clear(&mut self) {
-        self.map = None;
-    }
-
-    async fn get(&mut self) -> Result<&OrderedHashMap<String, T>, LibraryError> {
-        let _unused = self.lock.lock().await;
-
-        if self.map.is_none() {
-            debug!(kind = T::kind().as_str(), "Fetching jellyfin items list");
-
-            let user_id = self.jellyfin.user().unwrap().id.unwrap().to_string();
-
-            let resp = self
-                .jellyfin
-                .client()
-                .get_items(
-                    Some(user_id),
-                    Option::<String>::None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    Option::<String>::None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    Option::<String>::None,
-                    Option::<String>::None,
-                    Option::<String>::None,
-                    Option::<String>::None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    Option::<String>::None,
-                    None,
-                    Option::<String>::None,
-                    Some(vec![ItemFields::ChildCount]),
-                    None,
-                    Some(vec![BaseItemKind::MusicAlbum]),
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    Option::<String>::None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    Option::<String>::None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    Option::<String>::None,
-                    Option::<String>::None,
-                    Option::<String>::None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                )
-                .await?
-                .items
-                .unwrap_or_else(|| vec![]);
-
-            let items_iter = resp.into_iter().map(|i| {
-                let item: T = i.into();
-
-                (item.id().clone(), item)
-            });
-
-            self.map = Some(OrderedHashMap::from_iter(items_iter));
-        }
-
-        Ok(&self.map.as_ref().unwrap())
-    }
-}
-
 pub struct Library {
     jellyfin: Arc<Jellyfin>,
 
-    albums: CachedItemMap<Album>,
-    playlists: CachedItemMap<Playlist>,
+    albums: CachedItemsQuery<Album>,
+    playlists: CachedItemsQuery<Playlist>,
 
     container_songs: HashMap<(&'static str, String), Vec<Song>>,
     songs: BTreeMap<String, Song>,
@@ -312,8 +175,20 @@ impl Library {
     pub fn new(jellyfin: Arc<Jellyfin>) -> Self {
         Self {
             jellyfin: jellyfin.clone(),
-            albums: CachedItemMap::new(jellyfin.clone()),
-            playlists: CachedItemMap::new(jellyfin.clone()),
+            albums: CachedItemsQuery::new(
+                GetItemsQuery {
+                    include_item_types: Some(vec![BaseItemKind::MusicAlbum]),
+                    ..Default::default()
+                },
+                jellyfin.clone(),
+            ),
+            playlists: CachedItemsQuery::new(
+                GetItemsQuery {
+                    include_item_types: Some(vec![BaseItemKind::Playlist]),
+                    ..Default::default()
+                },
+                jellyfin.clone(),
+            ),
             container_songs: HashMap::new(),
             songs: BTreeMap::new(),
         }
@@ -327,28 +202,12 @@ impl Library {
         debug!("Cleared library cache");
     }
 
-    pub async fn get_album(&mut self, id: String) -> Result<Option<&Album>, LibraryError> {
-        let albums = self.albums.get().await?;
-
-        Ok(albums.get(&id))
+    pub fn albums(&mut self) -> &mut CachedItemsQuery<Album> {
+        &mut self.albums
     }
 
-    pub async fn get_albums(&mut self) -> Result<Vec<&Album>, LibraryError> {
-        let albums = self.albums.get().await?;
-
-        Ok(albums.values().collect())
-    }
-
-    pub async fn get_playlist(&mut self, id: String) -> Result<Option<&Playlist>, LibraryError> {
-        let playlists = self.playlists.get().await?;
-
-        Ok(playlists.get(&id))
-    }
-
-    pub async fn get_playlists(&mut self) -> Result<Vec<&Playlist>, LibraryError> {
-        let playlists = self.playlists.get().await?;
-
-        Ok(playlists.values().collect())
+    pub fn playlists(&mut self) -> &mut CachedItemsQuery<Playlist> {
+        &mut self.playlists
     }
 
     pub async fn get_container_songs<T: SongContainer>(
@@ -474,5 +333,271 @@ impl Library {
 
     pub fn get_song(&self, song_id: &String) -> Option<&Song> {
         self.songs.get(song_id)
+    }
+}
+
+pub struct CachedItemsQuery<T: JellyfinItem> {
+    client: Arc<Jellyfin>,
+
+    query: GetItemsQuery,
+    items: Vec<T>,
+    item_map: HashMap<String, usize>,
+    total_count: Option<usize>,
+    reached_end: bool,
+}
+
+impl<T: JellyfinItem> CachedItemsQuery<T> {
+    fn new(query: GetItemsQuery, client: Arc<Jellyfin>) -> Self {
+        Self {
+            client,
+            query,
+            items: vec![],
+            item_map: HashMap::new(),
+            total_count: None,
+            reached_end: false,
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.items.clear();
+        self.item_map.clear();
+        self.total_count = None;
+        self.reached_end = false;
+    }
+
+    pub fn total_count(&self) -> Option<usize> {
+        self.total_count
+    }
+
+    pub async fn get_items(
+        &mut self,
+        start_index: usize,
+        limit: usize,
+    ) -> Result<&[T], LibraryError> {
+        while !self.reached_end && self.items.len() < start_index + limit {
+            let user_id = self.client.user().unwrap().id.unwrap().to_string();
+            let fetch_start_index = self.items.len() as i32;
+
+            let resp = self
+                .query
+                .perform(
+                    self.client.client(),
+                    user_id,
+                    fetch_start_index,
+                    limit as i32,
+                )
+                .await?;
+
+            assert_eq!(fetch_start_index, resp.start_index.unwrap());
+
+            self.reached_end = resp.items.as_ref().unwrap().len() < limit;
+            self.total_count = resp.total_record_count.map(|v| v as usize);
+
+            self.item_map.reserve(resp.items.as_ref().unwrap().len());
+            self.items.reserve(resp.items.as_ref().unwrap().len());
+
+            for item in resp.items.unwrap().into_iter().map(Into::<T>::into) {
+                self.item_map.insert(item.id(), self.items.len());
+                self.items.push(item);
+            }
+        }
+
+        Ok(&self.items.as_slice()[start_index..(start_index + limit).min(self.items.len())])
+    }
+
+    pub fn lookup(&self, id: String) -> Option<&T> {
+        self.item_map.get(&id).map(|idx| &self.items[*idx])
+    }
+}
+
+#[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
+struct GetItemsQuery {
+    max_official_rating: Option<String>,
+    has_theme_song: Option<bool>,
+    has_theme_video: Option<bool>,
+    has_subtitles: Option<bool>,
+    has_special_feature: Option<bool>,
+    has_trailer: Option<bool>,
+    adjacent_to: Option<String>,
+    index_number: Option<i32>,
+    parent_index_number: Option<i32>,
+    has_parental_rating: Option<bool>,
+    is_hd: Option<bool>,
+    is4_k: Option<bool>,
+    location_types: Option<Vec<jellyfin_api::LocationType>>,
+    exclude_location_types: Option<Vec<jellyfin_api::LocationType>>,
+    is_missing: Option<bool>,
+    is_unaired: Option<bool>,
+    // min_community_rating: Option<f64>,
+    // min_critic_rating: Option<f64>,
+    min_premiere_date: Option<String>,
+    min_date_last_saved: Option<String>,
+    min_date_last_saved_for_user: Option<String>,
+    max_premiere_date: Option<String>,
+    has_overview: Option<bool>,
+    has_imdb_id: Option<bool>,
+    has_tmdb_id: Option<bool>,
+    has_tvdb_id: Option<bool>,
+    is_movie: Option<bool>,
+    is_series: Option<bool>,
+    is_news: Option<bool>,
+    is_kids: Option<bool>,
+    is_sports: Option<bool>,
+    exclude_item_ids: Option<Vec<String>>,
+    recursive: Option<bool>,
+    search_term: Option<String>,
+    sort_order: Option<Vec<jellyfin_api::SortOrder>>,
+    parent_id: Option<String>,
+    fields: Option<Vec<ItemFields>>,
+    exclude_item_types: Option<Vec<BaseItemKind>>,
+    include_item_types: Option<Vec<BaseItemKind>>,
+    filters: Option<Vec<jellyfin_api::ItemFilter>>,
+    is_favorite: Option<bool>,
+    media_types: Option<Vec<jellyfin_api::MediaType>>,
+    image_types: Option<Vec<jellyfin_api::ImageType>>,
+    sort_by: Option<Vec<jellyfin_api::ItemSortBy>>,
+    is_played: Option<bool>,
+    genres: Option<Vec<String>>,
+    official_ratings: Option<Vec<String>>,
+    tags: Option<Vec<String>>,
+    years: Option<Vec<i32>>,
+    enable_user_data: Option<bool>,
+    image_type_limit: Option<i32>,
+    enable_image_types: Option<Vec<jellyfin_api::ImageType>>,
+    person: Option<String>,
+    person_ids: Option<Vec<String>>,
+    person_types: Option<Vec<String>>,
+    studios: Option<Vec<String>>,
+    artists: Option<Vec<String>>,
+    exclude_artist_ids: Option<Vec<String>>,
+    artist_ids: Option<Vec<String>>,
+    album_artist_ids: Option<Vec<String>>,
+    contributing_artist_ids: Option<Vec<String>>,
+    albums: Option<Vec<String>>,
+    album_ids: Option<Vec<String>>,
+    ids: Option<Vec<String>>,
+    video_types: Option<Vec<jellyfin_api::VideoType>>,
+    min_official_rating: Option<String>,
+    is_locked: Option<bool>,
+    is_place_holder: Option<bool>,
+    has_official_rating: Option<bool>,
+    collapse_box_set_items: Option<bool>,
+    min_width: Option<i32>,
+    min_height: Option<i32>,
+    max_width: Option<i32>,
+    max_height: Option<i32>,
+    is3_d: Option<bool>,
+    series_status: Option<Vec<jellyfin_api::SeriesStatus>>,
+    name_starts_with_or_greater: Option<String>,
+    name_starts_with: Option<String>,
+    name_less_than: Option<String>,
+    studio_ids: Option<Vec<String>>,
+    genre_ids: Option<Vec<String>>,
+    audio_languages: Option<Vec<String>>,
+    subtitle_languages: Option<Vec<String>>,
+    enable_total_record_count: Option<bool>,
+    enable_images: Option<bool>,
+}
+
+impl GetItemsQuery {
+    async fn perform(
+        &self,
+        client: &jellyfin_api::HttpClient,
+        user_id: String,
+        start_index: i32,
+        limit: i32,
+    ) -> Result<jellyfin_api::BaseItemDtoQueryResult, ApiOpError<serde_json::Value>> {
+        client
+            .get_items(
+                Some(user_id),
+                self.max_official_rating.clone(),
+                self.has_theme_song,
+                self.has_theme_video,
+                self.has_subtitles,
+                self.has_special_feature,
+                self.has_trailer,
+                self.adjacent_to.clone(),
+                self.index_number,
+                self.parent_index_number,
+                self.has_parental_rating,
+                self.is_hd,
+                self.is4_k,
+                self.location_types.clone(),
+                self.exclude_location_types.clone(),
+                self.is_missing,
+                self.is_unaired,
+                None,
+                None,
+                self.min_premiere_date.clone(),
+                self.min_date_last_saved.clone(),
+                self.min_date_last_saved_for_user.clone(),
+                self.max_premiere_date.clone(),
+                self.has_overview,
+                self.has_imdb_id,
+                self.has_tmdb_id,
+                self.has_tvdb_id,
+                self.is_movie,
+                self.is_series,
+                self.is_news,
+                self.is_kids,
+                self.is_sports,
+                self.exclude_item_ids.clone(),
+                Some(start_index),
+                Some(limit),
+                self.recursive,
+                self.search_term.clone(),
+                self.sort_order.clone(),
+                self.parent_id.clone(),
+                self.fields.clone(),
+                self.exclude_item_types.clone(),
+                self.include_item_types.clone(),
+                self.filters.clone(),
+                self.is_favorite,
+                self.media_types.clone(),
+                self.image_types.clone(),
+                self.sort_by.clone(),
+                self.is_played,
+                self.genres.clone(),
+                self.official_ratings.clone(),
+                self.tags.clone(),
+                self.years.clone(),
+                self.enable_user_data,
+                self.image_type_limit,
+                self.enable_image_types.clone(),
+                self.person.clone(),
+                self.person_ids.clone(),
+                self.person_types.clone(),
+                self.studios.clone(),
+                self.artists.clone(),
+                self.exclude_artist_ids.clone(),
+                self.artist_ids.clone(),
+                self.album_artist_ids.clone(),
+                self.contributing_artist_ids.clone(),
+                self.albums.clone(),
+                self.album_ids.clone(),
+                self.ids.clone(),
+                self.video_types.clone(),
+                self.min_official_rating.clone(),
+                self.is_locked,
+                self.is_place_holder,
+                self.has_official_rating,
+                self.collapse_box_set_items,
+                self.min_width,
+                self.min_height,
+                self.max_width,
+                self.max_height,
+                self.is3_d,
+                self.series_status.clone(),
+                self.name_starts_with_or_greater.clone(),
+                self.name_starts_with.clone(),
+                self.name_less_than.clone(),
+                self.studio_ids.clone(),
+                self.genre_ids.clone(),
+                self.audio_languages.clone(),
+                self.subtitle_languages.clone(),
+                self.enable_total_record_count,
+                self.enable_images,
+            )
+            .await
     }
 }

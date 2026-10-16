@@ -98,7 +98,7 @@ impl AudioPlayer {
         let sink = rodio::DeviceSinkBuilder::open_default_sink().unwrap();
         let player = Arc::new(rodio::Player::connect_new(sink.mixer()));
 
-        let mut inst = Self {
+        let inst = Self {
             player,
             _sink: sink,
             http_client,

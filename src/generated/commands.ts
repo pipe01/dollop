@@ -20,8 +20,8 @@ export async function libraryGetAlbum(id: string): Promise<Album | null> {
   return invoke<Album | null>("library_get_album", { id });
 }
 
-export async function libraryGetAlbums(): Promise<Album[]> {
-  return invoke<Album[]>("library_get_albums");
+export async function libraryGetAlbums(startIndex: number, limit: number): Promise<[Album[], number]> {
+  return invoke<[Album[], number]>("library_get_albums", { startIndex, limit });
 }
 
 export async function libraryGetAlbumSongs(albumId: string): Promise<Song[]> {

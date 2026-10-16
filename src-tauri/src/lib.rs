@@ -52,21 +52,28 @@ async fn library_get_album(
 ) -> Result<Option<Album>, AppError> {
     let mut state = state.lock().await;
 
-    Ok(state.library_mut().unwrap().get_album(id).await?.cloned())
+    Ok(state.library_mut().unwrap().albums().lookup(id).cloned())
 }
 
 #[tauri::command]
-async fn library_get_albums(state: State<'_, Mutex<AppState>>) -> Result<Vec<Album>, AppError> {
+async fn library_get_albums(
+    state: State<'_, Mutex<AppState>>,
+    start_index: usize,
+    limit: usize,
+) -> Result<(Vec<Album>, usize), AppError> {
     let mut state = state.lock().await;
+    let albums = state.library_mut().unwrap().albums();
 
-    Ok(state
-        .library_mut()
-        .unwrap()
-        .get_albums()
+    let items = albums
+        .get_items(start_index, limit)
         .await?
         .into_iter()
         .cloned()
-        .collect())
+        .collect();
+
+    let total = albums.total_count().unwrap_or(0);
+
+    Ok((items, total))
 }
 
 #[tauri::command]
@@ -79,8 +86,8 @@ async fn library_get_album_songs(
     let album = state
         .library_mut()
         .unwrap()
-        .get_album(album_id)
-        .await?
+        .albums()
+        .lookup(album_id)
         .cloned();
 
     if let Some(album) = album {
