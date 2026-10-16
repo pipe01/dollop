@@ -16,6 +16,12 @@ export interface Song {
   duration: number;
 }
 
+export interface Playlist {
+  id: GlobalItemId;
+  title: string;
+  image_tag: string | null;
+}
+
 export interface Album {
   id: GlobalItemId;
   title: string;

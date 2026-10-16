@@ -9,7 +9,7 @@ use tracing::info;
 
 use crate::{
     app_state::{AppError, AppState},
-    library::{Album, GlobalItemId, Song},
+    library::{Album, GlobalItemId, Playlist, Song},
     queue_player::Action,
 };
 
@@ -72,6 +72,42 @@ async fn library_get_albums(
         .collect();
 
     let total = albums.total_count().unwrap_or(0);
+
+    Ok((items, total))
+}
+
+#[tauri::command]
+async fn library_get_playlist(
+    state: State<'_, Mutex<AppState>>,
+    id: GlobalItemId,
+) -> Result<Option<Playlist>, AppError> {
+    let mut state = state.lock().await;
+
+    Ok(state
+        .library_mut()
+        .unwrap()
+        .playlists()
+        .lookup(&id)
+        .cloned())
+}
+
+#[tauri::command]
+async fn library_get_playlists(
+    state: State<'_, Mutex<AppState>>,
+    start_index: usize,
+    limit: usize,
+) -> Result<(Vec<Playlist>, usize), AppError> {
+    let mut state = state.lock().await;
+    let playlists = state.library_mut().unwrap().playlists();
+
+    let items = playlists
+        .get_items(start_index, limit)
+        .await?
+        .into_iter()
+        .cloned()
+        .collect();
+
+    let total = playlists.total_count().unwrap_or(0);
 
     Ok((items, total))
 }
@@ -174,6 +210,8 @@ pub fn run() {
             library_clear_cache,
             library_get_album,
             library_get_albums,
+            library_get_playlist,
+            library_get_playlists,
             library_get_album_songs,
             player_play_song,
             player_action,

@@ -130,7 +130,7 @@ watch(
     if (coverUrl.value) URL.revokeObjectURL(coverUrl.value);
     coverUrl.value = undefined;
 
-    const resp = await fetch(app.getAlbumArtUrl(album!));
+    const resp = await fetch(app.getItemArtUrl(album!));
     const blob = await resp.blob();
 
     const dataUrl = URL.createObjectURL(blob);

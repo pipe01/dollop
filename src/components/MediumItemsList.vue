@@ -1,0 +1,133 @@
+<template>
+  <div class="mb-1 flex px-2">
+    <SmallSearchBox @input="(v) => (sidebarSearchQuery = v)" />
+  </div>
+
+  <div class="flex grow flex-col overflow-y-scroll">
+    <!-- Albums list -->
+    <div v-if="filteredItems.length == 0 && sidebarSearchQuery.length > 0" class="my-auto self-center px-3 text-center">
+      <p class="mb-3 font-bold">Couldn't find &ldquo;{{ sidebarSearchQuery }}&rdquo;</p>
+      <p class="text-sm">Try searching again using a different spelling or keyword.</p>
+    </div>
+    <router-link
+      v-for="item in filteredItems"
+      class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 hover:bg-white/7"
+      :to="{ name: kind == 'Album' ? 'album' : 'album', params: { id: item.id[1] } }"
+      :key="item.id[1]"
+    >
+      <div class="relative size-12 overflow-hidden rounded-md">
+        <img class="size-full object-cover" :src="app.getItemArtUrl(item)" />
+
+        <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
+          <FontAwesomeIcon :icon="faPlay" size="lg" />
+        </div>
+      </div>
+
+      <div class="flex min-w-0 flex-col">
+        <p class="truncate text-sm">{{ item.title }}</p>
+        <p class="truncate text-sm text-white/75">
+          {{ "artists" in item ? item.artists.join(", ") : "Playlist" }}
+        </p>
+      </div>
+    </router-link>
+
+    <!-- Album placeholders -->
+    <div v-if="totalItemsCount && totalItemsCount > allItems.length" ref="placeholders">
+      <div v-for="i in totalItemsCount - allItems.length" class="grid grid-cols-[auto_1fr] items-center gap-3 p-2">
+        <div class="size-12 animate-pulse rounded-md bg-white/30"></div>
+
+        <div class="flex min-w-0 flex-col gap-2">
+          <div
+            class="h-3 animate-pulse truncate rounded-sm bg-white/30 text-sm"
+            :style="{ width: 50 + (Math.sin(i) + 1) * 50 + 'px' }"
+          ></div>
+          <div
+            class="h-3 animate-pulse truncate rounded-sm bg-white/30 text-sm"
+            :style="{ width: 30 + (Math.cos(i * 3) + 1) * 30 + 'px' }"
+          ></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { useIntersectionObserver } from "@vueuse/core";
+import { Mutex } from "async-mutex";
+
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
+import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
+
+import SmallSearchBox from "@/components/SmallSearchBox.vue";
+
+import { libraryGetAlbums, libraryGetPlaylists } from "@/generated/commands";
+import { useAppStore } from "@/state/app";
+import { useEmitterOn } from "@/events";
+import { Album, ItemKind, Playlist } from "@/generated/types";
+
+const props = defineProps<{
+  kind: ItemKind;
+}>();
+
+type Item = Album | Playlist;
+
+const app = useAppStore();
+
+const placeholders = useTemplateRef("placeholders");
+
+const sidebarSearchQuery = ref("");
+const totalItemsCount = ref<number>(30);
+const allItems = ref<Item[]>([]);
+const loadMutex = new Mutex();
+
+watch(() => props.kind, () => allItems.value.length = 0);
+
+async function loadMoreItems(): Promise<boolean> {
+  return await loadMutex.runExclusive(async () => {
+    if (allItems.value.length == totalItemsCount.value) return false;
+
+    console.log(`Loading more items, currently have ${allItems.value.length} out of ${totalItemsCount.value}`);
+
+    const itemsPerPage = 25;
+    const [items, totalCount] =
+      props.kind == "Album"
+        ? await libraryGetAlbums(allItems.value.length, itemsPerPage)
+        : await libraryGetPlaylists(allItems.value.length, itemsPerPage);
+
+    totalItemsCount.value = totalCount;
+    allItems.value.push(...items);
+
+    return true;
+  });
+}
+
+const { pause, resume } = useIntersectionObserver(placeholders, async ([entry]) => {
+  if (entry.isIntersecting) {
+    const hasMore = await loadMoreItems();
+
+    if (hasMore) {
+      // Recheck intersection in case we haven't loaded enough items to fill the space and the marker is still visible
+      nextTick(() => {
+        pause();
+        resume();
+      });
+    }
+  }
+});
+
+useEmitterOn("reload", () => {
+  console.log("Reloading sidebar items");
+  allItems.value = [];
+});
+
+const filteredItems = computed(() => {
+  const query = sidebarSearchQuery.value.toLowerCase();
+
+  return allItems.value.filter(
+    (a) =>
+      a.title.toLowerCase().includes(query) ||
+      ("artists" in a && a.artists.some((r) => r.toLowerCase().includes(query))),
+  );
+});
+</script>

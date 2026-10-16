@@ -68,11 +68,8 @@ impl Display for GlobalItemId {
 }
 
 pub trait JellyfinItem: From<Box<BaseItemDto>> {
-    fn kind() -> ItemKind;
     fn id(&self) -> &GlobalItemId;
 }
-
-pub trait SongContainer: JellyfinItem {}
 
 #[derive(Serialize, Clone)]
 pub struct Album {
@@ -108,16 +105,10 @@ impl From<Box<BaseItemDto>> for Album {
 }
 
 impl JellyfinItem for Album {
-    fn kind() -> ItemKind {
-        ItemKind::Album
-    }
-
     fn id(&self) -> &GlobalItemId {
         &self.id
     }
 }
-
-impl SongContainer for Album {}
 
 #[derive(Serialize, Clone, Debug)]
 pub struct Song {
@@ -129,10 +120,6 @@ pub struct Song {
 }
 
 impl JellyfinItem for Song {
-    fn kind() -> ItemKind {
-        ItemKind::Song
-    }
-
     fn id(&self) -> &GlobalItemId {
         &self.id
     }
@@ -157,19 +144,14 @@ impl From<Box<BaseItemDto>> for Song {
     }
 }
 
-impl SongContainer for Playlist {}
-
 #[derive(Serialize, Clone)]
 pub struct Playlist {
     pub id: GlobalItemId,
     pub title: String,
+    pub image_tag: Option<String>,
 }
 
 impl JellyfinItem for Playlist {
-    fn kind() -> ItemKind {
-        ItemKind::Playlist
-    }
-
     fn id(&self) -> &GlobalItemId {
         &self.id
     }
@@ -180,6 +162,11 @@ impl From<Box<BaseItemDto>> for Playlist {
         Self {
             id: GlobalItemId(ItemKind::Playlist, value.id.unwrap().to_string()),
             title: value.name.clone().flatten().unwrap_or_default(),
+            image_tag: value.image_tags.clone().flatten().and_then(|v| {
+                v.additional_properties
+                    .get("Primary")
+                    .and_then(|v| v.clone())
+            }),
         }
     }
 }
