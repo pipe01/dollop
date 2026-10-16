@@ -2,7 +2,7 @@
   <div class="mb-2 px-2">
     <h1 class="mt-2 mb-5 font-bold text-white">Your Library</h1>
 
-    <div class="mb-3 flex gap-2">
+    <div class="mb-1 flex gap-2">
       <template v-if="currentTab === null">
         <div
           class="cursor-pointer rounded-full bg-neutral-800 px-3 py-1 text-sm transition-colors duration-100 hover:bg-neutral-700"
@@ -29,7 +29,9 @@
         </div>
       </template>
     </div>
+  </div>
 
+  <div class="mb-1 flex px-2">
     <SmallSearchBox @input="(v) => (sidebarSearchQuery = v)" />
   </div>
 
@@ -64,10 +66,8 @@
       </div>
     </router-link>
 
-    <div ref="loadMarker"></div>
-
     <!-- Album placeholders -->
-    <template v-if="!sidebarSearchQuery && totalItemsCount && totalItemsCount > albums.length">
+    <div v-if="totalItemsCount && totalItemsCount > albums.length" ref="placeholders">
       <div v-for="i in totalItemsCount - albums.length" class="grid grid-cols-[auto_1fr] items-center gap-3 p-2">
         <div class="size-12 animate-pulse rounded-md bg-white/30"></div>
 
@@ -82,12 +82,12 @@
           ></div>
         </div>
       </div>
-    </template>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from "vue";
+import { computed, nextTick, ref, useTemplateRef } from "vue";
 import { useIntersectionObserver } from "@vueuse/core";
 import { Mutex } from "async-mutex";
 
@@ -109,31 +109,39 @@ const sidebarSearchQuery = ref("");
 
 const app = useAppStore();
 
-const loadMarker = useTemplateRef("loadMarker");
+const placeholders = useTemplateRef("placeholders");
 
-const totalItemsCount = ref<number>();
+const totalItemsCount = ref<number>(30);
 const albums = ref<Album[]>([]);
 const loadMutex = new Mutex();
 
-async function loadMoreAlbums() {
-  await loadMutex.runExclusive(async () => {
-    if (albums.value.length == totalItemsCount.value) return;
+async function loadMoreAlbums(): Promise<boolean> {
+  return await loadMutex.runExclusive(async () => {
+    if (albums.value.length == totalItemsCount.value) return false;
 
     console.log(`Loading more items, currently have ${albums.value.length} out of ${totalItemsCount.value}`);
 
     const [items, totalCount] = await libraryGetAlbums(albums.value.length, 15);
-    totalItemsCount.value = totalCount;
 
+    totalItemsCount.value = totalCount;
     albums.value.push(...items);
+
+    return true;
   });
 }
 
-const { pause, resume } = useIntersectionObserver(loadMarker, ([entry]) => {
-  if (entry.isIntersecting) loadMoreAlbums();
+const { pause, resume } = useIntersectionObserver(placeholders, async ([entry]) => {
+  if (entry.isIntersecting) {
+    const hasMore = await loadMoreAlbums();
 
-  // Recheck intersection in case we haven't loaded enough items to fill the space and the marker is still visible
-  pause();
-  resume();
+    if (hasMore) {
+      // Recheck intersection in case we haven't loaded enough items to fill the space and the marker is still visible
+      nextTick(() => {
+        pause();
+        resume();
+      });
+    }
+  }
 });
 
 useEmitterOn("reload", () => {

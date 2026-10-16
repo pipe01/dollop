@@ -390,11 +390,13 @@ impl<T: JellyfinItem> CachedItemsQuery<T> {
 
             assert_eq!(fetch_start_index, resp.start_index.unwrap());
 
-            self.reached_end = resp.items.as_ref().unwrap().len() < limit;
+            let resp_item_count = resp.items.as_ref().unwrap().len();
+
+            self.reached_end = resp_item_count < limit;
             self.total_count = resp.total_record_count.map(|v| v as usize);
 
-            self.item_map.reserve(resp.items.as_ref().unwrap().len());
-            self.items.reserve(resp.items.as_ref().unwrap().len());
+            self.item_map.reserve(resp_item_count);
+            self.items.reserve(resp_item_count);
 
             for item in resp.items.unwrap().into_iter().map(Into::<T>::into) {
                 self.item_map.insert(item.id(), self.items.len());
