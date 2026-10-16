@@ -9,3 +9,10 @@ enable_async_client = true
 
 [http_client.tracing]
 enabled = false
+
+[client]
+prune_models = true
+operations = [
+    "GET /Users/Me",
+    "GET /Items",
+]
