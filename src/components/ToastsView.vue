@@ -38,11 +38,11 @@ emitter.on("toast", (t) => {
 
 .toast-enter-from  {
   opacity: 0;
-  transform: translateY(30px);
+  transform: translateY(10px);
 }
 
 .toast-leave-to {
   opacity: 0;
-  transform: translateY(-30px);
+  transform: translateY(-10px);
 }
 </style>
