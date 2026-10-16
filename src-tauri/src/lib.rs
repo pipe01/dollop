@@ -140,7 +140,7 @@ async fn player_play_song(
         .get_song(&id)
         .ok_or_else(|| AppError::MissingSong(id.to_string()))?;
 
-    state.player().unwrap().enqueue(song).await;
+    state.player().unwrap().enqueue(song);
 
     info!("Playing song");
 
@@ -162,10 +162,10 @@ async fn player_set_context(
         .await?
         .clone();
 
-    state.player().unwrap().stop().await;
+    state.player().unwrap().stop();
 
     let queue = state.player().unwrap().queue();
-    let mut queue = queue.lock().await;
+    let mut queue = queue.lock().unwrap();
 
     queue.set_context(context, play_index);
 
@@ -174,7 +174,7 @@ async fn player_set_context(
 
 #[tauri::command]
 async fn player_action(state: State<'_, Mutex<AppState>>, action: Action) -> Result<(), ()> {
-    state.lock().await.player().unwrap().do_action(action).await;
+    state.lock().await.player().unwrap().do_action(action);
     Ok(())
 }
 

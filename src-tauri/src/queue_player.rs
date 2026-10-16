@@ -7,7 +7,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use stream_download::{StreamDownload, http::HttpStream, storage::temp::TempStorageProvider};
 use tauri::{AppHandle, Emitter};
-use tokio::sync::{Mutex, Notify};
+use tokio::sync::Notify;
 use tracing::{debug, error, instrument};
 
 use crate::library::Song;
@@ -45,26 +45,31 @@ impl PlayQueue {
 
     #[instrument(skip(self), ret)]
     fn dequeue(&mut self) -> Option<(Song, bool)> {
-        debug!("Getting next track");
+        debug!(
+            next = self.next_context_pos,
+            has_queued = !self.up_next.is_empty(),
+            "Getting next track"
+        );
 
         self.up_next.pop_back().map(|s| (s, true)).or_else(|| {
-            let current = self.next_context_pos;
-            self.next_context_pos += 1;
-
-            let (current, should_play) = if self.context.is_empty() {
+            if self.context.is_empty() {
                 debug!("Context was empty");
 
                 return None;
-            } else if current >= self.context.len() {
-                debug!(loop = self.loop_context, "Current position greater than length, resetting to start");
+            }
 
-                self.next_context_pos = 0;
+            let current = self.next_context_pos;
+
+            let (current, should_play) = if current >= self.context.len() {
+                debug!(loop = self.loop_context, "Current position greater than length, resetting to start");
 
                 // Reset context back to the start but don't start playing the song if looping is disabled
                 (0, self.loop_context)
             } else {
                 (current, true)
             };
+
+            self.next_context_pos = current + 1;
 
             Some((self.context[current].clone(), should_play))
         })
@@ -184,6 +189,7 @@ pub enum Action {
 pub struct State {
     pub current_track: Option<Song>,
     pub playing: bool,
+    pub has_next: bool,
     pub position: f32,
     pub volume: f32,
 }
@@ -194,7 +200,7 @@ pub struct QueuePlayer {
     base_url: String,
     audio: Arc<AudioPlayer>,
 
-    queue: Arc<Mutex<PlayQueue>>,
+    queue: Arc<std::sync::Mutex<PlayQueue>>,
     queue_notify: Arc<Notify>,
     current_track: Arc<std::sync::Mutex<Option<Song>>>,
 }
@@ -207,7 +213,7 @@ impl QueuePlayer {
             app,
             base_url,
             audio: Arc::new(AudioPlayer::new(http_client.clone())),
-            queue: Arc::new(Mutex::new(PlayQueue::new(queue_notify.clone()))),
+            queue: Arc::new(std::sync::Mutex::new(PlayQueue::new(queue_notify.clone()))),
             queue_notify,
             current_track: Arc::new(std::sync::Mutex::new(None)),
         };
@@ -229,7 +235,7 @@ impl QueuePlayer {
 
                 // Get next song, waiting if necessary
                 let (next, should_play) = loop {
-                    let next = this.queue.lock().await.dequeue();
+                    let next = this.queue.lock().unwrap().dequeue();
                     if let Some(next) = next {
                         break next;
                     } else {
@@ -269,14 +275,14 @@ impl QueuePlayer {
     }
 
     #[instrument(skip(self))]
-    pub async fn stop(&self) {
-        self.queue.lock().await.clear();
+    pub fn stop(&self) {
+        self.queue.lock().unwrap().clear();
         self.audio.player.stop();
     }
 
     #[instrument(skip(self))]
-    pub async fn enqueue(&self, track: &Song) {
-        let mut queue = self.queue.lock().await;
+    pub fn enqueue(&self, track: &Song) {
+        let mut queue = self.queue.lock().unwrap();
 
         queue.enqueue_next(track.clone());
 
@@ -298,6 +304,7 @@ impl QueuePlayer {
         State {
             current_track: current_track.clone(),
             playing: !self.audio.player.is_paused() && !current_track.is_none(),
+            has_next: self.queue.lock().unwrap().has_next(),
             position: if current_track.is_none() {
                 0.0
             } else {
@@ -308,7 +315,7 @@ impl QueuePlayer {
     }
 
     #[instrument(skip(self))]
-    pub async fn do_action(&self, action: Action) {
+    pub fn do_action(&self, action: Action) {
         debug!("Performing player action");
 
         match action {
@@ -328,7 +335,7 @@ impl QueuePlayer {
         self.send_updated_state().unwrap();
     }
 
-    pub fn queue(&self) -> Arc<Mutex<PlayQueue>> {
+    pub fn queue(&self) -> Arc<std::sync::Mutex<PlayQueue>> {
         self.queue.clone()
     }
 }

@@ -4,6 +4,7 @@
 export interface State {
   current_track: Song | null;
   playing: boolean;
+  has_next: boolean;
   position: number;
   volume: number;
 }
