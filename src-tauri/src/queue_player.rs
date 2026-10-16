@@ -14,7 +14,7 @@ use crate::library::Song;
 
 pub struct PlayQueue {
     context: Vec<Song>,
-    context_pos: usize,
+    next_context_pos: usize,
     pub loop_context: bool,
 
     up_next: VecDeque<Song>,
@@ -26,47 +26,47 @@ impl PlayQueue {
     fn new(notify: Arc<Notify>) -> Self {
         Self {
             context: vec![],
-            context_pos: 0,
+            next_context_pos: 0,
             loop_context: false,
             up_next: VecDeque::new(),
             notify,
         }
     }
 
-    fn peek(&self) -> Option<&Song> {
-        self.up_next.back().or_else(|| {
-            let mut index = self.context_pos + 1;
-            if self.loop_context {
-                index %= self.context.len();
-            }
-
-            self.context.get(index)
-        })
+    fn has_next(&self) -> bool {
+        !self.up_next.is_empty() || self.loop_context || self.next_context_pos < self.context.len()
     }
 
     pub fn clear(&mut self) {
         self.context.clear();
-        self.context_pos = 0;
+        self.next_context_pos = 0;
         self.up_next.clear();
     }
 
-    fn dequeue(&mut self) -> Option<Song> {
-        self.up_next.pop_back().or_else(|| {
-            if self.context.is_empty() {
-                return None;
-            } else if self.context_pos == self.context.len() {
-                if self.loop_context {
-                    self.context_pos = 0;
-                } else {
-                    return None;
-                }
-            } else if self.context_pos > self.context.len() {
-                return None;
-            }
+    #[instrument(skip(self), ret)]
+    fn dequeue(&mut self) -> Option<(Song, bool)> {
+        debug!("Getting next track");
 
-            self.context_pos += 1;
+        self.up_next.pop_back().map(|s| (s, true)).or_else(|| {
+            let current = self.next_context_pos;
+            self.next_context_pos += 1;
 
-            Some(self.context[self.context_pos - 1].clone())
+            let (current, should_play) = if self.context.is_empty() {
+                debug!("Context was empty");
+
+                return None;
+            } else if current >= self.context.len() {
+                debug!(loop = self.loop_context, "Current position greater than length, resetting to start");
+
+                self.next_context_pos = 0;
+
+                // Reset context back to the start but don't start playing the song if looping is disabled
+                (0, self.loop_context)
+            } else {
+                (current, true)
+            };
+
+            Some((self.context[current].clone(), should_play))
         })
     }
 
@@ -82,9 +82,9 @@ impl PlayQueue {
     }
 
     pub fn set_context_pos(&mut self, pos: usize) {
-        self.context_pos = pos.clamp(0, self.context.len() - 1);
+        self.next_context_pos = pos.clamp(0, self.context.len() - 1);
 
-        if self.peek().is_some() {
+        if self.has_next() {
             self.notify.notify_one();
         }
     }
@@ -145,7 +145,6 @@ impl AudioPlayer {
         debug!(url, "Starting player");
 
         let _ = self.player.try_seek(Duration::ZERO);
-        self.player.play();
 
         Ok(())
     }
@@ -224,21 +223,25 @@ impl QueuePlayer {
 
         tokio::spawn(async move {
             loop {
-                debug!("Waiting for next track");
+                debug!("Player loop start");
 
                 *this.current_track.lock().unwrap() = None;
 
-                let next = loop {
+                let (next, should_play) = loop {
                     let next = this.queue.lock().await.dequeue();
                     if let Some(next) = next {
                         break next;
                     } else {
+                        debug!("Waiting for next track");
+
                         // If we don't immediately play a new song, send the state that says we are not playing
                         let _ = this.send_updated_state();
 
                         this.queue_notify.notified().await;
                     }
                 };
+
+                debug!(id = ?next.id, play = should_play, "Got track");
 
                 *this.current_track.lock().unwrap() = Some(next.clone());
 
@@ -249,6 +252,10 @@ impl QueuePlayer {
                 if let Err(e) = this.audio.play_url(url.as_str()).await {
                     error!("play_url failed: {e}");
                     continue;
+                }
+
+                if should_play {
+                    this.audio.player.play();
                 }
 
                 let _ = this.send_updated_state();
