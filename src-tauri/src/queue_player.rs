@@ -223,7 +223,9 @@ impl QueuePlayer {
         tokio::spawn(async move {
             loop {
                 debug!("Waiting for next track");
+
                 *this.current_track.lock().unwrap() = None;
+                let _ = this.send_updated_state();
 
                 let next = loop {
                     let next = this.queue.lock().await.dequeue();
@@ -246,8 +248,6 @@ impl QueuePlayer {
                     continue;
                 }
                 this.audio.sleep_until_end().await;
-
-                let _ = this.send_updated_state();
             }
         });
     }

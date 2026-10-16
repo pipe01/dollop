@@ -1,4 +1,5 @@
-import mitt, { Emitter } from 'mitt';
+import mitt, { Emitter, Handler } from 'mitt';
+import { onUnmounted } from 'vue';
 
 export type Toast = {
     severity: "info" | "error";
@@ -8,6 +9,12 @@ export type Toast = {
 
 type Events = {
     toast: Toast;
+    reload: void;
 };
 
 export const emitter: Emitter<Events> = mitt<Events>();
+
+export function useEmitterOn<Key extends keyof Events>(type: Key, handler: Handler<Events[Key]>) {
+    emitter.on(type, handler);
+    onUnmounted(() => emitter.off(type, handler));
+}

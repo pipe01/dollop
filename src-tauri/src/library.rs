@@ -7,6 +7,7 @@ use jellyfin_api::{ApiError, ApiOpError, BaseItemDto, BaseItemKind, ItemFields};
 use ordered_hash_map::OrderedHashMap;
 use serde::Serialize;
 use thiserror::Error;
+use tokio::sync::Mutex;
 use tracing::debug;
 
 use crate::jellyfin::Jellyfin;
@@ -151,9 +152,19 @@ impl JellyfinItem for Playlist {
     }
 }
 
+impl From<Box<BaseItemDto>> for Playlist {
+    fn from(value: Box<BaseItemDto>) -> Self {
+        Self {
+            id: value.id.unwrap().to_string(),
+            title: value.name.clone().flatten().unwrap_or_default(),
+        }
+    }
+}
+
 struct CachedItemMap<T: JellyfinItem + From<Box<BaseItemDto>>> {
     jellyfin: Arc<Jellyfin>,
     map: Option<OrderedHashMap<String, T>>,
+    lock: Arc<Mutex<()>>,
 }
 
 impl<T: JellyfinItem + From<Box<BaseItemDto>>> CachedItemMap<T> {
@@ -161,6 +172,7 @@ impl<T: JellyfinItem + From<Box<BaseItemDto>>> CachedItemMap<T> {
         Self {
             jellyfin,
             map: None,
+            lock: Arc::new(Mutex::new(())),
         }
     }
 
@@ -169,6 +181,8 @@ impl<T: JellyfinItem + From<Box<BaseItemDto>>> CachedItemMap<T> {
     }
 
     async fn get(&mut self) -> Result<&OrderedHashMap<String, T>, LibraryError> {
+        let _unused = self.lock.lock().await;
+
         if self.map.is_none() {
             debug!(kind = T::kind().as_str(), "Fetching jellyfin items list");
 
@@ -288,6 +302,8 @@ pub struct Library {
     jellyfin: Arc<Jellyfin>,
 
     albums: CachedItemMap<Album>,
+    playlists: CachedItemMap<Playlist>,
+
     container_songs: HashMap<(&'static str, String), Vec<Song>>,
     songs: BTreeMap<String, Song>,
 }
@@ -297,6 +313,7 @@ impl Library {
         Self {
             jellyfin: jellyfin.clone(),
             albums: CachedItemMap::new(jellyfin.clone()),
+            playlists: CachedItemMap::new(jellyfin.clone()),
             container_songs: HashMap::new(),
             songs: BTreeMap::new(),
         }
@@ -320,6 +337,18 @@ impl Library {
         let albums = self.albums.get().await?;
 
         Ok(albums.values().collect())
+    }
+
+    pub async fn get_playlist(&mut self, id: String) -> Result<Option<&Playlist>, LibraryError> {
+        let playlists = self.playlists.get().await?;
+
+        Ok(playlists.get(&id))
+    }
+
+    pub async fn get_playlists(&mut self) -> Result<Vec<&Playlist>, LibraryError> {
+        let playlists = self.playlists.get().await?;
+
+        Ok(playlists.values().collect())
     }
 
     pub async fn get_container_songs<T: SongContainer>(
