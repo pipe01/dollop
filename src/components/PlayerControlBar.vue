@@ -77,7 +77,8 @@ const guessedPosition = ref<number>();
 
 function updateGuessedPosition() {
   if (props.currentPosition != null) {
-    guessedPosition.value = props.currentPosition + (props.playing ? (performance.now() - props.stateUpdateTime) / 1000 : 0);
+    guessedPosition.value =
+      props.currentPosition + (props.playing ? (performance.now() - props.stateUpdateTime) / 1000 : 0);
   } else {
     guessedPosition.value = undefined;
   }

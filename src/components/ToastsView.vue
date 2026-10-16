@@ -36,7 +36,7 @@ emitter.on("toast", (t) => {
   transition: all 0.5s ease;
 }
 
-.toast-enter-from  {
+.toast-enter-from {
   opacity: 0;
   transform: translateY(10px);
 }

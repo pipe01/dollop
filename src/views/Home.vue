@@ -28,7 +28,10 @@
 
     <div class="grid grid-cols-3 items-center">
       <div>
-        <div class="grid grid-cols-[auto_1fr] items-center ps-2" v-if="currentPlayingAlbum && playerState?.current_track">
+        <div
+          class="grid grid-cols-[auto_1fr] items-center ps-2"
+          v-if="currentPlayingAlbum && playerState?.current_track"
+        >
           <img class="size-14 rounded-md object-cover" :src="app.getItemArtUrl(currentPlayingAlbum)" />
 
           <div class="ms-3 flex min-w-0 flex-col">

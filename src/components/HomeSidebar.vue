@@ -36,5 +36,5 @@ const currentTab = ref<Tab>("Albums");
 const tabToKind: Record<Tab, ItemKind> = {
   Albums: "Album",
   Playlists: "Playlist",
-}
+};
 </script>

@@ -80,7 +80,10 @@ const totalItemsCount = ref<number>(30);
 const allItems = ref<SongContainer[]>([]);
 const loadMutex = new Mutex();
 
-watch(() => props.kind, () => allItems.value.length = 0);
+watch(
+  () => props.kind,
+  () => (allItems.value.length = 0),
+);
 
 async function loadMoreItems(): Promise<boolean> {
   return await loadMutex.runExclusive(async () => {
@@ -125,8 +128,7 @@ const filteredItems = computed(() => {
 
   return allItems.value.filter(
     (a) =>
-      a.title.toLowerCase().includes(query) ||
-      (isAlbum(a) && a.artists.some((r) => r.toLowerCase().includes(query))),
+      a.title.toLowerCase().includes(query) || (isAlbum(a) && a.artists.some((r) => r.toLowerCase().includes(query))),
   );
 });
 </script>
