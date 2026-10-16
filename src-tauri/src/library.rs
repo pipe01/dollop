@@ -178,6 +178,7 @@ impl Library {
             albums: CachedItemsQuery::new(
                 GetItemsQuery {
                     include_item_types: Some(vec![BaseItemKind::MusicAlbum]),
+                    fields: Some(vec![ItemFields::ChildCount]),
                     ..Default::default()
                 },
                 jellyfin.clone(),
@@ -185,6 +186,7 @@ impl Library {
             playlists: CachedItemsQuery::new(
                 GetItemsQuery {
                     include_item_types: Some(vec![BaseItemKind::Playlist]),
+                    fields: Some(vec![ItemFields::ChildCount]),
                     ..Default::default()
                 },
                 jellyfin.clone(),
