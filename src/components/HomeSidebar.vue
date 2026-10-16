@@ -121,7 +121,7 @@ async function loadMoreAlbums(): Promise<boolean> {
 
     console.log(`Loading more items, currently have ${albums.value.length} out of ${totalItemsCount.value}`);
 
-    const [items, totalCount] = await libraryGetAlbums(albums.value.length, 15);
+    const [items, totalCount] = await libraryGetAlbums(albums.value.length, 25);
 
     totalItemsCount.value = totalCount;
     albums.value.push(...items);
