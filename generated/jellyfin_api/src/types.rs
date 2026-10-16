@@ -22,7 +22,7 @@ mod tri_state_serde {
     }
 }
 ///These represent sort orders.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum ItemSortBy {
     #[default]
     #[serde(rename = "Default")]
@@ -133,7 +133,7 @@ impl AsRef<str> for ItemSortBy {
     }
 }
 ///Used to control the data that gets attached to DtoBaseItems.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum ItemFields {
     #[default]
     #[serde(rename = "AirTime")]
@@ -301,7 +301,7 @@ impl AsRef<str> for ItemFields {
     }
 }
 ///An enum representing the sorting order.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum SortOrder {
     #[default]
     #[serde(rename = "Ascending")]
@@ -687,7 +687,7 @@ pub struct UserPolicy {
     pub sync_play_access: Option<SyncPlayUserAccessType>,
 }
 ///An enum representing an unrated item.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum UnratedItem {
     #[default]
     #[serde(rename = "Movie")]
@@ -735,7 +735,7 @@ impl AsRef<str> for UnratedItem {
     }
 }
 ///Enum SyncPlayUserAccessType.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum SyncPlayUserAccessType {
     #[default]
     #[serde(rename = "CreateAndJoinGroups")]
@@ -827,7 +827,7 @@ pub struct UserConfiguration {
     pub subtitle_mode: Option<SubtitlePlaybackMode>,
 }
 ///An enum representing a subtitle playback mode.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum SubtitlePlaybackMode {
     #[default]
     #[serde(rename = "Default")]
@@ -1138,7 +1138,7 @@ pub struct TranscodingInfo {
     )]
     pub width: Option<Option<i32>>,
 }
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum TranscodeReason {
     #[default]
     #[serde(rename = "ContainerNotSupported")]
@@ -1243,7 +1243,7 @@ impl AsRef<str> for TranscodeReason {
     }
 }
 ///Enum containing hardware acceleration types.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum HardwareAccelerationType {
     #[default]
     #[serde(rename = "none")]
@@ -1392,7 +1392,7 @@ pub struct PlayerStateInfo {
     pub volume_level: Option<Option<i32>>,
 }
 ///The repeat mode of a play queue.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum RepeatMode {
     #[default]
     #[serde(rename = "RepeatNone")]
@@ -1422,7 +1422,7 @@ impl AsRef<str> for RepeatMode {
     }
 }
 ///Enum PlaybackOrder.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum PlaybackOrder {
     #[default]
     #[serde(rename = "Default")]
@@ -1449,7 +1449,7 @@ impl AsRef<str> for PlaybackOrder {
     }
 }
 ///The play method.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum PlayMethod {
     #[default]
     #[serde(rename = "Transcode")]
@@ -1522,7 +1522,7 @@ pub struct ClientCapabilitiesDto {
     pub supports_persistent_identifier: Option<bool>,
 }
 ///This exists simply to identify a set of known commands.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum GeneralCommandType {
     #[default]
     #[serde(rename = "MoveUp")]
@@ -1815,7 +1815,7 @@ Lowercase for backwards compatibility.*/
     pub video_codec: Option<String>,
 }
 ///The transcode seek info.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum TranscodeSeekInfo {
     #[default]
     #[serde(rename = "Auto")]
@@ -1842,7 +1842,7 @@ impl AsRef<str> for TranscodeSeekInfo {
     }
 }
 ///The encoding context.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum EncodingContext {
     #[default]
     #[serde(rename = "Streaming")]
@@ -1959,7 +1959,7 @@ pub struct ContainerProfile {
     #[serde(rename = "Type", skip_serializing_if = "Option::is_none")]
     pub r#type: Option<DlnaProfileType>,
 }
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum DlnaProfileType {
     #[default]
     #[serde(rename = "Audio")]
@@ -2047,7 +2047,7 @@ pub struct ProfileCondition {
     )]
     pub value: Option<Option<String>>,
 }
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum ProfileConditionValue {
     #[default]
     #[serde(rename = "AudioChannels")]
@@ -2145,7 +2145,7 @@ impl AsRef<str> for ProfileConditionValue {
         self.as_str()
     }
 }
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum ProfileConditionType {
     #[default]
     #[serde(rename = "Equals")]
@@ -2181,7 +2181,7 @@ impl AsRef<str> for ProfileConditionType {
     }
 }
 ///The codec type of a codec profile.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum CodecType {
     #[default]
     #[serde(rename = "Video")]
@@ -3489,7 +3489,7 @@ pub struct UserItemDataDto {
     pub unplayed_item_count: Option<Option<i32>>,
 }
 ///The base item kind.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum BaseItemKind {
     #[default]
     #[serde(rename = "AggregateFolder")]
@@ -3689,7 +3689,7 @@ pub struct BaseItemDtoProviderIds {
     pub additional_properties: std::collections::BTreeMap<String, Option<String>>,
 }
 ///The play access of an item.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum PlayAccess {
     #[default]
     #[serde(rename = "Full")]
@@ -3716,7 +3716,7 @@ impl AsRef<str> for PlayAccess {
     }
 }
 ///Enum MetadataFields.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum MetadataField {
     #[default]
     #[serde(rename = "Cast")]
@@ -3764,7 +3764,7 @@ impl AsRef<str> for MetadataField {
     }
 }
 ///Media types.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum MediaType {
     #[default]
     #[serde(rename = "Unknown")]
@@ -4036,7 +4036,7 @@ Lowercase for backwards compatibility.*/
     pub video_type: Option<Option<VideoType>>,
 }
 ///Enum VideoType.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum VideoType {
     #[default]
     #[serde(rename = "VideoFile")]
@@ -4068,7 +4068,7 @@ impl AsRef<str> for VideoType {
         self.as_str()
     }
 }
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum Video3DFormat {
     #[default]
     #[serde(rename = "HalfSideBySide")]
@@ -4104,7 +4104,7 @@ impl AsRef<str> for Video3DFormat {
     }
 }
 ///The type of timestamps used in a transport stream.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum TransportStreamTimestamp {
     #[default]
     #[serde(rename = "None")]
@@ -4135,7 +4135,7 @@ impl AsRef<str> for TransportStreamTimestamp {
 }
 /**Media streaming protocol.
 Lowercase for backwards compatibility.*/
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum MediaStreamProtocol {
     #[default]
     #[serde(rename = "http")]
@@ -4162,7 +4162,7 @@ impl AsRef<str> for MediaStreamProtocol {
     }
 }
 ///The type of a media source.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum MediaSourceType {
     #[default]
     #[serde(rename = "Default")]
@@ -4664,7 +4664,7 @@ then fallback to RealFrameRate.*/
     pub width: Option<Option<i32>>,
 }
 ///An enum representing types of video ranges.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum VideoRangeType {
     #[default]
     #[serde(rename = "Unknown")]
@@ -4724,7 +4724,7 @@ impl AsRef<str> for VideoRangeType {
     }
 }
 ///An enum representing video ranges.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum VideoRange {
     #[default]
     #[serde(rename = "Unknown")]
@@ -4754,7 +4754,7 @@ impl AsRef<str> for VideoRange {
     }
 }
 ///Delivery method to use during playback of a specific subtitle format.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum SubtitleDeliveryMethod {
     #[default]
     #[serde(rename = "Encode")]
@@ -4790,7 +4790,7 @@ impl AsRef<str> for SubtitleDeliveryMethod {
     }
 }
 ///Enum MediaStreamType.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum MediaStreamType {
     #[default]
     #[serde(rename = "Audio")]
@@ -4829,7 +4829,7 @@ impl AsRef<str> for MediaStreamType {
     }
 }
 ///An enum representing formats of spatial audio.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum AudioSpatialFormat {
     #[default]
     #[serde(rename = "None")]
@@ -4858,7 +4858,7 @@ impl AsRef<str> for AudioSpatialFormat {
         self.as_str()
     }
 }
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum MediaProtocol {
     #[default]
     #[serde(rename = "File")]
@@ -4955,7 +4955,7 @@ pub struct MediaAttachment {
     pub mime_type: Option<Option<String>>,
 }
 ///Enum LocationType.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum LocationType {
     #[default]
     #[serde(rename = "FileSystem")]
@@ -4988,7 +4988,7 @@ impl AsRef<str> for LocationType {
     }
 }
 ///Enum IsoType.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum IsoType {
     #[default]
     #[serde(rename = "Dvd")]
@@ -5057,7 +5057,7 @@ pub struct BaseItemPerson {
     pub r#type: Option<PersonKind>,
 }
 ///The person kind.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum PersonKind {
     #[default]
     #[serde(rename = "Unknown")]
@@ -5284,7 +5284,7 @@ pub struct BaseItemDtoImageTags {
     #[serde(flatten)]
     pub additional_properties: std::collections::BTreeMap<String, Option<String>>,
 }
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum ImageOrientation {
     #[default]
     #[serde(rename = "TopLeft")]
@@ -5450,7 +5450,7 @@ pub struct BaseItemDtoImageBlurHashesArt {
     #[serde(flatten)]
     pub additional_properties: std::collections::BTreeMap<String, Option<String>>,
 }
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum ProgramAudio {
     #[default]
     #[serde(rename = "Mono")]
@@ -5500,7 +5500,7 @@ pub struct NameGuidPair {
     )]
     pub name: Option<Option<String>>,
 }
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum ExtraType {
     #[default]
     #[serde(rename = "Unknown")]
@@ -5575,7 +5575,7 @@ pub struct ExternalUrl {
     )]
     pub url: Option<Option<String>>,
 }
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum DayOfWeek {
     #[default]
     #[serde(rename = "Sunday")]
@@ -5617,7 +5617,7 @@ impl AsRef<str> for DayOfWeek {
     }
 }
 ///Collection type.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum CollectionType {
     #[default]
     #[serde(rename = "unknown")]
@@ -5709,7 +5709,7 @@ pub struct ChapterInfo {
     pub start_position_ticks: Option<i64>,
 }
 ///Enum ChannelType.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum ChannelType {
     #[default]
     #[serde(rename = "TV")]
@@ -5736,7 +5736,7 @@ impl AsRef<str> for ChannelType {
     }
 }
 ///Enum ImageType.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum ImageType {
     #[default]
     #[serde(rename = "Primary")]
@@ -5815,7 +5815,7 @@ pub struct AccessSchedule {
     pub user_id: Option<uuid::Uuid>,
 }
 ///An enum that represents a day of the week, weekdays, weekends, or all days.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum DynamicDayOfWeek {
     #[default]
     #[serde(rename = "Sunday")]
@@ -5866,7 +5866,7 @@ impl AsRef<str> for DynamicDayOfWeek {
     }
 }
 ///Enum ItemFilter.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum ItemFilter {
     #[default]
     #[serde(rename = "IsFolder")]
@@ -5951,7 +5951,7 @@ pub struct ProblemDetails {
     pub additional_properties: std::collections::BTreeMap<String, serde_json::Value>,
 }
 ///The status of a series.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum SeriesStatus {
     #[default]
     #[serde(rename = "Continuing")]

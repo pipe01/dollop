@@ -96,7 +96,7 @@ import { faCircleExclamation } from "@fortawesome/free-solid-svg-icons/faCircleE
 import { faClock } from "@fortawesome/free-regular-svg-icons/faClock";
 
 import { formatDuration, formatDurationShort } from "@/utils";
-import { libraryGetAlbum, libraryGetAlbumSongs, playSong } from "@/generated/commands";
+import { libraryGetAlbum, libraryGetAlbumSongs, playerSetContext } from "@/generated/commands";
 import { useAppStore } from "@/state/app";
 import { computedAsync } from "@vueuse/core";
 import { emitter } from "@/events";
@@ -155,6 +155,8 @@ function copy(str: string, what: string) {
 async function startPlaySong(index: number) {
   const song = songs.value?.[index];
 
-  if (song) await playSong(song.id);
+  if (song) {
+    await playerSetContext(song.album_id, songs.value!.findIndex(s => s.id[1] == song.id[1]));
+  }
 }
 </script>

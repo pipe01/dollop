@@ -37,11 +37,21 @@ impl<T: std::fmt::Debug> From<ApiOpError<T>> for LibraryError {
     }
 }
 
-#[derive(Debug, Hash, PartialEq, Eq, Serialize, Deserialize, Clone)]
+#[derive(Debug, Hash, PartialEq, Eq, Serialize, Deserialize, Clone, Copy)]
 pub enum ItemKind {
     Song,
     Album,
     Playlist,
+}
+
+impl ItemKind {
+    fn contains(self, child: ItemKind) -> bool {
+        match (self, child) {
+            (Self::Album, Self::Song) => true,
+            (Self::Playlist, Self::Song) => true,
+            _ => false,
+        }
+    }
 }
 
 #[derive(Debug, Hash, PartialEq, Eq, Serialize, Deserialize, Clone)]
@@ -109,7 +119,7 @@ impl JellyfinItem for Album {
 
 impl SongContainer for Album {}
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, Debug)]
 pub struct Song {
     pub id: GlobalItemId,
     pub title: String,
@@ -225,14 +235,16 @@ impl Library {
         &mut self.playlists
     }
 
-    pub async fn get_container_songs<T: SongContainer>(
+    pub async fn get_container_songs(
         &mut self,
-        container: &T,
+        container_id: &GlobalItemId,
     ) -> Result<&Vec<Song>, LibraryError> {
-        if !self.container_songs.contains_key(&container.id()) {
+        assert!(container_id.0.contains(ItemKind::Song));
+
+        if !self.container_songs.contains_key(&container_id) {
             let user_id = self.jellyfin.user().unwrap().id.unwrap().to_string();
 
-            debug!(id = %container.id(), "Fetching songs list for container");
+            debug!(id = %container_id, "Fetching songs list for container");
 
             let resp = self
                 .jellyfin
@@ -276,7 +288,7 @@ impl Library {
                     None,
                     Option::<String>::None,
                     None,
-                    Some(container.id().1.clone()),
+                    Some(container_id.1.clone()),
                     Some(vec![ItemFields::ChildCount]),
                     None,
                     Some(vec![BaseItemKind::Audio]),
@@ -335,10 +347,10 @@ impl Library {
                 .extend(songs.clone().map(|s: Song| (s.id.clone(), s)));
 
             self.container_songs
-                .insert(container.id().clone(), songs.collect());
+                .insert(container_id.clone(), songs.collect());
         }
 
-        Ok(&self.container_songs[&container.id()])
+        Ok(&self.container_songs[&container_id])
     }
 
     pub fn get_song(&self, song_id: &GlobalItemId) -> Option<&Song> {
@@ -422,7 +434,7 @@ impl<T: JellyfinItem> CachedItemsQuery<T> {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Default)]
 struct GetItemsQuery {
     max_official_rating: Option<String>,
     has_theme_song: Option<bool>,

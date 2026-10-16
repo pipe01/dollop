@@ -1,5 +1,4 @@
 use std::{
-    cell::RefCell,
     collections::VecDeque,
     sync::{Arc, RwLock},
     time::Duration,
@@ -9,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use stream_download::{StreamDownload, http::HttpStream, storage::temp::TempStorageProvider};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{Mutex, Notify};
-use tracing::{debug, error};
+use tracing::{debug, error, instrument};
 
 use crate::library::Song;
 
@@ -53,9 +52,9 @@ impl PlayQueue {
 
     fn dequeue(&mut self) -> Option<Song> {
         self.up_next.pop_back().or_else(|| {
-            self.context_pos += 1;
-
-            if self.context_pos == self.context.len() {
+            if self.context.is_empty() {
+                return None;
+            } else if self.context_pos == self.context.len() {
                 if self.loop_context {
                     self.context_pos = 0;
                 } else {
@@ -65,13 +64,23 @@ impl PlayQueue {
                 return None;
             }
 
-            Some(self.context[self.context_pos].clone())
+            self.context_pos += 1;
+
+            Some(self.context[self.context_pos - 1].clone())
         })
     }
 
-    pub fn context_pos(&self) -> usize {
-        self.context_pos
+    pub fn set_context(&mut self, context: Vec<Song>, starting_pos: usize) {
+        debug!(
+            count = context.len(),
+            start = starting_pos,
+            "Set queue context"
+        );
+
+        self.context = context;
+        self.set_context_pos(starting_pos);
     }
+
     pub fn set_context_pos(&mut self, pos: usize) {
         self.context_pos = pos.clamp(0, self.context.len() - 1);
 
@@ -110,7 +119,6 @@ impl AudioPlayer {
 
     async fn play_url(&self, url: &str) -> Result<(), Box<dyn std::error::Error>> {
         self.player.clear();
-        self.player.play();
 
         let stream = HttpStream::new(self.http_client.clone(), url.parse().unwrap()).await?;
 
@@ -133,6 +141,11 @@ impl AudioPlayer {
             player.append(source);
         })
         .await?;
+
+        debug!(url, "Starting player");
+
+        let _ = self.player.try_seek(Duration::ZERO);
+        self.player.play();
 
         Ok(())
     }
@@ -159,7 +172,7 @@ impl AudioPlayer {
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
-pub enum PlayerAction {
+pub enum Action {
     Play,
     Pause,
     Previous,
@@ -168,7 +181,7 @@ pub enum PlayerAction {
     SetPosition(f32),
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, Debug)]
 pub struct State {
     pub current_track: Option<Song>,
     pub playing: bool,
@@ -203,18 +216,7 @@ impl QueuePlayer {
         inst
     }
 
-    pub fn stop(&self) {
-        self.audio.player.stop();
-    }
-
-    pub async fn enqueue(&self, track: &Song) {
-        let mut queue = self.queue.lock().await;
-
-        queue.enqueue_next(track.clone());
-
-        let _ = self.app.emit("track-queued", track);
-    }
-
+    #[instrument(skip(self))]
     fn start_loop(&self) {
         let this = self.clone();
 
@@ -225,20 +227,21 @@ impl QueuePlayer {
                 debug!("Waiting for next track");
 
                 *this.current_track.lock().unwrap() = None;
-                let _ = this.send_updated_state();
 
                 let next = loop {
                     let next = this.queue.lock().await.dequeue();
                     if let Some(next) = next {
                         break next;
                     } else {
+                        // If we don't immediately play a new song, send the state that says we are not playing
+                        let _ = this.send_updated_state();
+
                         this.queue_notify.notified().await;
                     }
                 };
 
                 *this.current_track.lock().unwrap() = Some(next.clone());
 
-                let _ = this.app.emit("track-started", next.clone());
                 let _ = this.send_updated_state();
 
                 let url = format!("{}/Audio/{}/stream", this.base_url.clone(), next.id.1);
@@ -247,13 +250,42 @@ impl QueuePlayer {
                     error!("play_url failed: {e}");
                     continue;
                 }
+
+                let _ = this.send_updated_state();
+
+                debug!("Sleeping until track end");
+
                 this.audio.sleep_until_end().await;
+
+                debug!("Track ended");
+
+                let _ = this.send_updated_state();
             }
         });
     }
 
+    #[instrument(skip(self))]
+    pub async fn stop(&self) {
+        self.queue.lock().await.clear();
+        self.audio.player.stop();
+    }
+
+    #[instrument(skip(self))]
+    pub async fn enqueue(&self, track: &Song) {
+        let mut queue = self.queue.lock().await;
+
+        queue.enqueue_next(track.clone());
+
+        let _ = self.app.emit("track-queued", track);
+    }
+
+    #[instrument(skip(self))]
     fn send_updated_state(&self) -> Result<(), impl std::error::Error> {
-        self.app.emit("player-state", self.state())
+        let state = self.state();
+
+        debug!(state = ?state, "sent state");
+
+        self.app.emit("player-state", state)
     }
 
     pub fn state(&self) -> State {
@@ -262,21 +294,26 @@ impl QueuePlayer {
         State {
             current_track: current_track.clone(),
             playing: !self.audio.player.is_paused() && !current_track.is_none(),
-            position: self.audio.player.get_pos().as_secs_f32(),
+            position: if current_track.is_none() {
+                0.0
+            } else {
+                self.audio.player.get_pos().as_secs_f32()
+            },
             volume: self.audio.volume(),
         }
     }
 
-    pub async fn do_action(&self, action: PlayerAction) {
+    #[instrument(skip(self))]
+    pub async fn do_action(&self, action: Action) {
         debug!("Performing player action");
 
         match action {
-            PlayerAction::Play => self.audio.player.play(),
-            PlayerAction::Pause => self.audio.player.pause(),
-            PlayerAction::Previous => {}
-            PlayerAction::Next => self.audio.player.stop(),
-            PlayerAction::SetVolume(vol) => self.audio.set_volume(vol),
-            PlayerAction::SetPosition(pos) => {
+            Action::Play => self.audio.player.play(),
+            Action::Pause => self.audio.player.pause(),
+            Action::Previous => {}
+            Action::Next => self.audio.player.stop(),
+            Action::SetVolume(vol) => self.audio.set_volume(vol),
+            Action::SetPosition(pos) => {
                 let res = self.audio.player.try_seek(Duration::from_secs_f32(pos));
                 if let Err(err) = res {
                     error!(err = err.to_string(), "Failed to seek");
@@ -285,5 +322,9 @@ impl QueuePlayer {
         }
 
         self.send_updated_state().unwrap();
+    }
+
+    pub fn queue(&self) -> Arc<Mutex<PlayQueue>> {
+        self.queue.clone()
     }
 }

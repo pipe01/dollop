@@ -28,7 +28,7 @@ export interface Album {
 
 export type GlobalItemId = [ItemKind, string];
 
-export type PlayerAction =
+export type Action =
   | "Play"
   | "Pause"
   | "Previous"

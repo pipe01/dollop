@@ -10,7 +10,7 @@ use tracing::info;
 use crate::{
     app_state::{AppError, AppState},
     library::{Album, GlobalItemId, Song},
-    queue_player::PlayerAction,
+    queue_player::Action,
 };
 
 #[tauri::command]
@@ -94,7 +94,7 @@ async fn library_get_album_songs(
         Ok(state
             .library_mut()
             .unwrap()
-            .get_container_songs(&album)
+            .get_container_songs(&(album.id))
             .await?
             .clone())
     } else {
@@ -103,7 +103,10 @@ async fn library_get_album_songs(
 }
 
 #[tauri::command]
-async fn play_song(state: State<'_, Mutex<AppState>>, id: GlobalItemId) -> Result<(), AppError> {
+async fn player_play_song(
+    state: State<'_, Mutex<AppState>>,
+    id: GlobalItemId,
+) -> Result<(), AppError> {
     let state = state.lock().await;
 
     let song = state
@@ -120,7 +123,32 @@ async fn play_song(state: State<'_, Mutex<AppState>>, id: GlobalItemId) -> Resul
 }
 
 #[tauri::command]
-async fn player_action(state: State<'_, Mutex<AppState>>, action: PlayerAction) -> Result<(), ()> {
+async fn player_set_context(
+    state: State<'_, Mutex<AppState>>,
+    context_id: GlobalItemId,
+    play_index: usize,
+) -> Result<(), AppError> {
+    let mut state = state.lock().await;
+
+    let context = state
+        .library_mut()
+        .unwrap()
+        .get_container_songs(&context_id)
+        .await?
+        .clone();
+
+    state.player().unwrap().stop().await;
+
+    let queue = state.player().unwrap().queue();
+    let mut queue = queue.lock().await;
+
+    queue.set_context(context, play_index);
+
+    Ok(())
+}
+
+#[tauri::command]
+async fn player_action(state: State<'_, Mutex<AppState>>, action: Action) -> Result<(), ()> {
     state.lock().await.player().unwrap().do_action(action).await;
     Ok(())
 }
@@ -147,9 +175,10 @@ pub fn run() {
             library_get_album,
             library_get_albums,
             library_get_album_songs,
-            play_song,
+            player_play_song,
             player_action,
             player_get_state,
+            player_set_context,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

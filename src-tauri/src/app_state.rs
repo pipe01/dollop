@@ -97,8 +97,8 @@ impl AppState {
 
         let client = Arc::new(client);
 
-        let player = QueuePlayer::new(self.app.clone(), base_url, client.http_client().clone());
         let library = Library::new(client.clone());
+        let player = QueuePlayer::new(self.app.clone(), base_url, client.http_client().clone());
 
         self.inner = InnerState::LoggedIn(client, player, library);
 

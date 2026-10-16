@@ -28,7 +28,7 @@
 
     <div class="grid grid-cols-3 items-center">
       <div>
-        <div class="grid grid-cols-[auto_1fr] items-center ps-2" v-if="currentPlayingAlbum">
+        <div class="grid grid-cols-[auto_1fr] items-center ps-2" v-if="currentPlayingAlbum && playerState?.current_track">
           <img class="size-14 rounded-md object-cover" :src="app.getAlbumArtUrl(currentPlayingAlbum)" />
 
           <div class="ms-3 flex min-w-0 flex-col">
@@ -93,10 +93,12 @@ useEventListener(window, "keydown", async (e) => {
     await libraryClearCache();
 
     emitter.emit("reload");
+    emitter.emit("toast", { message: "Library cache cleared", severity: "info" });
   }
 });
 
 const playerState = ref<State & { updatedAt: number }>();
+
 listen("player-state", (s) => (playerState.value = { ...(s.payload as State), updatedAt: performance.now() }));
 async function refreshState() {
   const state = await playerGetState();
