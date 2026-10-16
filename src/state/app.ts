@@ -8,8 +8,8 @@ export const useAppStore = defineStore("app", {
     };
   },
   actions: {
-    getItemArtUrl(album: { id: GlobalItemId, image_tag: string | null }) {
-      return `${this.baseUrl}/Items/${album.id[1]}/Images/Primary?tag=${album.image_tag}`;
+    getItemArtUrl(item: { id: GlobalItemId, image_tag: string | null }) {
+      return `${this.baseUrl}/Items/${item.id[1]}/Images/Primary?tag=${item.image_tag}`;
     },
   },
 });

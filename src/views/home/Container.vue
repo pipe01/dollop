@@ -61,8 +61,20 @@
           </div>
           <div class="flex flex-col justify-center group-hover:bg-white/7">
             <template v-if="songs && !loadingSongs">
-              <p>{{ songs[i - 1].title }}</p>
-              <p class="text-sm text-white/70">{{ songs[i - 1].artists.join(", ") }}</p>
+              <div class="flex items-center">
+                <img
+                  v-if="showAlbumCovers"
+                  :src="app.getItemArtUrl({ id: songs[i - 1].album_id, image_tag: null })"
+                  class="me-2.5 rounded-md"
+                  width="40"
+                  height="40"
+                />
+
+                <div>
+                  <p>{{ songs[i - 1].title }}</p>
+                  <p class="text-sm text-white/70">{{ songs[i - 1].artists.join(", ") }}</p>
+                </div>
+              </div>
             </template>
             <div
               v-else
@@ -134,6 +146,8 @@ const container = computedAsync(
 const loadingSongs = ref(true);
 const songs = computedAsync(() => libraryGetSongs(globalId.value), null, loadingSongs);
 
+const showAlbumCovers = computed(() => container.value && !isAlbum(container.value));
+
 function hslToCSS(hsl: [number, number, number], luminance?: number): string {
   return `hsl(${hsl[0] * 360} ${hsl[1] * 100}% ${(luminance ?? hsl[2]) * 100}%)`;
 }
@@ -173,7 +187,7 @@ async function startPlaySong(index: number) {
 
   if (song) {
     await playerSetContext(
-      song.album_id,
+      globalId.value,
       songs.value!.findIndex((s) => s.id[1] == song.id[1]),
     );
   }
