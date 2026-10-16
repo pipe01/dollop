@@ -1,10 +1,15 @@
+import { Album, Playlist, Song } from "./generated/types";
+
+export type JellyfinItem = Album | Playlist | Song;
+export type SongContainer = Album | Playlist;
+
 export function formatDuration(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const remainingSeconds = Math.floor(seconds % 60);
 
   if (hours > 0) {
-    return `${hours} h ${minutes} min ${remainingSeconds.toFixed(0)} sec`;
+    return `about ${hours} h ${minutes} min`;
   } else {
     return `${minutes} min ${remainingSeconds.toFixed(0)} sec`;
   }
@@ -15,4 +20,8 @@ export function formatDurationShort(seconds: number): string {
   const remainingSeconds = Math.floor(seconds % 60);
 
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+}
+
+export function isAlbum(item: JellyfinItem): item is Album {
+  return "artists" in item;
 }

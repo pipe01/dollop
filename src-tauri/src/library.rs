@@ -149,6 +149,8 @@ pub struct Playlist {
     pub id: GlobalItemId,
     pub title: String,
     pub image_tag: Option<String>,
+    pub total_seconds: f32,
+    pub song_count: u32,
 }
 
 impl JellyfinItem for Playlist {
@@ -167,6 +169,12 @@ impl From<Box<BaseItemDto>> for Playlist {
                     .get("Primary")
                     .and_then(|v| v.clone())
             }),
+            total_seconds: value
+                .run_time_ticks
+                .flatten()
+                .map(|t| (t as f32) / 10_000_000.0)
+                .unwrap_or(0.0),
+            song_count: value.child_count.flatten().unwrap_or(0) as u32,
         }
     }
 }

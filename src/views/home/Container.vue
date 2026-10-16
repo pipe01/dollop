@@ -1,5 +1,5 @@
 <template>
-  <div v-if="album" class="min-h-0 overflow-auto pb-50">
+  <div v-if="container" class="min-h-0 overflow-auto pb-50">
     <div
       class="grid grid-cols-[auto_1fr] gap-4 bg-linear-to-b from-white p-4 pt-20"
       :style="{
@@ -9,33 +9,34 @@
     >
       <img :src="coverUrl" width="230" height="230" class="self-end shadow-xl" />
 
-      <div class="flex flex-col">
-        <h1 class="group mt-auto text-5xl font-extrabold">
-          {{ album.title }}
+      <div class="flex flex-col justify-end">
+        <span class="mb-3" v-if="!isAlbum(container)">Playlist</span>
+
+        <h1 class="group text-5xl font-extrabold">
+          {{ container.title }}
           <FontAwesomeIcon
             :icon="faCopy"
             class="-ms-2 cursor-pointer text-lg not-group-hover:invisible"
             title="Copy album name"
-            @click="copy(album.title, 'album title')"
+            @click="copy(container.title, 'album title')"
           />
         </h1>
 
         <h3 class="ms-1 mt-2 text-sm">
-          <span class="font-bold">{{ album.artists.join(", ") }}</span>
+          <template v-if="isAlbum(container)">
+            <span class="font-bold">{{ container.artists.join(", ") }}</span>
+          </template>
           <span class="font-semibold opacity-70">
-            •
-            {{ album.year }}
-            •
-            {{ album.song_count }} song{{ album.song_count === 1 ? "" : "s" }}
-            •
-            {{ formatDuration(album.total_seconds) }}
+            <template v-if="isAlbum(container)"> • {{ container.year }} • </template>
+            {{ container.song_count }} song{{ container.song_count === 1 ? "" : "s" }},
+            {{ formatDuration(container.total_seconds) }}
           </span>
         </h3>
       </div>
     </div>
 
     <div
-      v-if="!loadingAlbum"
+      v-if="!loadingContainer"
       class="to-panel bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
       :style="{ '--tw-gradient-from': hslToCSS(accentColor, 0.15) }"
     >
@@ -47,7 +48,7 @@
         </div>
 
         <div
-          v-for="i in album.song_count"
+          v-for="i in container.song_count"
           class="group contents"
           :class="{ 'pointer-events-none': loadingSongs }"
           @dblclick="startPlaySong(i - 1)"
@@ -78,16 +79,17 @@
       </div>
     </div>
   </div>
-  <div v-else-if="!loadingAlbum" class="flex h-full flex-col items-center justify-center">
+  <div v-else-if="!loadingContainer" class="flex h-full flex-col items-center justify-center">
     <FontAwesomeIcon :icon="faCircleExclamation" size="4x" />
-    <h1 class="mt-6 text-3xl font-bold">Couldn't find that album</h1>
+    <h1 class="mt-6 text-3xl font-bold">Couldn't find that {{ kind.toLocaleLowerCase() }}</h1>
     <h2 class="mt-2">Search for something else?</h2>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onUnmounted, ref, watch } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
 import { Vibrant } from "node-vibrant/browser";
+import { computedAsync } from "@vueuse/core";
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faCopy } from "@fortawesome/free-regular-svg-icons/faCopy";
@@ -95,14 +97,15 @@ import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 import { faCircleExclamation } from "@fortawesome/free-solid-svg-icons/faCircleExclamation";
 import { faClock } from "@fortawesome/free-regular-svg-icons/faClock";
 
-import { formatDuration, formatDurationShort } from "@/utils";
-import { libraryGetAlbum, libraryGetAlbumSongs, playerSetContext } from "@/generated/commands";
+import { formatDuration, formatDurationShort, isAlbum } from "@/utils";
+import { libraryGetAlbum, libraryGetPlaylist, libraryGetSongs, playerSetContext } from "@/generated/commands";
 import { useAppStore } from "@/state/app";
-import { computedAsync } from "@vueuse/core";
 import { emitter } from "@/events";
+import { GlobalItemId, ItemKind } from "@/generated/types";
 
 const props = defineProps<{
   id: string;
+  kind: ItemKind;
 }>();
 
 const app = useAppStore();
@@ -113,17 +116,30 @@ onUnmounted(() => {
   if (coverUrl.value) URL.revokeObjectURL(coverUrl.value);
 });
 
-const loadingAlbum = ref(true);
-const album = computedAsync(() => libraryGetAlbum(["Album", props.id]), null, loadingAlbum);
+const globalId = computed<GlobalItemId>(() => [props.kind, props.id]);
+
+const loadingContainer = ref(true);
+const container = computedAsync(
+  () => {
+    switch (props.kind) {
+      case "Album":
+        return libraryGetAlbum(globalId.value);
+      case "Playlist":
+        return libraryGetPlaylist(globalId.value);
+    }
+  },
+  null,
+  loadingContainer,
+);
 const loadingSongs = ref(true);
-const songs = computedAsync(() => libraryGetAlbumSongs(["Album", props.id]), null, loadingSongs);
+const songs = computedAsync(() => libraryGetSongs(globalId.value), null, loadingSongs);
 
 function hslToCSS(hsl: [number, number, number], luminance?: number): string {
   return `hsl(${hsl[0] * 360} ${hsl[1] * 100}% ${(luminance ?? hsl[2]) * 100}%)`;
 }
 
 watch(
-  album,
+  container,
   async (album) => {
     if (!album) return;
 
@@ -156,7 +172,10 @@ async function startPlaySong(index: number) {
   const song = songs.value?.[index];
 
   if (song) {
-    await playerSetContext(song.album_id, songs.value!.findIndex(s => s.id[1] == song.id[1]));
+    await playerSetContext(
+      song.album_id,
+      songs.value!.findIndex((s) => s.id[1] == song.id[1]),
+    );
   }
 }
 </script>

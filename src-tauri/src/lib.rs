@@ -113,29 +113,18 @@ async fn library_get_playlists(
 }
 
 #[tauri::command]
-async fn library_get_album_songs(
+async fn library_get_songs(
     state: State<'_, Mutex<AppState>>,
     album_id: GlobalItemId,
 ) -> Result<Vec<Song>, AppError> {
     let mut state = state.lock().await;
 
-    let album = state
+    Ok(state
         .library_mut()
         .unwrap()
-        .albums()
-        .lookup(&album_id)
-        .cloned();
-
-    if let Some(album) = album {
-        Ok(state
-            .library_mut()
-            .unwrap()
-            .get_container_songs(&(album.id))
-            .await?
-            .clone())
-    } else {
-        Err(AppError::MissingSong("".to_string()))
-    }
+        .get_container_songs(&album_id)
+        .await?
+        .clone())
 }
 
 #[tauri::command]
@@ -212,7 +201,7 @@ pub fn run() {
             library_get_albums,
             library_get_playlist,
             library_get_playlists,
-            library_get_album_songs,
+            library_get_songs,
             player_play_song,
             player_action,
             player_get_state,

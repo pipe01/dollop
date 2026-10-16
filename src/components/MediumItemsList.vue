@@ -12,7 +12,7 @@
     <router-link
       v-for="item in filteredItems"
       class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 hover:bg-white/7"
-      :to="{ name: kind == 'Album' ? 'album' : 'album', params: { id: item.id[1] } }"
+      :to="{ name: kind == 'Album' ? 'album' : 'playlist', params: { id: item.id[1] } }"
       :key="item.id[1]"
     >
       <div class="relative size-12 overflow-hidden rounded-md">
@@ -26,7 +26,7 @@
       <div class="flex min-w-0 flex-col">
         <p class="truncate text-sm">{{ item.title }}</p>
         <p class="truncate text-sm text-white/75">
-          {{ "artists" in item ? item.artists.join(", ") : "Playlist" }}
+          {{ isAlbum(item) ? item.artists.join(", ") : "Playlist" }}
         </p>
       </div>
     </router-link>
@@ -64,13 +64,12 @@ import SmallSearchBox from "@/components/SmallSearchBox.vue";
 import { libraryGetAlbums, libraryGetPlaylists } from "@/generated/commands";
 import { useAppStore } from "@/state/app";
 import { useEmitterOn } from "@/events";
-import { Album, ItemKind, Playlist } from "@/generated/types";
+import { ItemKind } from "@/generated/types";
+import { isAlbum, type SongContainer } from "@/utils";
 
 const props = defineProps<{
   kind: ItemKind;
 }>();
-
-type Item = Album | Playlist;
 
 const app = useAppStore();
 
@@ -78,7 +77,7 @@ const placeholders = useTemplateRef("placeholders");
 
 const sidebarSearchQuery = ref("");
 const totalItemsCount = ref<number>(30);
-const allItems = ref<Item[]>([]);
+const allItems = ref<SongContainer[]>([]);
 const loadMutex = new Mutex();
 
 watch(() => props.kind, () => allItems.value.length = 0);
@@ -127,7 +126,7 @@ const filteredItems = computed(() => {
   return allItems.value.filter(
     (a) =>
       a.title.toLowerCase().includes(query) ||
-      ("artists" in a && a.artists.some((r) => r.toLowerCase().includes(query))),
+      (isAlbum(a) && a.artists.some((r) => r.toLowerCase().includes(query))),
   );
 });
 </script>

@@ -20,6 +20,8 @@ export interface Playlist {
   id: GlobalItemId;
   title: string;
   image_tag: string | null;
+  total_seconds: number;
+  song_count: number;
 }
 
 export interface Album {

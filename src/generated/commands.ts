@@ -32,8 +32,8 @@ export async function libraryGetPlaylists(startIndex: number, limit: number): Pr
   return invoke<[Playlist[], number]>("library_get_playlists", { startIndex, limit });
 }
 
-export async function libraryGetAlbumSongs(albumId: GlobalItemId): Promise<Song[]> {
-  return invoke<Song[]>("library_get_album_songs", { albumId });
+export async function libraryGetSongs(albumId: GlobalItemId): Promise<Song[]> {
+  return invoke<Song[]>("library_get_songs", { albumId });
 }
 
 export async function playerPlaySong(id: GlobalItemId): Promise<void> {
