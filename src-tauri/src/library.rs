@@ -1,13 +1,12 @@
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::HashMap,
+    fmt::{Display, Pointer},
     sync::Arc,
 };
 
 use jellyfin_api::{ApiError, ApiOpError, BaseItemDto, BaseItemKind, ItemFields};
-use ordered_hash_map::OrderedHashMap;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use tokio::sync::Mutex;
 use tracing::debug;
 
 use crate::jellyfin::Jellyfin;
@@ -38,19 +37,36 @@ impl<T: std::fmt::Debug> From<ApiOpError<T>> for LibraryError {
     }
 }
 
-pub trait SongContainer {
-    fn id(&self) -> String;
-    fn container_type() -> &'static str;
+#[derive(Debug, Hash, PartialEq, Eq, Serialize, Deserialize, Clone)]
+pub enum ItemKind {
+    Song,
+    Album,
+    Playlist,
+}
+
+#[derive(Debug, Hash, PartialEq, Eq, Serialize, Deserialize, Clone)]
+pub struct GlobalItemId(pub ItemKind, pub String);
+
+impl Display for GlobalItemId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        (&self.0).fmt(f)?;
+        f.write_str("://")?;
+        f.write_str(self.1.as_str())?;
+
+        Ok(())
+    }
 }
 
 pub trait JellyfinItem: From<Box<BaseItemDto>> {
-    fn kind() -> BaseItemKind;
-    fn id(&self) -> String;
+    fn kind() -> ItemKind;
+    fn id(&self) -> &GlobalItemId;
 }
+
+pub trait SongContainer: JellyfinItem {}
 
 #[derive(Serialize, Clone)]
 pub struct Album {
-    pub id: String,
+    pub id: GlobalItemId,
     pub title: String,
     pub artists: Vec<String>,
     pub image_tag: Option<String>,
@@ -62,7 +78,7 @@ pub struct Album {
 impl From<Box<BaseItemDto>> for Album {
     fn from(value: Box<BaseItemDto>) -> Self {
         Self {
-            id: value.id.unwrap().to_string(),
+            id: GlobalItemId(ItemKind::Album, value.id.unwrap().to_string()),
             title: value.name.clone().flatten().unwrap_or_default(),
             artists: value.artists.clone().flatten().unwrap_or_else(|| vec![]),
             image_tag: value.image_tags.clone().flatten().and_then(|v| {
@@ -82,51 +98,46 @@ impl From<Box<BaseItemDto>> for Album {
 }
 
 impl JellyfinItem for Album {
-    fn kind() -> BaseItemKind {
-        BaseItemKind::MusicAlbum
+    fn kind() -> ItemKind {
+        ItemKind::Album
     }
 
-    fn id(&self) -> String {
-        self.id.clone()
+    fn id(&self) -> &GlobalItemId {
+        &self.id
     }
 }
 
-impl SongContainer for Album {
-    fn container_type() -> &'static str {
-        BaseItemKind::MusicAlbum.as_str()
-    }
-
-    fn id(&self) -> String {
-        self.id.clone()
-    }
-}
+impl SongContainer for Album {}
 
 #[derive(Serialize, Clone)]
 pub struct Song {
-    pub id: String,
+    pub id: GlobalItemId,
     pub title: String,
     pub artists: Vec<String>,
-    pub album_id: String,
+    pub album_id: GlobalItemId,
     pub duration: f32,
 }
 
 impl JellyfinItem for Song {
-    fn kind() -> BaseItemKind {
-        BaseItemKind::Audio
+    fn kind() -> ItemKind {
+        ItemKind::Song
     }
 
-    fn id(&self) -> String {
-        self.id.clone()
+    fn id(&self) -> &GlobalItemId {
+        &self.id
     }
 }
 
 impl From<Box<BaseItemDto>> for Song {
     fn from(value: Box<BaseItemDto>) -> Self {
         Self {
-            id: value.id.unwrap().to_string(),
+            id: GlobalItemId(ItemKind::Song, value.id.unwrap().to_string()),
             title: value.name.clone().flatten().unwrap_or_default(),
             artists: value.artists.clone().flatten().unwrap_or_else(|| vec![]),
-            album_id: value.album_id.flatten().map(|i| i.to_string()).unwrap(),
+            album_id: GlobalItemId(
+                ItemKind::Album,
+                value.album_id.flatten().map(|i| i.to_string()).unwrap(),
+            ),
             duration: value
                 .run_time_ticks
                 .flatten()
@@ -136,26 +147,28 @@ impl From<Box<BaseItemDto>> for Song {
     }
 }
 
+impl SongContainer for Playlist {}
+
 #[derive(Serialize, Clone)]
 pub struct Playlist {
-    pub id: String,
+    pub id: GlobalItemId,
     pub title: String,
 }
 
 impl JellyfinItem for Playlist {
-    fn kind() -> BaseItemKind {
-        BaseItemKind::Playlist
+    fn kind() -> ItemKind {
+        ItemKind::Playlist
     }
 
-    fn id(&self) -> String {
-        self.id.clone()
+    fn id(&self) -> &GlobalItemId {
+        &self.id
     }
 }
 
 impl From<Box<BaseItemDto>> for Playlist {
     fn from(value: Box<BaseItemDto>) -> Self {
         Self {
-            id: value.id.unwrap().to_string(),
+            id: GlobalItemId(ItemKind::Playlist, value.id.unwrap().to_string()),
             title: value.name.clone().flatten().unwrap_or_default(),
         }
     }
@@ -167,8 +180,8 @@ pub struct Library {
     albums: CachedItemsQuery<Album>,
     playlists: CachedItemsQuery<Playlist>,
 
-    container_songs: HashMap<(&'static str, String), Vec<Song>>,
-    songs: BTreeMap<String, Song>,
+    container_songs: HashMap<GlobalItemId, Vec<Song>>,
+    songs: HashMap<GlobalItemId, Song>,
 }
 
 impl Library {
@@ -192,7 +205,7 @@ impl Library {
                 jellyfin.clone(),
             ),
             container_songs: HashMap::new(),
-            songs: BTreeMap::new(),
+            songs: HashMap::new(),
         }
     }
 
@@ -216,16 +229,10 @@ impl Library {
         &mut self,
         container: &T,
     ) -> Result<&Vec<Song>, LibraryError> {
-        let key = (T::container_type(), container.id());
-
-        if !self.container_songs.contains_key(&key) {
+        if !self.container_songs.contains_key(&container.id()) {
             let user_id = self.jellyfin.user().unwrap().id.unwrap().to_string();
 
-            debug!(
-                cont_type = T::container_type(),
-                id = container.id(),
-                "Fetching songs list for container"
-            );
+            debug!(id = %container.id(), "Fetching songs list for container");
 
             let resp = self
                 .jellyfin
@@ -269,7 +276,7 @@ impl Library {
                     None,
                     Option::<String>::None,
                     None,
-                    Some(container.id()),
+                    Some(container.id().1.clone()),
                     Some(vec![ItemFields::ChildCount]),
                     None,
                     Some(vec![BaseItemKind::Audio]),
@@ -327,13 +334,14 @@ impl Library {
             self.songs
                 .extend(songs.clone().map(|s: Song| (s.id.clone(), s)));
 
-            self.container_songs.insert(key.clone(), songs.collect());
+            self.container_songs
+                .insert(container.id().clone(), songs.collect());
         }
 
-        Ok(&self.container_songs[&key])
+        Ok(&self.container_songs[&container.id()])
     }
 
-    pub fn get_song(&self, song_id: &String) -> Option<&Song> {
+    pub fn get_song(&self, song_id: &GlobalItemId) -> Option<&Song> {
         self.songs.get(song_id)
     }
 }
@@ -343,7 +351,7 @@ pub struct CachedItemsQuery<T: JellyfinItem> {
 
     query: GetItemsQuery,
     items: Vec<T>,
-    item_map: HashMap<String, usize>,
+    item_map: HashMap<GlobalItemId, usize>,
     total_count: Option<usize>,
     reached_end: bool,
 }
@@ -401,7 +409,7 @@ impl<T: JellyfinItem> CachedItemsQuery<T> {
             self.items.reserve(resp_item_count);
 
             for item in resp.items.unwrap().into_iter().map(Into::<T>::into) {
-                self.item_map.insert(item.id(), self.items.len());
+                self.item_map.insert(item.id().clone(), self.items.len());
                 self.items.push(item);
             }
         }
@@ -409,8 +417,8 @@ impl<T: JellyfinItem> CachedItemsQuery<T> {
         Ok(&self.items.as_slice()[start_index..(start_index + limit).min(self.items.len())])
     }
 
-    pub fn lookup(&self, id: String) -> Option<&T> {
-        self.item_map.get(&id).map(|idx| &self.items[*idx])
+    pub fn lookup(&self, id: &GlobalItemId) -> Option<&T> {
+        self.item_map.get(id).map(|idx| &self.items[*idx])
     }
 }
 

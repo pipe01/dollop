@@ -241,7 +241,7 @@ impl QueuePlayer {
                 let _ = this.app.emit("track-started", next.clone());
                 let _ = this.send_updated_state();
 
-                let url = format!("{}/Audio/{}/stream", this.base_url.clone(), next.id);
+                let url = format!("{}/Audio/{}/stream", this.base_url.clone(), next.id.1);
 
                 if let Err(e) = this.audio.play_url(url.as_str()).await {
                     error!("play_url failed: {e}");

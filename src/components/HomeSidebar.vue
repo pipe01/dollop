@@ -47,8 +47,8 @@
     <router-link
       v-for="album in filteredAlbums"
       class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 hover:bg-white/7"
-      :to="{ name: 'album', params: { id: album.id } }"
-      :key="album.id"
+      :to="{ name: 'album', params: { id: album.id[1] } }"
+      :key="album.id[1]"
     >
       <div class="relative size-12 overflow-hidden rounded-md">
         <img class="size-full object-cover" :src="app.getAlbumArtUrl(album)" />

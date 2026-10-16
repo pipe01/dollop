@@ -114,9 +114,9 @@ onUnmounted(() => {
 });
 
 const loadingAlbum = ref(true);
-const album = computedAsync(() => libraryGetAlbum(props.id), null, loadingAlbum);
+const album = computedAsync(() => libraryGetAlbum(["Album", props.id]), null, loadingAlbum);
 const loadingSongs = ref(true);
-const songs = computedAsync(() => libraryGetAlbumSongs(props.id), null, loadingSongs);
+const songs = computedAsync(() => libraryGetAlbumSongs(["Album", props.id]), null, loadingSongs);
 
 function hslToCSS(hsl: [number, number, number], luminance?: number): string {
   return `hsl(${hsl[0] * 360} ${hsl[1] * 100}% ${(luminance ?? hsl[2]) * 100}%)`;

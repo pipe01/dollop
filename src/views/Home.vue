@@ -33,7 +33,7 @@
 
           <div class="ms-3 flex min-w-0 flex-col">
             <p class="truncate text-sm">
-              <router-link class="hover:underline" :to="{ name: 'album', params: { id: currentPlayingAlbum.id } }">
+              <router-link class="hover:underline" :to="{ name: 'album', params: { id: currentPlayingAlbum.id[1] } }">
                 {{ playerState!.current_track!.title }}
               </router-link>
             </p>

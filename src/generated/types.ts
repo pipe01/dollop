@@ -9,15 +9,15 @@ export interface State {
 }
 
 export interface Song {
-  id: string;
+  id: GlobalItemId;
   title: string;
   artists: string[];
-  album_id: string;
+  album_id: GlobalItemId;
   duration: number;
 }
 
 export interface Album {
-  id: string;
+  id: GlobalItemId;
   title: string;
   artists: string[];
   image_tag: string | null;
@@ -26,6 +26,8 @@ export interface Album {
   song_count: number;
 }
 
+export type GlobalItemId = [ItemKind, string];
+
 export type PlayerAction =
   | "Play"
   | "Pause"
@@ -33,4 +35,9 @@ export type PlayerAction =
   | "Next"
   | { SetVolume: number }
   | { SetPosition: number };
+
+export type ItemKind =
+  | "Song"
+  | "Album"
+  | "Playlist";
 

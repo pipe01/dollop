@@ -9,7 +9,7 @@ export const useAppStore = defineStore("app", {
   },
   actions: {
     getAlbumArtUrl(album: Album) {
-      return `${this.baseUrl}/Items/${album.id}/Images/Primary?tag=${album.image_tag}`;
+      return `${this.baseUrl}/Items/${album.id[1]}/Images/Primary?tag=${album.image_tag}`;
     },
   },
 });

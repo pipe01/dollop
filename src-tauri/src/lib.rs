@@ -9,7 +9,7 @@ use tracing::info;
 
 use crate::{
     app_state::{AppError, AppState},
-    library::{Album, Song},
+    library::{Album, GlobalItemId, Song},
     queue_player::PlayerAction,
 };
 
@@ -48,11 +48,11 @@ async fn library_clear_cache(state: State<'_, Mutex<AppState>>) -> Result<(), ()
 #[tauri::command]
 async fn library_get_album(
     state: State<'_, Mutex<AppState>>,
-    id: String,
+    id: GlobalItemId,
 ) -> Result<Option<Album>, AppError> {
     let mut state = state.lock().await;
 
-    Ok(state.library_mut().unwrap().albums().lookup(id).cloned())
+    Ok(state.library_mut().unwrap().albums().lookup(&id).cloned())
 }
 
 #[tauri::command]
@@ -79,7 +79,7 @@ async fn library_get_albums(
 #[tauri::command]
 async fn library_get_album_songs(
     state: State<'_, Mutex<AppState>>,
-    album_id: String,
+    album_id: GlobalItemId,
 ) -> Result<Vec<Song>, AppError> {
     let mut state = state.lock().await;
 
@@ -87,7 +87,7 @@ async fn library_get_album_songs(
         .library_mut()
         .unwrap()
         .albums()
-        .lookup(album_id)
+        .lookup(&album_id)
         .cloned();
 
     if let Some(album) = album {
@@ -103,14 +103,14 @@ async fn library_get_album_songs(
 }
 
 #[tauri::command]
-async fn play_song(state: State<'_, Mutex<AppState>>, id: String) -> Result<(), AppError> {
+async fn play_song(state: State<'_, Mutex<AppState>>, id: GlobalItemId) -> Result<(), AppError> {
     let state = state.lock().await;
 
     let song = state
         .library()
         .unwrap()
         .get_song(&id)
-        .ok_or_else(|| AppError::MissingSong(id.clone()))?;
+        .ok_or_else(|| AppError::MissingSong(id.to_string()))?;
 
     state.player().unwrap().enqueue(song).await;
 
