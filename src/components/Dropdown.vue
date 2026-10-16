@@ -6,7 +6,7 @@
     v-if="show"
     ref="floating"
     :style="floatingStyles"
-    class="z-10 mt-3 min-w-70 rounded-sm bg-[#282828] p-1 text-sm"
+    class="z-10 mt-2 min-w-70 rounded-sm bg-[#282828] p-1 text-sm"
   >
     <slot name="content" />
   </div>
