@@ -17,13 +17,18 @@ pub enum LibraryError {
     TransportError(String),
     #[error("API error response status {status}: {body}")]
     ApiError { status: u16, body: String },
+    #[error("Not found")]
+    NotFound,
 }
 
 impl<T> From<ApiError<T>> for LibraryError {
     fn from(value: ApiError<T>) -> Self {
-        Self::ApiError {
-            status: value.status,
-            body: value.body,
+        match value.status {
+            404 => Self::NotFound,
+            _ => Self::ApiError {
+                status: value.status,
+                body: value.body,
+            },
         }
     }
 }
@@ -68,6 +73,8 @@ impl Display for GlobalItemId {
 }
 
 pub trait JellyfinItem: From<Box<BaseItemDto>> {
+    fn extra_fields() -> Vec<ItemFields>;
+
     fn id(&self) -> &GlobalItemId;
 }
 
@@ -105,6 +112,10 @@ impl From<Box<BaseItemDto>> for Album {
 }
 
 impl JellyfinItem for Album {
+    fn extra_fields() -> Vec<ItemFields> {
+        vec![ItemFields::ChildCount]
+    }
+
     fn id(&self) -> &GlobalItemId {
         &self.id
     }
@@ -120,6 +131,10 @@ pub struct Song {
 }
 
 impl JellyfinItem for Song {
+    fn extra_fields() -> Vec<ItemFields> {
+        vec![]
+    }
+
     fn id(&self) -> &GlobalItemId {
         &self.id
     }
@@ -154,6 +169,10 @@ pub struct Playlist {
 }
 
 impl JellyfinItem for Playlist {
+    fn extra_fields() -> Vec<ItemFields> {
+        vec![ItemFields::ChildCount]
+    }
+
     fn id(&self) -> &GlobalItemId {
         &self.id
     }
@@ -182,53 +201,60 @@ impl From<Box<BaseItemDto>> for Playlist {
 pub struct Library {
     jellyfin: Arc<Jellyfin>,
 
-    albums: CachedItemsQuery<Album>,
-    playlists: CachedItemsQuery<Playlist>,
+    albums_list: CachedItemsQuery<Album>,
+    playlists_list: CachedItemsQuery<Playlist>,
+
+    pub all_albums: ItemsMap<Album>,
+    pub all_playlists: ItemsMap<Playlist>,
+    pub all_songs: ItemsMap<Song>,
 
     container_songs: HashMap<GlobalItemId, Vec<Song>>,
-    songs: HashMap<GlobalItemId, Song>,
 }
 
 impl Library {
     pub fn new(jellyfin: Arc<Jellyfin>) -> Self {
         Self {
             jellyfin: jellyfin.clone(),
-            albums: CachedItemsQuery::new(
+            albums_list: CachedItemsQuery::new(
                 GetItemsQuery {
                     include_item_types: Some(vec![BaseItemKind::MusicAlbum]),
-                    fields: Some(vec![ItemFields::ChildCount]),
+                    fields: Some(Album::extra_fields()),
                     ..Default::default()
                 },
                 jellyfin.clone(),
             ),
-            playlists: CachedItemsQuery::new(
+            playlists_list: CachedItemsQuery::new(
                 GetItemsQuery {
                     include_item_types: Some(vec![BaseItemKind::Playlist]),
-                    fields: Some(vec![ItemFields::ChildCount]),
+                    fields: Some(Album::extra_fields()),
                     ..Default::default()
                 },
                 jellyfin.clone(),
             ),
+            all_albums: ItemsMap::new(jellyfin.clone()),
+            all_playlists: ItemsMap::new(jellyfin.clone()),
+            all_songs: ItemsMap::new(jellyfin.clone()),
             container_songs: HashMap::new(),
-            songs: HashMap::new(),
         }
     }
 
     pub fn clear(&mut self) {
-        self.albums.clear();
-        self.playlists.clear();
+        self.albums_list.clear();
+        self.playlists_list.clear();
+        self.all_albums.clear();
+        self.all_playlists.clear();
+        self.all_songs.clear();
         self.container_songs.clear();
-        self.songs.clear();
 
         debug!("Cleared library cache");
     }
 
     pub fn albums(&mut self) -> &mut CachedItemsQuery<Album> {
-        &mut self.albums
+        &mut self.albums_list
     }
 
     pub fn playlists(&mut self) -> &mut CachedItemsQuery<Playlist> {
-        &mut self.playlists
+        &mut self.playlists_list
     }
 
     pub async fn get_container_songs(
@@ -339,18 +365,13 @@ impl Library {
 
             let songs = resp.items.unwrap().into_iter().map(Into::into);
 
-            self.songs
-                .extend(songs.clone().map(|s: Song| (s.id.clone(), s)));
+            songs.clone().for_each(|s| self.all_songs.store(s));
 
             self.container_songs
                 .insert(container_id.clone(), songs.collect());
         }
 
         Ok(&self.container_songs[&container_id])
-    }
-
-    pub fn get_song(&self, song_id: &GlobalItemId) -> Option<&Song> {
-        self.songs.get(song_id)
     }
 }
 
@@ -393,7 +414,7 @@ impl<T: JellyfinItem> CachedItemsQuery<T> {
         limit: usize,
     ) -> Result<&[T], LibraryError> {
         while !self.reached_end && self.items.len() < start_index + limit {
-            let user_id = self.client.user().unwrap().id.unwrap().to_string();
+            let user_id = self.client.user_id().unwrap();
             let fetch_start_index = self.items.len() as i32;
 
             let resp = self
@@ -427,6 +448,53 @@ impl<T: JellyfinItem> CachedItemsQuery<T> {
 
     pub fn lookup(&self, id: &GlobalItemId) -> Option<&T> {
         self.item_map.get(id).map(|idx| &self.items[*idx])
+    }
+}
+
+pub struct ItemsMap<T: JellyfinItem> {
+    client: Arc<Jellyfin>,
+    map: HashMap<String, T>,
+}
+
+impl<T: JellyfinItem> ItemsMap<T> {
+    fn new(client: Arc<Jellyfin>) -> Self {
+        Self {
+            client,
+            map: HashMap::new(),
+        }
+    }
+
+    fn clear(&mut self) {
+        self.map.clear();
+    }
+
+    pub async fn get(&mut self, id: &String) -> Result<Option<&T>, LibraryError> {
+        let user_id = self.client.user_id().unwrap();
+
+        if !self.map.contains_key(id) {
+            let resp = self
+                .client
+                .client()
+                .get_item(id, Some(user_id))
+                .await
+                .map_err(|e| Into::<LibraryError>::into(e));
+
+            match resp {
+                Err(LibraryError::NotFound) => return Ok(None),
+                Err(err) => return Err(err),
+                Ok(base_item) => {
+                    let item = Box::new(base_item).into();
+
+                    self.map.insert(id.clone(), item);
+                }
+            };
+        }
+
+        Ok(Some(&self.map[id]))
+    }
+
+    fn store(&mut self, item: T) {
+        self.map.insert(item.id().1.clone(), item);
     }
 }
 

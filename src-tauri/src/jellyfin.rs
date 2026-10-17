@@ -69,6 +69,10 @@ impl Jellyfin {
         self.user.as_ref()
     }
 
+    pub fn user_id(&self) -> Option<String> {
+        self.user.as_ref().and_then(|u| u.id.map(|i| i.to_string()))
+    }
+
     fn get_headers(token: Option<&str>) -> reqwest::header::HeaderMap {
         let without_token = format!(
             r#"MediaBrowser Client="Dollop", Device="{}", DeviceId="123", Version="{}""#,

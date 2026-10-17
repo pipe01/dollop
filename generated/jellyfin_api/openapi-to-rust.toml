@@ -16,4 +16,5 @@ operations = [
     "GetCurrentUser",
     "GetItems",
     "AuthenticateUserByName",
+    "GetItem",
 ]

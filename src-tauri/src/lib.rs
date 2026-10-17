@@ -87,8 +87,9 @@ async fn library_get_album(
         .unwrap()
         .lock()
         .await
-        .albums()
-        .lookup(&id)
+        .all_albums
+        .get(&id.1)
+        .await?
         .cloned())
 }
 
@@ -127,8 +128,9 @@ async fn library_get_playlist(
         .unwrap()
         .lock()
         .await
-        .playlists()
-        .lookup(&id)
+        .all_playlists
+        .get(&id.1)
+        .await?
         .cloned())
 }
 
@@ -177,17 +179,19 @@ async fn player_play_song(
     let state = state.lock().await;
 
     let library = state.library().unwrap();
-    let library = library.lock().await;
+    let mut library = library.lock().await;
 
-    let song = library
-        .get_song(&id)
-        .ok_or_else(|| AppError::MissingSong(id.to_string()))?;
+    let song = library.all_songs.get(&id.1).await?;
 
-    state.player().unwrap().lock().unwrap().enqueue(song);
+    if let Some(song) = song {
+        state.player().unwrap().lock().unwrap().enqueue(song);
 
-    info!("Playing song");
+        info!("Playing song");
 
-    Ok(())
+        Ok(())
+    } else {
+        Err(AppError::MissingSong(id.to_string()))
+    }
 }
 
 #[tauri::command]
