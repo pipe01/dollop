@@ -53,6 +53,10 @@ impl Jellyfin {
         }
     }
 
+    pub fn base_url(&self) -> &String {
+        &self.base_url
+    }
+
     pub fn client(&self) -> &jellyfin_api::HttpClient {
         &self.client
     }
@@ -117,7 +121,7 @@ impl Jellyfin {
         &mut self,
         username: String,
         password: String,
-    ) -> Result<(), JellyfinError> {
+    ) -> Result<String, JellyfinError> {
         let req = jellyfin_api::AuthenticateUserByNameRequest {
             username: Some(Some(username)),
             pw: Some(Some(password)),
@@ -132,9 +136,9 @@ impl Jellyfin {
                 _ => err.into(),
             })?;
 
-        self.set_access_token(resp.access_token.unwrap().unwrap())
-            .await?;
+        let token = resp.access_token.unwrap().unwrap();
+        self.set_access_token(token.clone()).await?;
 
-        Ok(())
+        Ok(token)
     }
 }

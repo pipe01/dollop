@@ -4,6 +4,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Action, Album, GlobalItemId, Playlist, Song, State } from "./types";
 
+export async function checkSavedAuth(): Promise<string | null> {
+  return invoke<string | null>("check_saved_auth");
+}
+
 export async function logIn(baseUrl: string, username: string, password: string): Promise<void> {
   return invoke<void>("log_in", { baseUrl, username, password });
 }

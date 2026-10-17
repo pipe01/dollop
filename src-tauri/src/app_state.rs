@@ -13,6 +13,7 @@ use crate::{
     library::{Library, LibraryError},
     mpris_player::{MprisWrapper, f32_to_time},
     queue_player::{Event, QueuePlayer},
+    settings::SettingsContainer,
 };
 
 #[derive(Error, Debug)]
@@ -29,6 +30,8 @@ pub enum AppError {
     LibraryError(#[from] LibraryError),
     #[error("Missing song: {0}")]
     MissingSong(String),
+    #[error("Request timed out")]
+    Timeout,
 }
 
 impl Serialize for AppError {
@@ -52,6 +55,8 @@ enum InnerState {
 pub struct AppState {
     app: AppHandle,
     inner: InnerState,
+
+    pub settings: SettingsContainer,
 }
 
 impl AppState {
@@ -59,6 +64,7 @@ impl AppState {
         Self {
             app,
             inner: InnerState::LoggedOut,
+            settings: SettingsContainer::new(),
         }
     }
 
@@ -83,6 +89,22 @@ impl AppState {
         }
     }
 
+    pub async fn check_saved_auth(&mut self) -> Result<bool, AppError> {
+        if self.settings.base_url.is_empty() || self.settings.api_key.is_empty() {
+            return Ok(false);
+        }
+
+        let mut client = Jellyfin::new(self.settings.base_url.clone());
+
+        client
+            .set_access_token(self.settings.api_key.clone())
+            .await?;
+
+        self.set_auth(client);
+
+        Ok(true)
+    }
+
     pub async fn log_in(
         &mut self,
         base_url: String,
@@ -96,8 +118,19 @@ impl AppState {
 
         let mut client = Jellyfin::new(base_url.clone());
 
-        client.log_in_username(username, password).await?;
+        let token = client.log_in_username(username, password).await?;
 
+        self.settings.base_url = base_url.clone();
+        self.settings.api_key = token;
+        self.settings.save();
+
+        self.set_auth(client);
+
+        Ok(())
+    }
+
+    fn set_auth(&mut self, client: Jellyfin) {
+        let base_url = client.base_url().clone();
         let client = Arc::new(client);
 
         let library = Arc::new(tokio::sync::Mutex::new(Library::new(client.clone())));
@@ -152,15 +185,12 @@ impl AppState {
                                 })
                                 .await;
                         }
-                        _ => {}
                     }
                 }
             });
         }
 
         self.inner = InnerState::LoggedIn(client, player, library);
-
-        Ok(())
     }
 
     pub fn log_out(&mut self) {

@@ -41,6 +41,7 @@ export type GlobalItemId = [ItemKind, string];
 export type Action =
   | "Play"
   | "Pause"
+  | "PlayPause"
   | "Previous"
   | "Next"
   | { SetLoop: boolean }

@@ -3,16 +3,45 @@ mod jellyfin;
 mod library;
 mod mpris_player;
 mod queue_player;
+mod settings;
+
+use std::time::Duration;
 
 use tauri::{Manager, State};
-use tokio::sync::Mutex;
-use tracing::info;
+use tokio::{sync::Mutex, time::timeout};
+use tracing::{error, info};
 
 use crate::{
     app_state::{AppError, AppState},
     library::{Album, GlobalItemId, Playlist, Song},
     queue_player::Action,
 };
+
+#[tauri::command]
+async fn check_saved_auth(state: State<'_, Mutex<AppState>>) -> Result<Option<String>, AppError> {
+    let mut state = state.lock().await;
+
+    if !state.jellyfin().is_some() {
+        info!("Checking stored auth");
+
+        let result = timeout(Duration::from_secs(5), state.check_saved_auth()).await;
+
+        match result {
+            Ok(Ok(true)) => info!("Stored auth is valid"),
+            Ok(Ok(false)) => info!("No stored auth"),
+            Ok(Err(err)) => {
+                error!(?err, "Failed to check stored auth");
+                return Err(err);
+            }
+            Err(_) => {
+                error!("Timed out while testing saved auth");
+                return Err(AppError::Timeout);
+            }
+        }
+    }
+
+    Ok(state.jellyfin().map(|j| j.base_url().clone()))
+}
 
 #[tauri::command]
 async fn log_in(
@@ -210,7 +239,10 @@ pub fn run() {
 
     tauri::Builder::default()
         .setup(|app| {
-            let state = Mutex::new(AppState::new(app.handle().clone()));
+            let state = AppState::new(app.handle().clone());
+            state.settings.save();
+
+            let state = Mutex::new(state);
 
             app.manage(state);
 
@@ -218,6 +250,7 @@ pub fn run() {
         })
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
+            check_saved_auth,
             log_in,
             log_out,
             library_clear_cache,

@@ -9,5 +9,11 @@ import { useRouter } from "vue-router";
 
 import ToastsView from "./components/ToastsView.vue";
 
-useRouter().replace("/");
+const router = useRouter();
+const previous = location.pathname != "/" ? location.pathname : undefined;
+
+router.replace({
+  name: "setup",
+  query: { redirect: previous },
+});
 </script>

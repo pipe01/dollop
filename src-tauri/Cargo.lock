@@ -886,6 +886,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "directories"
+version = "6.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "16f5094c54661b38d03bd7e50df373292118db60b585c08a411c6d840017fe7d"
+dependencies = [
+ "dirs-sys",
+]
+
+[[package]]
 name = "dirs"
 version = "7.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -957,12 +966,14 @@ name = "dollop"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "directories",
  "futures-util",
  "gethostname",
  "jellyfin_api",
  "mpris-server",
  "reqwest",
  "rodio",
+ "ron",
  "serde",
  "serde_json",
  "serde_with",
@@ -3457,6 +3468,20 @@ dependencies = [
  "rtrb",
  "symphonia",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "ron"
+version = "0.12.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "81116b9531d61eabc41aeb228e4b6b2435bcca3233b98cf3b3077d4e6e9debb3"
+dependencies = [
+ "bitflags 2.13.2",
+ "once_cell",
+ "serde",
+ "serde_derive",
+ "typeid",
+ "unicode-ident",
 ]
 
 [[package]]
