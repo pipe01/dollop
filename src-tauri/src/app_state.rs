@@ -1,7 +1,4 @@
-use std::{
-    process,
-    sync::{Arc, Mutex},
-};
+use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
@@ -43,50 +40,41 @@ impl Serialize for AppError {
     }
 }
 
-enum InnerState {
-    LoggedOut,
-    LoggedIn(
-        Arc<Jellyfin>,
-        Arc<Mutex<QueuePlayer>>,
-        Arc<tokio::sync::Mutex<Library>>,
-    ),
+#[derive(Clone)]
+struct InnerState {
+    jellyfin: Arc<Jellyfin>,
+    player: Arc<Mutex<QueuePlayer>>,
+    library: Arc<tokio::sync::Mutex<Library>>,
 }
 
 pub struct AppState {
     app: AppHandle,
-    inner: InnerState,
+    enable_mpris: bool,
+    inner: Option<InnerState>,
 
     pub settings: SettingsContainer,
 }
 
 impl AppState {
-    pub fn new(app: AppHandle) -> Self {
+    pub fn new(app: AppHandle, enable_mpris: bool) -> Self {
         Self {
             app,
-            inner: InnerState::LoggedOut,
+            enable_mpris,
+            inner: None,
             settings: SettingsContainer::new(),
         }
     }
 
     pub fn jellyfin(&self) -> Option<&Jellyfin> {
-        match &self.inner {
-            InnerState::LoggedIn(j, _, _) => Some(j),
-            _ => None,
-        }
+        self.inner.as_ref().map(|s| &*s.jellyfin)
     }
 
     pub fn player(&self) -> Option<&Arc<Mutex<QueuePlayer>>> {
-        match &self.inner {
-            InnerState::LoggedIn(_, player, _) => Some(player),
-            _ => None,
-        }
+        self.inner.as_ref().map(|s| &s.player)
     }
 
-    pub fn library(&self) -> Option<Arc<tokio::sync::Mutex<Library>>> {
-        match &self.inner {
-            InnerState::LoggedIn(_, _, library) => Some(library.clone()),
-            _ => None,
-        }
+    pub fn library(&self) -> Option<&Arc<tokio::sync::Mutex<Library>>> {
+        self.inner.as_ref().map(|s| &s.library)
     }
 
     pub async fn check_saved_auth(&mut self) -> Result<bool, AppError> {
@@ -111,8 +99,7 @@ impl AppState {
         username: String,
         password: String,
     ) -> Result<(), AppError> {
-        if let InnerState::LoggedOut = self.inner {
-        } else {
+        if self.inner.is_some() {
             return Err(AppError::AlreadyLoggedIn);
         }
 
@@ -139,61 +126,95 @@ impl AppState {
             client.http_client().clone(),
         )));
 
-        {
-            let player = player.clone();
-            let app = self.app.clone();
-            let library = library.clone();
+        self.inner = Some(InnerState {
+            jellyfin: client,
+            player,
+            library,
+        });
 
-            tokio::spawn(async move {
-                debug!("Starting mpris server");
+        if self.enable_mpris {
+            self.start_mpris();
+        }
+        self.start_emit();
+    }
 
-                let suffix = format!("Dollop{}", process::id());
+    fn start_mpris(&self) {
+        let InnerState {
+            jellyfin,
+            player,
+            library,
+        } = self.inner.clone().unwrap();
 
-                let server = mpris_server::Server::new(&suffix, MprisWrapper::new(player.clone()))
-                    .await
-                    .expect("failed to run mpris server");
+        tokio::spawn(async move {
+            debug!("Starting mpris server");
 
-                let mut events = player.lock().unwrap().events();
+            let server = mpris_server::Server::new("Dollop", MprisWrapper::new(player.clone()))
+                .await
+                .expect("failed to run mpris server");
 
-                loop {
-                    let event = events.recv().await.unwrap();
+            let mut events = player.lock().unwrap().events();
 
-                    match event {
-                        Event::StateUpdate(state) => {
-                            app.emit("player-state", &state).unwrap();
+            loop {
+                let event = events.recv().await.unwrap();
 
-                            // TODO: maybe run dbus updates in the background
+                match event {
+                    Event::StateUpdate(state) => {
+                        let album = match &state.current_track {
+                            Some(song) => {
+                                let mut library = library.lock().await;
+                                let album = library.albums().lookup(&song.album_id);
 
-                            let album = match &state.current_track {
-                                Some(song) => {
-                                    let mut library = library.lock().await;
-                                    let album = library.albums().lookup(&song.album_id);
+                                album.cloned()
+                            }
+                            _ => None,
+                        };
+                        let art_url = state.current_track.as_ref().map(|s| {
+                            format!(
+                                "{}/Items/{}/Images/Primary",
+                                jellyfin.base_url().clone(),
+                                s.id.1
+                            )
+                        });
+                        let changes = server.imp().update(&state, album, art_url);
 
-                                    album.cloned()
-                                }
-                                _ => None,
-                            };
-                            let art_url = state.current_track.as_ref().map(|s| {
-                                format!("{}/Items/{}/Images/Primary", base_url.clone(), s.id.1)
-                            });
-                            let changes = server.imp().update(&state, album, art_url);
-
-                            let _ = server.properties_changed(changes).await;
-                            let _ = server
-                                .emit(mpris_server::Signal::Seeked {
-                                    position: f32_to_time(state.position),
-                                })
-                                .await;
-                        }
+                        let _ = server.properties_changed(changes).await;
+                        let _ = server
+                            .emit(mpris_server::Signal::Seeked {
+                                position: f32_to_time(state.position),
+                            })
+                            .await;
                     }
                 }
-            });
-        }
+            }
+        });
+    }
 
-        self.inner = InnerState::LoggedIn(client, player, library);
+    fn start_emit(&self) {
+        let InnerState {
+            jellyfin: _,
+            player,
+            library: _,
+        } = self.inner.clone().unwrap();
+        let app = self.app.clone();
+
+        tokio::spawn(async move {
+            debug!("Starting event emit loop");
+
+            let mut events = player.lock().unwrap().events();
+
+            loop {
+                let event = events.recv().await.unwrap();
+
+                match event {
+                    Event::StateUpdate(state) => {
+                        app.emit("player-state", &state).unwrap();
+                    }
+                }
+            }
+        });
     }
 
     pub fn log_out(&mut self) {
-        self.inner = InnerState::LoggedOut;
+        self.inner = None;
     }
 }

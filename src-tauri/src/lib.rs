@@ -7,7 +7,8 @@ mod settings;
 
 use std::time::Duration;
 
-use tauri::{Manager, State};
+use clap::Parser;
+use tauri::{Manager, RunEvent, State};
 use tokio::{sync::Mutex, time::timeout};
 use tracing::{error, info};
 
@@ -237,13 +238,22 @@ async fn player_get_state(state: State<'_, Mutex<AppState>>) -> Result<queue_pla
     Ok(state.lock().await.player().unwrap().lock().unwrap().state())
 }
 
+#[derive(Parser, Debug)]
+#[command(version, about)]
+struct Args {
+    #[arg(long)]
+    no_mpris: bool,
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let args = Args::parse();
+
     tracing_subscriber::fmt::init();
 
     tauri::Builder::default()
-        .setup(|app| {
-            let state = AppState::new(app.handle().clone());
+        .setup(move |app| {
+            let state = AppState::new(app.handle().clone(), !args.no_mpris);
             state.settings.save();
 
             let state = Mutex::new(state);
@@ -268,6 +278,12 @@ pub fn run() {
             player_get_state,
             player_set_context,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error building app")
+        .run(|_app, event| match event {
+            RunEvent::Exit => {
+                println!("Exited1");
+            }
+            _ => {}
+        });
 }
