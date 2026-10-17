@@ -66,6 +66,8 @@
         :can-previous="!!playerState.current_track"
         :can-next="!!playerState.current_track"
         :can-repeat="!!playerState.current_track"
+        :is-repeat="playerState.is_looping"
+        v-on:update:is-repeat="setLooping"
       />
 
       <div class="flex justify-end pe-2">
@@ -128,5 +130,10 @@ const onSeek = (pos: number) => playerAction({ SetPosition: pos });
 
 async function setVolume(volume: number) {
   await playerAction({ SetVolume: volume });
+}
+
+async function setLooping(loop: boolean) {
+  console.log("set loop", loop);
+  await playerAction({ SetLoop: loop });
 }
 </script>

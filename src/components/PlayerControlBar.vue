@@ -1,49 +1,17 @@
 <template>
   <div class="flex flex-col items-center justify-center gap-2">
     <div class="flex items-center gap-5">
-      <FontAwesomeIcon
-        :icon="faShuffle"
-        class="transition-colors"
-        :class="[
-          canShuffle
-            ? 'cursor-pointer text-gray-400 not-active:hover:text-gray-200 active:scale-95'
-            : 'cursor-not-allowed text-gray-400/50',
-        ]"
-      />
-      <FontAwesomeIcon
-        :icon="faBackwardStep"
-        @click="$emit('previous')"
-        class="transition-colors"
-        :class="[
-          canPrevious
-            ? 'cursor-pointer text-gray-400 not-active:hover:text-gray-200 active:scale-95'
-            : 'cursor-not-allowed text-gray-400/50',
-        ]"
-      />
+      <ControlBarAction :icon="faShuffle" :enabled="canShuffle" can-toggle />
+      <ControlBarAction :icon="faBackwardStep" :enabled="canPrevious" @click="$emit('previous')" />
+
       <PlayPauseButton
         :class="{ 'opacity-50': !canPlay, 'pointer-events-none': !canPlay }"
         :playing="playing"
         @click="playing ? $emit('pause') : $emit('play')"
       />
-      <FontAwesomeIcon
-        :icon="faForwardStep"
-        @click="$emit('next')"
-        class="transition-colors"
-        :class="[
-          canNext
-            ? 'cursor-pointer text-gray-400 not-active:hover:text-gray-200 active:scale-95'
-            : 'cursor-not-allowed text-gray-400/50',
-        ]"
-      />
-      <FontAwesomeIcon
-        :icon="faRepeat"
-        class="transition-colors"
-        :class="[
-          canRepeat
-            ? 'cursor-pointer text-gray-400 not-active:hover:text-gray-200 active:scale-95'
-            : 'cursor-not-allowed text-gray-400/50',
-        ]"
-      />
+
+      <ControlBarAction :icon="faForwardStep" :enabled="canNext" @click="$emit('next')" />
+      <ControlBarAction :icon="faRepeat" :enabled="canRepeat" can-toggle v-model:on="isRepeat" />
     </div>
 
     <div class="flex items-center justify-center self-stretch">
@@ -63,11 +31,11 @@ import { ref } from "vue";
 import PlayPauseButton from "../components/PlayPauseButton.vue";
 import TimeBar from "../components/TimeBar.vue";
 
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faBackwardStep } from "@fortawesome/free-solid-svg-icons/faBackwardStep";
 import { faForwardStep } from "@fortawesome/free-solid-svg-icons/faForwardStep";
 import { faShuffle } from "@fortawesome/free-solid-svg-icons/faShuffle";
 import { faRepeat } from "@fortawesome/free-solid-svg-icons/faRepeat";
+import ControlBarAction from "./ControlBarAction.vue";
 
 defineEmits<{
   (ev: "play"): void;
@@ -88,6 +56,8 @@ const props = defineProps<{
   canNext: boolean;
   canRepeat: boolean;
 }>();
+
+const isRepeat = defineModel<boolean>("isRepeat", { default: false });
 
 const guessedPosition = ref<number>();
 

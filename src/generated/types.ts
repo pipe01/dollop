@@ -5,6 +5,7 @@ export interface State {
   current_track: Song | null;
   playing: boolean;
   has_next: boolean;
+  is_looping: boolean;
   position: number;
   volume: number;
 }
@@ -42,6 +43,7 @@ export type Action =
   | "Pause"
   | "Previous"
   | "Next"
+  | { SetLoop: boolean }
   | { SetVolume: number }
   | { SetPosition: number };
 

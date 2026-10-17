@@ -181,6 +181,7 @@ pub enum Action {
     Pause,
     Previous,
     Next,
+    SetLoop(bool),
     SetVolume(f32),
     SetPosition(f32),
 }
@@ -190,6 +191,7 @@ pub struct State {
     pub current_track: Option<Song>,
     pub playing: bool,
     pub has_next: bool,
+    pub is_looping: bool,
     pub position: f32,
     pub volume: f32,
 }
@@ -300,11 +302,13 @@ impl QueuePlayer {
 
     pub fn state(&self) -> State {
         let current_track = self.current_track.lock().unwrap();
+        let queue = self.queue.lock().unwrap();
 
         State {
             current_track: current_track.clone(),
             playing: !self.audio.player.is_paused() && !current_track.is_none(),
-            has_next: self.queue.lock().unwrap().has_next(),
+            has_next: queue.has_next(),
+            is_looping: queue.loop_context,
             position: if current_track.is_none() {
                 0.0
             } else {
@@ -323,6 +327,7 @@ impl QueuePlayer {
             Action::Pause => self.audio.player.pause(),
             Action::Previous => {}
             Action::Next => self.audio.player.stop(),
+            Action::SetLoop(l) => self.queue.lock().unwrap().loop_context = l,
             Action::SetVolume(vol) => self.audio.set_volume(vol),
             Action::SetPosition(pos) => {
                 let res = self.audio.player.try_seek(Duration::from_secs_f32(pos));
