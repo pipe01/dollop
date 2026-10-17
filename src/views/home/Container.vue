@@ -132,9 +132,14 @@ onUnmounted(() => {
 
 const globalId = computed<GlobalItemId>(() => [props.kind, props.id]);
 
+const reloadCounter = ref(0);
+emitter.on("reload", () => reloadCounter.value++);
+
 const loadingContainer = ref(true);
 const container = computedAsync(
   () => {
+    reloadCounter.value;
+
     switch (props.kind) {
       case "Album":
         return libraryGetAlbum(globalId.value);
@@ -146,7 +151,15 @@ const container = computedAsync(
   loadingContainer,
 );
 const loadingSongs = ref(true);
-const songs = computedAsync(() => libraryGetSongs(globalId.value), null, loadingSongs);
+const songs = computedAsync(
+  () => {
+    reloadCounter.value;
+
+    return libraryGetSongs(globalId.value);
+  },
+  null,
+  loadingSongs,
+);
 
 const showAlbumCovers = computed(() => container.value && !isAlbum(container.value));
 
