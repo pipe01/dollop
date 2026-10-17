@@ -5,7 +5,7 @@
 
   <div class="flex grow flex-col overflow-y-scroll">
     <!-- Albums list -->
-    <div v-if="filteredItems.length == 0 && sidebarSearchQuery.length > 0" class="my-auto self-center px-3 text-center">
+    <div v-if="doneLoading && filteredItems.length == 0 && sidebarSearchQuery.length > 0" class="my-auto self-center px-3 text-center">
       <p class="mb-3 font-bold">Couldn't find &ldquo;{{ sidebarSearchQuery }}&rdquo;</p>
       <p class="text-sm">Try searching again using a different spelling or keyword.</p>
     </div>
@@ -32,7 +32,7 @@
     </router-link>
 
     <!-- Album placeholders -->
-    <div ref="placeholders">
+    <div v-if="!doneLoading" ref="placeholders">
       <div v-for="i in placeholderCount" class="grid grid-cols-[auto_1fr] items-center gap-3 p-2">
         <div class="size-12 animate-pulse rounded-md bg-white/30"></div>
 
@@ -98,6 +98,7 @@ function reset() {
   loadMoreItems();
 }
 
+useEmitterOn("reload", reset);
 watch(() => props.kind, reset);
 
 async function loadMoreItems(): Promise<boolean> {
@@ -133,8 +134,6 @@ const { pause, resume } = useIntersectionObserver(placeholders, async ([entry]) 
     }
   }
 });
-
-useEmitterOn("reload", reset);
 
 const filteredItems = computed(() => {
   const query = sidebarSearchQuery.value.toLowerCase();
