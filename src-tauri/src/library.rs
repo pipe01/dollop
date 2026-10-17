@@ -216,6 +216,7 @@ impl Library {
 
     pub fn clear(&mut self) {
         self.albums.clear();
+        self.playlists.clear();
         self.container_songs.clear();
         self.songs.clear();
 
