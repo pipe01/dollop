@@ -170,8 +170,13 @@ impl AudioPlayer {
         *self.linear_volume.write().unwrap() = volume;
 
         // https://www.dr-lex.be/info-stuff/implement-a-volume-control.html
-        self.player
-            .set_volume(3.1623 * 10f32.powf(-3.0) * (5.757 * volume).exp());
+        let mut amplitude = 3.1623 * 10f32.powf(-3.0) * (5.757 * volume).exp();
+
+        if volume < 0.1 {
+            amplitude *= volume * 10.0;
+        }
+
+        self.player.set_volume(amplitude);
     }
 }
 
