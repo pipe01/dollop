@@ -107,7 +107,7 @@ useEventListener(window, "keydown", async (e) => {
     await libraryClearCache();
 
     emitter.emit("reload");
-    emitter.emit("toast", { message: "Library cache cleared", severity: "info" });
+    emitter.emit("toast", { message: "Reloaded library", severity: "info", duration: 1500 });
   }
 });
 

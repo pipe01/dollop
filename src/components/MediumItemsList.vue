@@ -32,8 +32,8 @@
     </router-link>
 
     <!-- Album placeholders -->
-    <div v-if="totalItemsCount && totalItemsCount > allItems.length" ref="placeholders">
-      <div v-for="i in totalItemsCount - allItems.length" class="grid grid-cols-[auto_1fr] items-center gap-3 p-2">
+    <div ref="placeholders">
+      <div v-for="i in placeholderCount" class="grid grid-cols-[auto_1fr] items-center gap-3 p-2">
         <div class="size-12 animate-pulse rounded-md bg-white/30"></div>
 
         <div class="flex min-w-0 flex-col gap-2">
@@ -73,21 +73,36 @@ const props = defineProps<{
 
 const app = useAppStore();
 
-const placeholders = useTemplateRef("placeholders");
-
 const sidebarSearchQuery = ref("");
-const totalItemsCount = ref<number>(30);
+const totalItemsCount = ref<number>();
 const allItems = ref<SongContainer[]>([]);
 const loadMutex = new Mutex();
+const doneLoading = ref(false);
 
-watch(
-  () => props.kind,
-  () => (allItems.value.length = 0),
+const placeholderCount = computed(() =>
+  doneLoading.value
+    ? 0
+    : totalItemsCount.value !== undefined && totalItemsCount.value > allItems.value.length
+      ? totalItemsCount.value - allItems.value.length
+      : 30,
 );
+const placeholders = useTemplateRef("placeholders");
+
+function reset() {
+  console.log("Reloading sidebar items");
+
+  doneLoading.value = false;
+  totalItemsCount.value = undefined;
+  allItems.value.length = 0;
+
+  loadMoreItems();
+}
+
+watch(() => props.kind, reset);
 
 async function loadMoreItems(): Promise<boolean> {
   return await loadMutex.runExclusive(async () => {
-    if (allItems.value.length == totalItemsCount.value) return false;
+    if (doneLoading.value) return false;
 
     console.log(`Loading more items, currently have ${allItems.value.length} out of ${totalItemsCount.value}`);
 
@@ -99,6 +114,7 @@ async function loadMoreItems(): Promise<boolean> {
 
     totalItemsCount.value = totalCount;
     allItems.value.push(...items);
+    doneLoading.value = allItems.value.length == totalCount;
 
     return true;
   });
@@ -118,10 +134,7 @@ const { pause, resume } = useIntersectionObserver(placeholders, async ([entry]) 
   }
 });
 
-useEmitterOn("reload", () => {
-  console.log("Reloading sidebar items");
-  allItems.value = [];
-});
+useEmitterOn("reload", reset);
 
 const filteredItems = computed(() => {
   const query = sidebarSearchQuery.value.toLowerCase();
