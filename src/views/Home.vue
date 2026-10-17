@@ -126,14 +126,17 @@ const currentPlayingAlbum = computedAsync(async () => {
   return null;
 });
 
-const onSeek = (pos: number) => playerAction({ SetPosition: pos });
+async function onSeek(pos: number) {
+  playerState.value!.position = pos;
+  await playerAction({ SetPosition: pos });
+}
 
 async function setVolume(volume: number) {
+  playerState.value!.volume = volume;
   await playerAction({ SetVolume: volume });
 }
 
 async function setLooping(loop: boolean) {
-  console.log("set loop", loop);
   await playerAction({ SetLoop: loop });
 }
 </script>
