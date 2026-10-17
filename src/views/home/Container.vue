@@ -82,7 +82,9 @@
               :style="{ width: 100 + (Math.sin(i * 2) + 1) * 50 + 'px' }"
             ></div>
           </div>
-          <div class="grid items-center rounded-r-md pe-3 text-sm text-white/70 group-hover:bg-white/7">
+          <div
+            class="grid items-center rounded-r-md pe-3 text-end font-mono text-sm text-white/70 group-hover:bg-white/7"
+          >
             <template v-if="songs && !loadingSongs">
               {{ formatDurationShort(songs[i - 1].duration) }}
             </template>
