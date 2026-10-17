@@ -119,7 +119,6 @@ async function refreshState() {
   playerState.value = { ...state, updatedAt: performance.now() };
 }
 refreshState();
-useIntervalFn(refreshState, 2000);
 
 const currentPlayingAlbum = computedAsync(async () => {
   if (playerState.value?.current_track) return await libraryGetAlbum(playerState.value.current_track.album_id);

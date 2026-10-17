@@ -1,6 +1,7 @@
 mod app_state;
 mod jellyfin;
 mod library;
+mod mpris_player;
 mod queue_player;
 
 use tauri::{Manager, State};
@@ -40,7 +41,7 @@ async fn log_out(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
 
 #[tauri::command]
 async fn library_clear_cache(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
-    state.lock().await.library_mut().unwrap().clear();
+    state.lock().await.library().unwrap().lock().await.clear();
 
     Ok(())
 }
@@ -50,9 +51,16 @@ async fn library_get_album(
     state: State<'_, Mutex<AppState>>,
     id: GlobalItemId,
 ) -> Result<Option<Album>, AppError> {
-    let mut state = state.lock().await;
+    let state = state.lock().await;
 
-    Ok(state.library_mut().unwrap().albums().lookup(&id).cloned())
+    Ok(state
+        .library()
+        .unwrap()
+        .lock()
+        .await
+        .albums()
+        .lookup(&id)
+        .cloned())
 }
 
 #[tauri::command]
@@ -61,8 +69,12 @@ async fn library_get_albums(
     start_index: usize,
     limit: usize,
 ) -> Result<(Vec<Album>, usize), AppError> {
-    let mut state = state.lock().await;
-    let albums = state.library_mut().unwrap().albums();
+    let state = state.lock().await;
+    let library = state.library().unwrap();
+    let mut library = library.lock().await;
+    let albums = library.albums();
+
+    let total = albums.total_count().unwrap_or(0);
 
     let items = albums
         .get_items(start_index, limit)
@@ -70,8 +82,6 @@ async fn library_get_albums(
         .into_iter()
         .cloned()
         .collect();
-
-    let total = albums.total_count().unwrap_or(0);
 
     Ok((items, total))
 }
@@ -81,11 +91,13 @@ async fn library_get_playlist(
     state: State<'_, Mutex<AppState>>,
     id: GlobalItemId,
 ) -> Result<Option<Playlist>, AppError> {
-    let mut state = state.lock().await;
+    let state = state.lock().await;
 
     Ok(state
-        .library_mut()
+        .library()
         .unwrap()
+        .lock()
+        .await
         .playlists()
         .lookup(&id)
         .cloned())
@@ -97,17 +109,20 @@ async fn library_get_playlists(
     start_index: usize,
     limit: usize,
 ) -> Result<(Vec<Playlist>, usize), AppError> {
-    let mut state = state.lock().await;
-    let playlists = state.library_mut().unwrap().playlists();
+    let state = state.lock().await;
 
-    let items = playlists
+    let library = state.library().unwrap();
+    let mut library = library.lock().await;
+
+    let items = library
+        .playlists()
         .get_items(start_index, limit)
         .await?
         .into_iter()
         .cloned()
         .collect();
 
-    let total = playlists.total_count().unwrap_or(0);
+    let total = library.playlists().total_count().unwrap_or(0);
 
     Ok((items, total))
 }
@@ -117,14 +132,12 @@ async fn library_get_songs(
     state: State<'_, Mutex<AppState>>,
     album_id: GlobalItemId,
 ) -> Result<Vec<Song>, AppError> {
-    let mut state = state.lock().await;
+    let state = state.lock().await;
 
-    Ok(state
-        .library_mut()
-        .unwrap()
-        .get_container_songs(&album_id)
-        .await?
-        .clone())
+    let library = state.library().unwrap();
+    let mut library = library.lock().await;
+
+    Ok(library.get_container_songs(&album_id).await?.clone())
 }
 
 #[tauri::command]
@@ -134,13 +147,14 @@ async fn player_play_song(
 ) -> Result<(), AppError> {
     let state = state.lock().await;
 
-    let song = state
-        .library()
-        .unwrap()
+    let library = state.library().unwrap();
+    let library = library.lock().await;
+
+    let song = library
         .get_song(&id)
         .ok_or_else(|| AppError::MissingSong(id.to_string()))?;
 
-    state.player().unwrap().enqueue(song);
+    state.player().unwrap().lock().unwrap().enqueue(song);
 
     info!("Playing song");
 
@@ -153,18 +167,18 @@ async fn player_set_context(
     context_id: GlobalItemId,
     play_index: usize,
 ) -> Result<(), AppError> {
-    let mut state = state.lock().await;
+    let state = state.lock().await;
 
-    let context = state
-        .library_mut()
-        .unwrap()
-        .get_container_songs(&context_id)
-        .await?
-        .clone();
+    let library = state.library().unwrap();
+    let mut library = library.lock().await;
 
-    state.player().unwrap().stop();
+    let context = library.get_container_songs(&context_id).await?.clone();
 
-    let queue = state.player().unwrap().queue();
+    let player = state.player().unwrap().lock().unwrap();
+
+    player.stop();
+
+    let queue = player.queue();
     let mut queue = queue.lock().unwrap();
 
     queue.set_context(context, play_index);
@@ -174,13 +188,20 @@ async fn player_set_context(
 
 #[tauri::command]
 async fn player_action(state: State<'_, Mutex<AppState>>, action: Action) -> Result<(), ()> {
-    state.lock().await.player().unwrap().do_action(action);
+    state
+        .lock()
+        .await
+        .player()
+        .unwrap()
+        .lock()
+        .unwrap()
+        .do_action(action);
     Ok(())
 }
 
 #[tauri::command]
 async fn player_get_state(state: State<'_, Mutex<AppState>>) -> Result<queue_player::State, ()> {
-    Ok(state.lock().await.player().unwrap().state())
+    Ok(state.lock().await.player().unwrap().lock().unwrap().state())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -189,7 +210,10 @@ pub fn run() {
 
     tauri::Builder::default()
         .setup(|app| {
-            app.manage(Mutex::new(AppState::new(app.handle().clone())));
+            let state = Mutex::new(AppState::new(app.handle().clone()));
+
+            app.manage(state);
+
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())

@@ -6,8 +6,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 use stream_download::{StreamDownload, http::HttpStream, storage::temp::TempStorageProvider};
-use tauri::{AppHandle, Emitter};
-use tokio::sync::Notify;
+use tokio::sync::{Notify, broadcast};
 use tracing::{debug, error, instrument};
 
 use crate::library::Song;
@@ -184,6 +183,7 @@ impl AudioPlayer {
 pub enum Action {
     Play,
     Pause,
+    PlayPause,
     Previous,
     Next,
     SetLoop(bool),
@@ -201,9 +201,15 @@ pub struct State {
     pub volume: f32,
 }
 
+#[derive(Clone, Debug)]
+pub enum Event {
+    StateUpdate(State),
+    // SongQueued(Song),
+}
+
 #[derive(Clone)]
 pub struct QueuePlayer {
-    app: AppHandle,
+    events: broadcast::Sender<Event>,
     base_url: String,
     audio: Arc<AudioPlayer>,
 
@@ -213,11 +219,13 @@ pub struct QueuePlayer {
 }
 
 impl QueuePlayer {
-    pub fn new(app: AppHandle, base_url: String, http_client: reqwest::Client) -> Self {
+    pub fn new(base_url: String, http_client: reqwest::Client) -> Self {
         let queue_notify = Arc::new(Notify::new());
 
+        let (tx, _) = broadcast::channel(10);
+
         let inst = Self {
-            app,
+            events: tx,
             base_url,
             audio: Arc::new(AudioPlayer::new(http_client.clone())),
             queue: Arc::new(std::sync::Mutex::new(PlayQueue::new(queue_notify.clone()))),
@@ -281,6 +289,10 @@ impl QueuePlayer {
         });
     }
 
+    pub fn events(&self) -> broadcast::Receiver<Event> {
+        self.events.subscribe()
+    }
+
     #[instrument(skip(self))]
     pub fn stop(&self) {
         self.queue.lock().unwrap().clear();
@@ -293,16 +305,18 @@ impl QueuePlayer {
 
         queue.enqueue_next(track.clone());
 
-        let _ = self.app.emit("track-queued", track);
+        // self.events
+        //     .send(Event::SongQueued(track.clone()))
+        //     .expect("failed to send song queue event");
     }
 
     #[instrument(skip(self))]
-    fn send_updated_state(&self) -> Result<(), impl std::error::Error> {
+    fn send_updated_state(&self) -> Result<usize, impl std::error::Error> {
         let state = self.state();
 
         debug!(state = ?state, "sent state");
 
-        self.app.emit("player-state", state)
+        self.events.send(Event::StateUpdate(state.clone()))
     }
 
     pub fn state(&self) -> State {
@@ -330,6 +344,13 @@ impl QueuePlayer {
         match action {
             Action::Play => self.audio.player.play(),
             Action::Pause => self.audio.player.pause(),
+            Action::PlayPause => {
+                if self.audio.player.is_paused() {
+                    self.audio.player.play();
+                } else {
+                    self.audio.player.pause();
+                }
+            }
             Action::Previous => {}
             Action::Next => self.audio.player.stop(),
             Action::SetLoop(l) => self.queue.lock().unwrap().loop_context = l,

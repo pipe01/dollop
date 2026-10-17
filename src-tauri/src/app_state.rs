@@ -1,13 +1,18 @@
-use std::sync::Arc;
+use std::{
+    process,
+    sync::{Arc, Mutex},
+};
 
 use serde::Serialize;
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 use thiserror::Error;
+use tracing::debug;
 
 use crate::{
     jellyfin::{Jellyfin, JellyfinError},
     library::{Library, LibraryError},
-    queue_player::QueuePlayer,
+    mpris_player::{MprisWrapper, f32_to_time},
+    queue_player::{Event, QueuePlayer},
 };
 
 #[derive(Error, Debug)]
@@ -37,7 +42,11 @@ impl Serialize for AppError {
 
 enum InnerState {
     LoggedOut,
-    LoggedIn(Arc<Jellyfin>, QueuePlayer, Library),
+    LoggedIn(
+        Arc<Jellyfin>,
+        Arc<Mutex<QueuePlayer>>,
+        Arc<tokio::sync::Mutex<Library>>,
+    ),
 }
 
 pub struct AppState {
@@ -60,22 +69,16 @@ impl AppState {
         }
     }
 
-    pub fn player(&self) -> Option<&QueuePlayer> {
+    pub fn player(&self) -> Option<&Arc<Mutex<QueuePlayer>>> {
         match &self.inner {
             InnerState::LoggedIn(_, player, _) => Some(player),
             _ => None,
         }
     }
 
-    pub fn library(&self) -> Option<&Library> {
+    pub fn library(&self) -> Option<Arc<tokio::sync::Mutex<Library>>> {
         match &self.inner {
-            InnerState::LoggedIn(_, _, library) => Some(library),
-            _ => None,
-        }
-    }
-    pub fn library_mut(&mut self) -> Option<&mut Library> {
-        match &mut self.inner {
-            InnerState::LoggedIn(_, _, library) => Some(library),
+            InnerState::LoggedIn(_, _, library) => Some(library.clone()),
             _ => None,
         }
     }
@@ -97,8 +100,63 @@ impl AppState {
 
         let client = Arc::new(client);
 
-        let library = Library::new(client.clone());
-        let player = QueuePlayer::new(self.app.clone(), base_url, client.http_client().clone());
+        let library = Arc::new(tokio::sync::Mutex::new(Library::new(client.clone())));
+        let player = Arc::new(Mutex::new(QueuePlayer::new(
+            base_url.clone(),
+            client.http_client().clone(),
+        )));
+
+        {
+            let player = player.clone();
+            let app = self.app.clone();
+            let library = library.clone();
+
+            tokio::spawn(async move {
+                debug!("Starting mpris server");
+
+                let suffix = format!("Dollop{}", process::id());
+
+                let server = mpris_server::Server::new(&suffix, MprisWrapper::new(player.clone()))
+                    .await
+                    .expect("failed to run mpris server");
+
+                let mut events = player.lock().unwrap().events();
+
+                loop {
+                    let event = events.recv().await.unwrap();
+
+                    match event {
+                        Event::StateUpdate(state) => {
+                            app.emit("player-state", &state).unwrap();
+
+                            // TODO: maybe run dbus updates in the background
+
+                            let album = match &state.current_track {
+                                Some(song) => {
+                                    let mut library = library.lock().await;
+                                    let album = library.albums().lookup(&song.album_id);
+
+                                    album.cloned()
+                                }
+                                _ => None,
+                            };
+                            let art_url = state.current_track.as_ref().map(|s| {
+                                format!("{}/Items/{}/Images/Primary", base_url.clone(), s.id.1)
+                            });
+                            let changes = server.imp().update(&state, album, art_url);
+
+                            let _ = server.properties_changed(changes).await;
+                            let _ = server
+                                .emit(mpris_server::Signal::Seeked {
+                                    position: f32_to_time(state.position),
+                                })
+                                .await;
+                        }
+                        _ => {}
+                    }
+                }
+            });
+        }
 
         self.inner = InnerState::LoggedIn(client, player, library);
 
