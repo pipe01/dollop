@@ -5,7 +5,10 @@
 
   <div class="flex grow flex-col overflow-y-scroll">
     <!-- Albums list -->
-    <div v-if="doneLoading && filteredItems.length == 0 && sidebarSearchQuery.length > 0" class="my-auto self-center px-3 text-center">
+    <div
+      v-if="doneLoading && filteredItems.length == 0 && sidebarSearchQuery.length > 0"
+      class="my-auto self-center px-3 text-center"
+    >
       <p class="mb-3 font-bold">Couldn't find &ldquo;{{ sidebarSearchQuery }}&rdquo;</p>
       <p class="text-sm">Try searching again using a different spelling or keyword.</p>
     </div>

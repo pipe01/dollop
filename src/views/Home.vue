@@ -80,7 +80,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { computedAsync, useEventListener, useIntervalFn } from "@vueuse/core";
+import { computedAsync, useEventListener } from "@vueuse/core";
 import { listen } from "@tauri-apps/api/event";
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
