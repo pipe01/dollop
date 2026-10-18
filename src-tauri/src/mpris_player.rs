@@ -5,7 +5,7 @@ use std::{
 
 use crate::{
     library::Album,
-    queue_player::{self, Action, QueuePlayer},
+    player::{self, Action, QueuePlayer},
 };
 
 use mpris_server::{
@@ -41,7 +41,7 @@ impl MprisWrapper {
 
     pub fn update(
         &self,
-        new_state: &queue_player::State,
+        new_state: &player::State,
         album: Option<Album>,
         art_url: Option<String>,
     ) -> Vec<Property> {

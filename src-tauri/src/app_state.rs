@@ -9,7 +9,7 @@ use crate::{
     jellyfin::{Jellyfin, JellyfinError},
     library::{Library, LibraryError},
     mpris_player::{MprisWrapper, f32_to_time},
-    queue_player::{Event, QueuePlayer},
+    player::{Event, QueuePlayer},
     settings::SettingsContainer,
 };
 

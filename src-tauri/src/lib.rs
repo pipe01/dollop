@@ -2,7 +2,7 @@ mod app_state;
 mod jellyfin;
 mod library;
 mod mpris_player;
-mod queue_player;
+mod player;
 mod settings;
 
 use std::time::Duration;
@@ -15,7 +15,7 @@ use tracing::{error, info};
 use crate::{
     app_state::{AppError, AppState},
     library::{Album, GlobalItemId, Playlist, Song},
-    queue_player::Action,
+    player::Action,
 };
 
 #[tauri::command]
@@ -235,7 +235,7 @@ async fn player_action(state: State<'_, RwLock<AppState>>, action: Action) -> Re
 }
 
 #[tauri::command]
-async fn player_get_state(state: State<'_, RwLock<AppState>>) -> Result<queue_player::State, ()> {
+async fn player_get_state(state: State<'_, RwLock<AppState>>) -> Result<player::State, ()> {
     Ok(state.read().await.player().unwrap().lock().unwrap().state())
 }
 
