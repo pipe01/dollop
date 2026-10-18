@@ -398,10 +398,16 @@ impl<T: JellyfinItem> CachedItemsQuery<T> {
     }
 
     pub fn clear(&mut self) {
+        debug!(type = Self::type_name(), "Cleared cached items");
+
         self.items.clear();
         self.item_map.clear();
         self.total_count = None;
         self.reached_end = false;
+    }
+
+    fn type_name() -> &'static str {
+        std::any::type_name::<T>()
     }
 
     pub fn total_count(&self) -> Option<usize> {
@@ -433,6 +439,14 @@ impl<T: JellyfinItem> CachedItemsQuery<T> {
 
             self.reached_end = resp_item_count < limit;
             self.total_count = resp.total_record_count.map(|v| v as usize);
+
+            debug!(
+                start = start_index,
+                count = resp_item_count,
+                server_total = self.total_count,
+                type = Self::type_name(),
+                "Fetched items"
+            );
 
             self.item_map.reserve(resp_item_count);
             self.items.reserve(resp_item_count);

@@ -3,7 +3,7 @@
     <SmallSearchBox @input="(v) => (sidebarSearchQuery = v)" />
   </div>
 
-  <div class="flex grow flex-col overflow-y-scroll">
+  <div class="flex grow flex-col overflow-y-scroll" ref="scroller">
     <!-- Albums list -->
     <div
       v-if="doneLoading && filteredItems.length == 0 && sidebarSearchQuery.length > 0"
@@ -78,16 +78,18 @@ const app = useAppStore();
 
 const sidebarSearchQuery = ref("");
 const totalItemsCount = ref<number>();
+const lastSeenCount = ref<number>(); // same as totalItemsCount but it won't be reset on reload unless the kind changes
 const allItems = ref<SongContainer[]>([]);
-const loadMutex = new Mutex();
 const doneLoading = ref(false);
+
+const scroller = useTemplateRef("scroller");
 
 const placeholderCount = computed(() =>
   doneLoading.value
     ? 0
     : totalItemsCount.value !== undefined && totalItemsCount.value > allItems.value.length
       ? totalItemsCount.value - allItems.value.length
-      : 30,
+      : (lastSeenCount.value ?? 30),
 );
 const placeholders = useTemplateRef("placeholders");
 
@@ -97,17 +99,26 @@ function reset() {
   doneLoading.value = false;
   totalItemsCount.value = undefined;
   allItems.value.length = 0;
+  scroller.value!.scrollTop = 0;
 
   loadMoreItems();
 }
 
 useEmitterOn("reload", reset);
-watch(() => props.kind, reset);
+watch(
+  () => props.kind,
+  () => {
+    lastSeenCount.value = undefined;
+    reset();
+  },
+);
 
+let isLoading = false;
 async function loadMoreItems(): Promise<boolean> {
-  return await loadMutex.runExclusive(async () => {
-    if (doneLoading.value) return false;
+  if (isLoading) return true;
+  isLoading = true;
 
+  try {
     console.log(`Loading more items, currently have ${allItems.value.length} out of ${totalItemsCount.value}`);
 
     const itemsPerPage = 25;
@@ -117,11 +128,17 @@ async function loadMoreItems(): Promise<boolean> {
         : await libraryGetPlaylists(allItems.value.length, itemsPerPage);
 
     totalItemsCount.value = totalCount;
+    lastSeenCount.value = totalCount;
+
+    console.log(`Got ${items.length}, total is ${totalCount}`);
+
     allItems.value.push(...items);
     doneLoading.value = allItems.value.length == totalCount;
 
     return true;
-  });
+  } finally {
+    isLoading = false;
+  }
 }
 
 const { pause, resume } = useIntersectionObserver(placeholders, async ([entry]) => {

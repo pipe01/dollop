@@ -101,18 +101,19 @@ async fn library_get_albums(
     limit: usize,
 ) -> Result<(Vec<Album>, usize), AppError> {
     let state = state.read().await;
+
     let library = state.library().unwrap();
     let mut library = library.lock().await;
-    let albums = library.albums();
 
-    let total = albums.total_count().unwrap_or(0);
-
-    let items = albums
+    let items = library
+        .albums()
         .get_items(start_index, limit)
         .await?
         .into_iter()
         .cloned()
         .collect();
+
+    let total = library.albums().total_count().unwrap_or(0);
 
     Ok((items, total))
 }
