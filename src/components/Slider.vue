@@ -4,6 +4,7 @@
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
+    @wheel="onWheel"
     @pointercancel="grabbingAt = null"
     @lostpointercapture="grabbingAt = null"
   >
@@ -49,6 +50,7 @@ const props = defineProps<{
   updateOnRelease?: boolean;
   type: "time" | "percentage";
   totalDuration?: number;
+  allowScroll?: boolean;
 }>();
 
 const knobEl = useTemplateRef("knob");
@@ -94,6 +96,14 @@ function onPointerUp(e: PointerEvent) {
   if (grabbingAt.value !== null) {
     updateGrabPosition(e);
     grabbingAt.value = null;
+  }
+}
+
+function onWheel(e: WheelEvent) {
+  if (props.allowScroll) {
+    const increment = 0.05 * -Math.sign(e.deltaY);
+
+    value.value = Math.min(1, Math.max(0, value.value + increment));
   }
 }
 </script>

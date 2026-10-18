@@ -77,6 +77,7 @@
           type="percentage"
           @update:model-value="setVolume"
           class="w-25"
+          allow-scroll
         />
       </div>
     </div>
