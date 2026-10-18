@@ -71,7 +71,7 @@
               <div class="flex items-center">
                 <img
                   v-if="showAlbumCovers"
-                  :src="app.getItemArtUrl(songs[i - 1])"
+                  :src="app.getItemArtUrl(songs[i - 1], 40)"
                   class="me-2.5 rounded-md"
                   width="40"
                   height="40"

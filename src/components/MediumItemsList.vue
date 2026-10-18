@@ -19,7 +19,7 @@
       :key="item.id[1]"
     >
       <div class="relative size-12 overflow-hidden rounded-md">
-        <img class="size-full object-cover" :src="app.getItemArtUrl(item)" />
+        <img class="size-full object-cover" :src="app.getItemArtUrl(item, 48)" />
 
         <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
           <FontAwesomeIcon :icon="faPlay" size="lg" />
@@ -57,7 +57,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { useIntersectionObserver } from "@vueuse/core";
-import { Mutex } from "async-mutex";
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
