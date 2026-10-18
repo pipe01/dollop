@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use clap::Parser;
 use tauri::{Manager, RunEvent, State};
-use tokio::{sync::Mutex, time::timeout};
+use tokio::{sync::RwLock, time::timeout};
 use tracing::{error, info};
 
 use crate::{
@@ -19,8 +19,8 @@ use crate::{
 };
 
 #[tauri::command]
-async fn check_saved_auth(state: State<'_, Mutex<AppState>>) -> Result<Option<String>, AppError> {
-    let mut state = state.lock().await;
+async fn check_saved_auth(state: State<'_, RwLock<AppState>>) -> Result<Option<String>, AppError> {
+    let mut state = state.write().await;
 
     if !state.jellyfin().is_some() {
         info!("Checking stored auth");
@@ -46,12 +46,12 @@ async fn check_saved_auth(state: State<'_, Mutex<AppState>>) -> Result<Option<St
 
 #[tauri::command]
 async fn log_in(
-    state: State<'_, Mutex<AppState>>,
+    state: State<'_, RwLock<AppState>>,
     base_url: String,
     username: String,
     password: String,
 ) -> Result<(), AppError> {
-    let mut state = state.lock().await;
+    let mut state = state.write().await;
 
     if state.jellyfin().is_some() {
         return Ok(());
@@ -63,25 +63,25 @@ async fn log_in(
 }
 
 #[tauri::command]
-async fn log_out(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
-    state.lock().await.log_out();
+async fn log_out(state: State<'_, RwLock<AppState>>) -> Result<(), ()> {
+    state.write().await.log_out();
 
     Ok(())
 }
 
 #[tauri::command]
-async fn library_clear_cache(state: State<'_, Mutex<AppState>>) -> Result<(), ()> {
-    state.lock().await.library().unwrap().lock().await.clear();
+async fn library_clear_cache(state: State<'_, RwLock<AppState>>) -> Result<(), ()> {
+    state.read().await.library().unwrap().lock().await.clear();
 
     Ok(())
 }
 
 #[tauri::command]
 async fn library_get_album(
-    state: State<'_, Mutex<AppState>>,
+    state: State<'_, RwLock<AppState>>,
     id: GlobalItemId,
 ) -> Result<Option<Album>, AppError> {
-    let state = state.lock().await;
+    let state = state.read().await;
 
     Ok(state
         .library()
@@ -96,11 +96,11 @@ async fn library_get_album(
 
 #[tauri::command]
 async fn library_get_albums(
-    state: State<'_, Mutex<AppState>>,
+    state: State<'_, RwLock<AppState>>,
     start_index: usize,
     limit: usize,
 ) -> Result<(Vec<Album>, usize), AppError> {
-    let state = state.lock().await;
+    let state = state.read().await;
     let library = state.library().unwrap();
     let mut library = library.lock().await;
     let albums = library.albums();
@@ -119,10 +119,10 @@ async fn library_get_albums(
 
 #[tauri::command]
 async fn library_get_playlist(
-    state: State<'_, Mutex<AppState>>,
+    state: State<'_, RwLock<AppState>>,
     id: GlobalItemId,
 ) -> Result<Option<Playlist>, AppError> {
-    let state = state.lock().await;
+    let state = state.read().await;
 
     Ok(state
         .library()
@@ -137,11 +137,11 @@ async fn library_get_playlist(
 
 #[tauri::command]
 async fn library_get_playlists(
-    state: State<'_, Mutex<AppState>>,
+    state: State<'_, RwLock<AppState>>,
     start_index: usize,
     limit: usize,
 ) -> Result<(Vec<Playlist>, usize), AppError> {
-    let state = state.lock().await;
+    let state = state.read().await;
 
     let library = state.library().unwrap();
     let mut library = library.lock().await;
@@ -161,10 +161,10 @@ async fn library_get_playlists(
 
 #[tauri::command]
 async fn library_get_songs(
-    state: State<'_, Mutex<AppState>>,
+    state: State<'_, RwLock<AppState>>,
     album_id: GlobalItemId,
 ) -> Result<Vec<Song>, AppError> {
-    let state = state.lock().await;
+    let state = state.read().await;
 
     let library = state.library().unwrap();
     let mut library = library.lock().await;
@@ -174,10 +174,10 @@ async fn library_get_songs(
 
 #[tauri::command]
 async fn player_play_song(
-    state: State<'_, Mutex<AppState>>,
+    state: State<'_, RwLock<AppState>>,
     id: GlobalItemId,
 ) -> Result<(), AppError> {
-    let state = state.lock().await;
+    let state = state.read().await;
 
     let library = state.library().unwrap();
     let mut library = library.lock().await;
@@ -197,11 +197,11 @@ async fn player_play_song(
 
 #[tauri::command]
 async fn player_set_context(
-    state: State<'_, Mutex<AppState>>,
+    state: State<'_, RwLock<AppState>>,
     context_id: GlobalItemId,
     play_index: usize,
 ) -> Result<(), AppError> {
-    let state = state.lock().await;
+    let state = state.read().await;
 
     let library = state.library().unwrap();
     let mut library = library.lock().await;
@@ -221,9 +221,9 @@ async fn player_set_context(
 }
 
 #[tauri::command]
-async fn player_action(state: State<'_, Mutex<AppState>>, action: Action) -> Result<(), ()> {
+async fn player_action(state: State<'_, RwLock<AppState>>, action: Action) -> Result<(), ()> {
     state
-        .lock()
+        .read()
         .await
         .player()
         .unwrap()
@@ -234,8 +234,8 @@ async fn player_action(state: State<'_, Mutex<AppState>>, action: Action) -> Res
 }
 
 #[tauri::command]
-async fn player_get_state(state: State<'_, Mutex<AppState>>) -> Result<queue_player::State, ()> {
-    Ok(state.lock().await.player().unwrap().lock().unwrap().state())
+async fn player_get_state(state: State<'_, RwLock<AppState>>) -> Result<queue_player::State, ()> {
+    Ok(state.read().await.player().unwrap().lock().unwrap().state())
 }
 
 #[derive(Parser, Debug)]
@@ -256,7 +256,7 @@ pub fn run() {
             let state = AppState::new(app.handle().clone(), !args.no_mpris);
             state.settings.save();
 
-            let state = Mutex::new(state);
+            let state = RwLock::new(state);
 
             app.manage(state);
 
