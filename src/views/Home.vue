@@ -16,9 +16,9 @@
       </ResizablePanel>
 
       <Panel side="center" class="grow overflow-y-auto">
-        <router-view v-slot="{ Component }">
+        <router-view v-slot="{ Component, route }">
           <Suspense>
-            <component :is="Component"></component>
+            <component :is="Component" :key="route.path"></component>
           </Suspense>
         </router-view>
       </Panel>

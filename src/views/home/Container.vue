@@ -1,5 +1,10 @@
 <template>
-  <div v-if="container" class="min-h-0 overflow-auto pb-50">
+  <div v-if="!loadingContainer && !container" class="flex h-full flex-col items-center justify-center">
+    <FontAwesomeIcon :icon="faCircleExclamation" size="4x" />
+    <h1 class="mt-6 text-3xl font-bold">Couldn't find that {{ kind.toLocaleLowerCase() }}</h1>
+    <h2 class="mt-2">Search for something else?</h2>
+  </div>
+  <div v-else class="min-h-0 overflow-auto pb-50">
     <div
       class="grid grid-cols-[auto_1fr] gap-4 bg-linear-to-b from-white p-4 pt-20"
       :style="{
@@ -7,12 +12,13 @@
         '--tw-gradient-from': hslToCSS(accentColor, accentColor[2] + 0.3),
       }"
     >
-      <img :src="coverUrl" width="230" height="230" class="self-end shadow-xl" />
+      <img v-if="!loadingContainer && coverUrl" :src="coverUrl" width="230" height="230" class="self-end shadow-xl" />
+      <div v-else class="size-57.5 animate-pulse rounded-md bg-white/40"></div>
 
       <div class="flex flex-col justify-end">
-        <span class="mb-3" v-if="!isAlbum(container)">Playlist</span>
+        <span class="mb-3" v-if="!loadingContainer && container && !isAlbum(container)">Playlist</span>
 
-        <h1 class="group text-5xl font-extrabold">
+        <h1 v-if="!loadingContainer && container" class="group text-5xl font-extrabold">
           {{ container.title }}
           <FontAwesomeIcon
             :icon="faCopy"
@@ -21,8 +27,9 @@
             @click="copy(container.title, 'album title')"
           />
         </h1>
+        <div v-else class="h-10 w-70 animate-pulse rounded-md bg-white/40"></div>
 
-        <h3 class="ms-1 mt-2 text-sm">
+        <h3 v-if="!loadingContainer && container" class="ms-1 mt-2 text-sm">
           <template v-if="isAlbum(container)">
             <span class="font-bold">{{ container.artists.join(", ") }}</span>
           </template>
@@ -32,11 +39,11 @@
             {{ formatDuration(container.total_seconds) }}
           </span>
         </h3>
+        <div v-else class="mt-2 h-5 w-50 animate-pulse rounded-md bg-white/40"></div>
       </div>
     </div>
 
     <div
-      v-if="!loadingContainer"
       class="to-panel bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
       :style="{ '--tw-gradient-from': hslToCSS(accentColor, 0.15) }"
     >
@@ -48,7 +55,7 @@
         </div>
 
         <div
-          v-for="i in container.song_count"
+          v-for="i in container?.song_count ?? 15"
           class="group contents"
           :class="{ 'pointer-events-none': loadingSongs }"
           @dblclick="startPlaySong(i - 1)"
@@ -60,7 +67,7 @@
             </span>
           </div>
           <div class="flex flex-col justify-center group-hover:bg-white/7">
-            <template v-if="songs && !loadingSongs">
+            <template v-if="songs?.[i - 1] && !loadingSongs">
               <div class="flex items-center">
                 <img
                   v-if="showAlbumCovers"
@@ -85,18 +92,13 @@
           <div
             class="grid items-center rounded-r-md pe-3 text-end font-mono text-sm text-white/70 group-hover:bg-white/7"
           >
-            <template v-if="songs && !loadingSongs">
+            <template v-if="songs?.[i - 1] && !loadingSongs">
               {{ formatDurationShort(songs[i - 1].duration) }}
             </template>
           </div>
         </div>
       </div>
     </div>
-  </div>
-  <div v-else-if="!loadingContainer" class="flex h-full flex-col items-center justify-center">
-    <FontAwesomeIcon :icon="faCircleExclamation" size="4x" />
-    <h1 class="mt-6 text-3xl font-bold">Couldn't find that {{ kind.toLocaleLowerCase() }}</h1>
-    <h2 class="mt-2">Search for something else?</h2>
   </div>
 </template>
 
@@ -124,7 +126,9 @@ const props = defineProps<{
 
 const app = useAppStore();
 
-const accentColor = ref<[number, number, number]>([0, 0, 0]);
+const defaultAccentColor = [0, 0, 0.2] as [number, number, number];
+
+const accentColor = ref(defaultAccentColor);
 const coverUrl = ref<string>();
 onUnmounted(() => {
   if (coverUrl.value) URL.revokeObjectURL(coverUrl.value);
@@ -150,6 +154,7 @@ const container = computedAsync(
   null,
   loadingContainer,
 );
+
 const loadingSongs = ref(true);
 const songs = computedAsync(
   () => {
@@ -184,7 +189,7 @@ watch(
     const palette = await Vibrant.from(dataUrl).getPalette();
     const hsl = palette.Vibrant?.hsl ?? [0, 0, 0];
 
-    hsl[2] = Math.min(hsl[2], 0.25); // Limit brightness
+    hsl[2] = Math.max(0.15, Math.min(0.25, hsl[2])); // Clamp brightness
 
     accentColor.value = hsl;
   },
