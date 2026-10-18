@@ -3,7 +3,7 @@
     <SmallSearchBox @input="(v) => (sidebarSearchQuery = v)" />
   </div>
 
-  <div class="flex grow flex-col overflow-y-scroll" ref="scroller">
+  <div class="flex flex-col overflow-y-scroll" ref="scroller">
     <!-- Albums list -->
     <div
       v-if="doneLoading && filteredItems.length == 0 && sidebarSearchQuery.length > 0"
@@ -19,7 +19,7 @@
       :key="item.id[1]"
     >
       <div class="relative size-12 overflow-hidden rounded-md">
-        <img class="size-full object-cover" :src="app.getItemArtUrl(item, 48)" />
+        <img class="size-full object-cover" width="48" height="48" :src="app.getItemArtUrl(item, 48)" loading="lazy" />
 
         <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
           <FontAwesomeIcon :icon="faPlay" size="lg" />
