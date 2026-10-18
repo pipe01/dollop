@@ -7,25 +7,57 @@
     @pointercancel="grabbingAt = null"
     @lostpointercapture="grabbingAt = null"
   >
+    <!-- Outer bar -->
     <div class="pointer-events-none h-1 w-full overflow-hidden rounded-full bg-[#4d4d4d]">
+      <!-- Inner bar -->
       <div
         class="h-full rounded-e-full bg-white group-hover:bg-blue-500"
         :style="{ width: clampedValue * 100 + '%' }"
       ></div>
     </div>
 
+    <!-- Knob -->
     <div
       class="pointer-events-none invisible absolute top-1/2 size-3 -translate-1/2 rounded-full bg-white group-hover:visible"
       :style="{ left: clampedValue * 100 + '%' }"
+      ref="knob"
     ></div>
+
+    <!-- Tooltip -->
+    <div
+      ref="tooltip"
+      class="pointer-events-none rounded-sm bg-[#2b2b2b] px-1.5 text-sm not-group-hover:invisible"
+      :style="floatingStyles"
+    >
+      {{
+        type == "percentage"
+          ? Math.round(value * 100)
+          : totalDuration !== undefined
+            ? formatDurationShort(clampedValue * totalDuration)
+            : ""
+      }}
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { formatDurationShort } from "@/utils";
+import { autoUpdate, offset, useFloating } from "@floating-ui/vue";
+import { computed, ref, useTemplateRef } from "vue";
 
-const props = defineProps({
-  updateOnRelease: Boolean,
+const props = defineProps<{
+  updateOnRelease?: boolean;
+  type: "time" | "percentage";
+  totalDuration?: number;
+}>();
+
+const knobEl = useTemplateRef("knob");
+const tooltipEl = useTemplateRef("tooltip");
+
+const { floatingStyles } = useFloating(knobEl, tooltipEl, {
+  placement: "top",
+  middleware: [offset(5)],
+  whileElementsMounted: autoUpdate,
 });
 
 const value = defineModel<number>({ required: true });

@@ -72,7 +72,12 @@
 
       <div class="flex justify-end pe-2">
         <FontAwesomeIcon :icon="faVolume" class="me-2 text-gray-400" />
-        <Slider :model-value="playerState?.volume ?? 0" @update:model-value="setVolume" class="w-25" />
+        <Slider
+          :model-value="playerState?.volume ?? 0"
+          type="percentage"
+          @update:model-value="setVolume"
+          class="w-25"
+        />
       </div>
     </div>
   </div>

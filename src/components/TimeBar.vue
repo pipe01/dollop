@@ -7,6 +7,8 @@
       @update:model-value="throttledSeek"
       class="mx-2 grow"
       update-on-release
+      type="time"
+      :total-duration="duration ?? 0"
     />
 
     <span @click="timeLeftMode = !timeLeftMode" class="w-10 text-xs text-[#b3b3b3]">{{
