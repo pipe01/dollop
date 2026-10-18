@@ -2,6 +2,7 @@ use gethostname::gethostname;
 use jellyfin_api::{ApiError, ApiOpError, UserDto};
 use std::env;
 use thiserror::Error;
+use tracing::warn;
 
 #[derive(Error, Debug)]
 pub enum JellyfinError {
@@ -95,8 +96,13 @@ impl Jellyfin {
             .map(|v| v.parse().unwrap())
             .unwrap_or(false);
 
+        if insecure_mode {
+            warn!("HTTPS insecure mode enabled");
+        }
+
         reqwest::Client::builder()
             .tls_danger_accept_invalid_certs(insecure_mode)
+            .tls_danger_accept_invalid_hostnames(insecure_mode)
             .default_headers(headers)
             .build()
             .unwrap()
