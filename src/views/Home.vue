@@ -10,7 +10,7 @@
         :max-size="400"
         :min-size="170"
         :starting-size="300"
-        class="flex min-h-0 flex-col p-2"
+        class="flex min-h-0 flex-col p-2 shrink-0"
       >
         <HomeSidebar />
       </ResizablePanel>
