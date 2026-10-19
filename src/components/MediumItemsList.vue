@@ -113,8 +113,8 @@ watch(
 );
 
 let isLoading = false;
-async function loadMoreItems(): Promise<boolean> {
-  if (isLoading) return true;
+async function loadMoreItems() {
+  if (isLoading) return;
   isLoading = true;
 
   try {
@@ -132,9 +132,7 @@ async function loadMoreItems(): Promise<boolean> {
     console.log(`Got ${items.length}, total is ${totalCount}`);
 
     allItems.value.push(...items);
-    doneLoading.value = allItems.value.length == totalCount;
-
-    return true;
+    doneLoading.value = allItems.value.length >= totalCount;
   } finally {
     isLoading = false;
   }
@@ -142,9 +140,9 @@ async function loadMoreItems(): Promise<boolean> {
 
 const { pause, resume } = useIntersectionObserver(placeholders, async ([entry]) => {
   if (entry.isIntersecting) {
-    const hasMore = await loadMoreItems();
+    await loadMoreItems();
 
-    if (hasMore) {
+    if (!doneLoading.value) {
       // Recheck intersection in case we haven't loaded enough items to fill the space and the marker is still visible
       nextTick(() => {
         pause();
