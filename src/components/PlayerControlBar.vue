@@ -5,9 +5,10 @@
       <ControlBarAction :icon="faBackwardStep" :enabled="canPrevious" @click="$emit('previous')" />
 
       <PlayPauseButton
-        :class="{ 'opacity-50': !canPlay, 'pointer-events-none': !canPlay }"
         :playing="playing"
         @click="playing ? $emit('pause') : $emit('play')"
+        :load-state="loadState"
+        :disabled="!canPlay || loadState == 'Prefetching'"
       />
 
       <ControlBarAction :icon="faForwardStep" :enabled="canNext" @click="$emit('next')" />
@@ -19,6 +20,7 @@
         class="max-w-180 grow"
         :duration="currentDuration"
         :position="guessedPosition"
+        :can-seek="canSeek"
         @seek="(pos) => $emit('seek', pos)"
       />
     </div>
@@ -36,6 +38,7 @@ import { faForwardStep } from "@fortawesome/free-solid-svg-icons/faForwardStep";
 import { faShuffle } from "@fortawesome/free-solid-svg-icons/faShuffle";
 import { faRepeat } from "@fortawesome/free-solid-svg-icons/faRepeat";
 import ControlBarAction from "./ControlBarAction.vue";
+import { LoadState } from "@/generated/types.ts";
 
 defineEmits<{
   (ev: "play"): void;
@@ -47,6 +50,7 @@ defineEmits<{
 
 const props = defineProps<{
   playing: boolean;
+  loadState: LoadState;
   stateUpdateTime: number;
   currentDuration?: number;
   currentPosition?: number;
@@ -55,6 +59,7 @@ const props = defineProps<{
   canPrevious: boolean;
   canNext: boolean;
   canRepeat: boolean;
+  canSeek: boolean;
 }>();
 
 const isRepeat = defineModel<boolean>("isRepeat", { default: false });

@@ -1,12 +1,13 @@
 <template>
   <div
-    class="group relative flex h-4 cursor-pointer items-center"
+    class="group relative flex h-4 items-center not-data-disabled:cursor-pointer data-disabled:cursor-not-allowed"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
     @wheel="onWheel"
     @pointercancel="grabbingAt = null"
     @lostpointercapture="grabbingAt = null"
+    :data-disabled="disabled ? 'disabled' : undefined"
   >
     <!-- Outer bar -->
     <div class="pointer-events-none h-1 w-full overflow-hidden rounded-full bg-[#4d4d4d]">
@@ -51,6 +52,7 @@ const props = defineProps<{
   type: "time" | "percentage";
   totalDuration?: number;
   allowScroll?: boolean;
+  disabled?: boolean;
 }>();
 
 const knobEl = useTemplateRef("knob");
@@ -80,7 +82,7 @@ function updateGrabPosition(e: MouseEvent) {
 }
 
 function onPointerDown(e: PointerEvent) {
-  if (e.button === 0) {
+  if (!props.disabled && e.button === 0) {
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     updateGrabPosition(e);
   }

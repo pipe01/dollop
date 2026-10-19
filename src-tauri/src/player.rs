@@ -1,13 +1,15 @@
 use std::{
     collections::VecDeque,
-    sync::{Arc, RwLock},
+    sync::{Arc, Mutex, RwLock},
     time::Duration,
 };
 
 use serde::{Deserialize, Serialize};
-use stream_download::{StreamDownload, http::HttpStream, storage::temp::TempStorageProvider};
+use stream_download::{
+    StreamDownload, StreamPhase, http::HttpStream, storage::temp::TempStorageProvider,
+};
 use tokio::sync::{Notify, broadcast};
-use tracing::{debug, error, instrument};
+use tracing::{debug, error, instrument, warn};
 
 use crate::library::Song;
 
@@ -104,10 +106,11 @@ struct AudioPlayer {
     _sink: rodio::MixerDeviceSink, // Must not drop in order to keep streams playing
     http_client: reqwest::Client,
     linear_volume: RwLock<f32>,
+    state: StateContainer,
 }
 
 impl AudioPlayer {
-    fn new(http_client: reqwest::Client) -> Self {
+    fn new(http_client: reqwest::Client, state: StateContainer) -> Self {
         let sink = rodio::DeviceSinkBuilder::open_default_sink().unwrap();
         let player = Arc::new(rodio::Player::connect_new(sink.mixer()));
 
@@ -116,6 +119,7 @@ impl AudioPlayer {
             _sink: sink,
             http_client,
             linear_volume: RwLock::new(0.0),
+            state,
         };
         inst.set_volume(0.5);
         inst
@@ -123,15 +127,26 @@ impl AudioPlayer {
 
     async fn play_url(&self, url: &str) -> Result<(), Box<dyn std::error::Error>> {
         self.player.clear();
+        self.state.update(|s| s.load_state = LoadState::Prefetching);
 
         let stream = HttpStream::new(self.http_client.clone(), url.parse().unwrap()).await?;
 
         debug!(url, "Initiating stream download");
 
+        let state = self.state.clone();
         let reader = StreamDownload::from_stream(
             stream,
             TempStorageProvider::new(),
-            stream_download::Settings::default(),
+            stream_download::Settings::default().on_progress(move |_, stream_state, _| {
+                state.update(|s| {
+                    s.load_state = match stream_state.phase {
+                        StreamPhase::Complete => LoadState::Loaded,
+                        StreamPhase::Downloading { .. } => LoadState::Downloading,
+                        StreamPhase::Prefetching { .. } => LoadState::Prefetching,
+                        _ => unreachable!(),
+                    }
+                });
+            }),
         )
         .await?;
 
@@ -162,9 +177,6 @@ impl AudioPlayer {
         .unwrap();
     }
 
-    fn volume(&self) -> f32 {
-        *self.linear_volume.read().unwrap()
-    }
     fn set_volume(&self, volume: f32) {
         *self.linear_volume.write().unwrap() = volume;
 
@@ -191,20 +203,66 @@ pub enum Action {
     SetPosition(f32),
 }
 
-#[derive(Serialize, Clone, Debug)]
+#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LoadState {
+    #[default]
+    None,
+    Loaded,
+    Prefetching,
+    Downloading,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
 pub struct State {
     pub current_track: Option<Song>,
     pub playing: bool,
     pub has_next: bool,
     pub is_looping: bool,
-    pub position: f32,
     pub volume: f32,
+    pub load_state: LoadState,
+}
+
+#[derive(Clone)]
+pub struct StateContainer {
+    current: Arc<Mutex<State>>,
+    notifier: broadcast::Sender<Event>,
+}
+
+impl StateContainer {
+    fn new(notifier: broadcast::Sender<Event>) -> Self {
+        Self {
+            current: Arc::new(Mutex::new(State::default())),
+            notifier,
+        }
+    }
+
+    fn update<F: FnOnce(&mut State)>(&self, updater: F) {
+        let mut state = self.current.lock().unwrap();
+
+        let mut new_state = state.clone();
+        updater(&mut new_state);
+
+        if new_state != *state {
+            *state = new_state;
+
+            debug!(?state, "Updated state");
+
+            let _ = self
+                .notifier
+                .send(Event::StateUpdate(state.clone()))
+                .inspect_err(|err| warn!(?err, "Failed to send state update"));
+        }
+    }
+
+    pub fn current(&self) -> State {
+        self.current.lock().unwrap().clone()
+    }
 }
 
 #[derive(Clone, Debug)]
 pub enum Event {
     StateUpdate(State),
-    // SongQueued(Song),
+    PositionUpdate(f32),
 }
 
 #[derive(Clone)]
@@ -216,6 +274,8 @@ pub struct QueuePlayer {
     queue: Arc<std::sync::Mutex<PlayQueue>>,
     queue_notify: Arc<Notify>,
     current_track: Arc<std::sync::Mutex<Option<Song>>>,
+
+    pub state: StateContainer,
 }
 
 impl QueuePlayer {
@@ -223,14 +283,16 @@ impl QueuePlayer {
         let queue_notify = Arc::new(Notify::new());
 
         let (tx, _) = broadcast::channel(10);
+        let state = StateContainer::new(tx.clone());
 
         let inst = Self {
             events: tx,
             base_url,
-            audio: Arc::new(AudioPlayer::new(http_client.clone())),
+            audio: Arc::new(AudioPlayer::new(http_client.clone(), state.clone())),
             queue: Arc::new(std::sync::Mutex::new(PlayQueue::new(queue_notify.clone()))),
             queue_notify,
             current_track: Arc::new(std::sync::Mutex::new(None)),
+            state,
         };
         inst.start_loop();
         inst
@@ -247,6 +309,7 @@ impl QueuePlayer {
                 debug!("Player loop start");
 
                 *this.current_track.lock().unwrap() = None;
+                this.state.update(|s| s.current_track = None);
 
                 // Get next song, waiting if necessary
                 let (next, should_play) = loop {
@@ -256,17 +319,13 @@ impl QueuePlayer {
                     } else {
                         debug!("Waiting for next track");
 
-                        // If we don't immediately play a new song, send the state that says we are not playing
-                        let _ = this.send_updated_state();
-
                         this.queue_notify.notified().await;
                     }
                 };
 
                 debug!(id = ?next.id, play = should_play, "Got track");
 
-                *this.current_track.lock().unwrap() = Some(next.clone());
-                let _ = this.send_updated_state();
+                this.state.update(|s| s.current_track = Some(next.clone()));
 
                 let url = format!("{}/Audio/{}/stream", this.base_url.clone(), next.id.1);
                 if let Err(e) = this.audio.play_url(url.as_str()).await {
@@ -275,16 +334,13 @@ impl QueuePlayer {
                 }
 
                 if should_play {
-                    this.audio.player.play();
+                    this.do_action(Action::Play);
                 }
-
-                let _ = this.send_updated_state();
 
                 debug!("Sleeping until track end");
                 this.audio.sleep_until_end().await;
 
                 debug!("Track ended");
-                let _ = this.send_updated_state();
             }
         });
     }
@@ -304,37 +360,23 @@ impl QueuePlayer {
         let mut queue = self.queue.lock().unwrap();
 
         queue.enqueue_next(track.clone());
-
-        // self.events
-        //     .send(Event::SongQueued(track.clone()))
-        //     .expect("failed to send song queue event");
     }
 
-    #[instrument(skip(self))]
-    fn send_updated_state(&self) -> Result<usize, impl std::error::Error> {
-        let state = self.state();
-
-        debug!(state = ?state, "sent state");
-
-        self.events.send(Event::StateUpdate(state.clone()))
+    fn send_position_update(&self) {
+        let _ = self.events.send(Event::PositionUpdate(
+            self.audio.player.get_pos().as_secs_f32(),
+        ));
     }
 
-    pub fn state(&self) -> State {
-        let current_track = self.current_track.lock().unwrap();
-        let queue = self.queue.lock().unwrap();
-
-        State {
-            current_track: current_track.clone(),
-            playing: !self.audio.player.is_paused() && !current_track.is_none(),
-            has_next: queue.has_next(),
-            is_looping: queue.loop_context,
-            position: if current_track.is_none() {
-                0.0
-            } else {
-                self.audio.player.get_pos().as_secs_f32()
-            },
-            volume: self.audio.volume(),
+    fn set_play(&self, play: bool) {
+        if play {
+            self.audio.player.play();
+        } else {
+            self.audio.player.pause();
         }
+
+        self.state.update(|s| s.playing = play);
+        self.send_position_update();
     }
 
     #[instrument(skip(self))]
@@ -342,28 +384,28 @@ impl QueuePlayer {
         debug!("Performing player action");
 
         match action {
-            Action::Play => self.audio.player.play(),
-            Action::Pause => self.audio.player.pause(),
-            Action::PlayPause => {
-                if self.audio.player.is_paused() {
-                    self.audio.player.play();
-                } else {
-                    self.audio.player.pause();
-                }
-            }
+            Action::Play => self.set_play(true),
+            Action::Pause => self.set_play(false),
+            Action::PlayPause => self.set_play(self.audio.player.is_paused()),
             Action::Previous => {}
             Action::Next => self.audio.player.stop(),
-            Action::SetLoop(l) => self.queue.lock().unwrap().loop_context = l,
-            Action::SetVolume(vol) => self.audio.set_volume(vol),
+            Action::SetLoop(l) => {
+                self.queue.lock().unwrap().loop_context = l;
+                self.state.update(|s| s.is_looping = l);
+            }
+            Action::SetVolume(vol) => {
+                self.audio.set_volume(vol);
+                self.state.update(|s| s.volume = vol);
+            }
             Action::SetPosition(pos) => {
                 let res = self.audio.player.try_seek(Duration::from_secs_f32(pos));
                 if let Err(err) = res {
                     error!(err = err.to_string(), "Failed to seek");
                 }
+
+                self.send_position_update();
             }
         }
-
-        self.send_updated_state().unwrap();
     }
 
     pub fn queue(&self) -> Arc<std::sync::Mutex<PlayQueue>> {

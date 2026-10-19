@@ -10,8 +10,7 @@ export const useAppStore = defineStore("app", {
   actions: {
     getItemArtUrl(item: { id: GlobalItemId; image_tag?: string | null }, maxSize?: number) {
       const query = new URLSearchParams();
-      if (item.image_tag)
-        query.set("tag", item.image_tag);
+      if (item.image_tag) query.set("tag", item.image_tag);
 
       if (maxSize) {
         query.set("maxWidth", String(maxSize));

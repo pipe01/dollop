@@ -12,6 +12,7 @@
       opacity: 0;
       transform: translateY(-20px);
     }
+
     100% {
       opacity: 1;
       transform: translateY(0);
@@ -25,9 +26,22 @@
       opacity: 0;
       transform: translateX(-10px);
     }
+
     100% {
       opacity: 1;
       transform: translateX(0);
+    }
+  }
+
+  --animate-ring: ring 5s linear infinite;
+
+  @keyframes ring {
+    0% {
+      stroke-dashoffset: 0;
+    }
+
+    100% {
+      stroke-dashoffset: var(--ring-circumference);
     }
   }
 }

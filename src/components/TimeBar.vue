@@ -9,6 +9,7 @@
       update-on-release
       type="time"
       :total-duration="duration ?? 0"
+      :disabled="!canSeek"
     />
 
     <span @click="timeLeftMode = !timeLeftMode" class="w-10 text-xs text-[#b3b3b3]">{{
@@ -33,6 +34,7 @@ const emit = defineEmits<{
 }>();
 
 const props = defineProps<{
+  canSeek: boolean;
   duration?: number;
   position?: number;
 }>();

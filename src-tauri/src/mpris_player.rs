@@ -57,7 +57,6 @@ impl MprisWrapper {
         } else {
             LoopStatus::None
         };
-        state.position = f32_to_time(new_state.position);
 
         state.metadata = match &new_state.current_track {
             Some(song) => {
@@ -86,6 +85,10 @@ impl MprisWrapper {
             Property::LoopStatus(state.loop_status),
             Property::Metadata(state.metadata.clone()),
         ]
+    }
+
+    pub fn update_position(&self, pos: f32) {
+        self.state.lock().unwrap().position = f32_to_time(pos);
     }
 }
 
@@ -226,7 +229,7 @@ impl mpris_server::PlayerInterface for MprisWrapper {
     }
 
     async fn volume(&self) -> fdo::Result<Volume> {
-        Ok(self.player.lock().unwrap().state().volume as Volume)
+        Ok(self.player.lock().unwrap().state.current().volume as Volume)
     }
 
     async fn set_volume(&self, volume: Volume) -> zbus::Result<()> {

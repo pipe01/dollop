@@ -140,6 +140,14 @@ impl JellyfinItem for Song {
     }
 }
 
+impl PartialEq for Song {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
+impl Eq for Song {}
+
 impl From<Box<BaseItemDto>> for Song {
     fn from(value: Box<BaseItemDto>) -> Self {
         Self {

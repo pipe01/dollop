@@ -32,7 +32,7 @@
           class="grid grid-cols-[auto_1fr] items-center ps-2"
           v-if="currentPlayingAlbum && playerState?.current_track"
         >
-          <img class="size-14 rounded-md object-cover" :src="app.getItemArtUrl(playerState.current_track)" />
+          <img class="size-14 rounded-md object-cover" :src="app.getItemArtUrl(playerState.current_track, 56)" />
 
           <div class="ms-3 flex min-w-0 flex-col">
             <p class="truncate text-sm">
@@ -53,9 +53,10 @@
       <PlayerControlBar
         v-if="playerState"
         :playing="playerState.playing"
-        :state-update-time="playerState.updatedAt"
         :current-duration="playerState.current_track?.duration"
-        :current-position="playerState.position"
+        :current-position="playbackPosition.position"
+        :state-update-time="playbackPosition.updatedAt"
+        :load-state="playerState.load_state"
         @pause="playerAction('Pause')"
         @play="playerAction('Play')"
         @next="playerAction('Next')"
@@ -66,6 +67,7 @@
         :can-previous="!!playerState.current_track"
         :can-next="!!playerState.current_track"
         :can-repeat="!!playerState.current_track"
+        :can-seek="playerState.load_state == 'Loaded'"
         :is-repeat="playerState.is_looping"
         v-on:update:is-repeat="setLooping"
       />
@@ -117,14 +119,20 @@ useEventListener(window, "keydown", async (e) => {
   }
 });
 
-const playerState = ref<State & { updatedAt: number }>();
+const playerState = ref<State>();
+const playbackPosition = ref<{ position: number; updatedAt: number }>({ position: 0, updatedAt: performance.now() });
 
-listen("player-state", (s) => (playerState.value = { ...(s.payload as State), updatedAt: performance.now() }));
+listen<State>("player-state", (s) => (playerState.value = s.payload));
 async function refreshState() {
   const state = await playerGetState();
-  playerState.value = { ...state, updatedAt: performance.now() };
+  playerState.value = state;
 }
 refreshState();
+
+listen<number>(
+  "playback-position",
+  (e) => (playbackPosition.value = { position: e.payload, updatedAt: performance.now() }),
+);
 
 const currentPlayingAlbum = computedAsync(async () => {
   if (playerState.value?.current_track) return await libraryGetAlbum(playerState.value.current_track.album_id);
@@ -132,7 +140,7 @@ const currentPlayingAlbum = computedAsync(async () => {
 });
 
 async function onSeek(pos: number) {
-  playerState.value!.position = pos;
+  playbackPosition.value = { position: pos, updatedAt: performance.now() };
   await playerAction({ SetPosition: pos });
 }
 

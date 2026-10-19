@@ -9,7 +9,7 @@ use crate::{
     jellyfin::{Jellyfin, JellyfinError},
     library::{Library, LibraryError},
     mpris_player::{MprisWrapper, f32_to_time},
-    player::{Event, QueuePlayer},
+    player::{Event, LoadState, QueuePlayer},
     settings::SettingsContainer,
 };
 
@@ -178,9 +178,13 @@ impl AppState {
                         let changes = server.imp().update(&state, album, art_url);
 
                         let _ = server.properties_changed(changes).await;
+                    }
+                    Event::PositionUpdate(pos) => {
+                        server.imp().update_position(pos);
+
                         let _ = server
                             .emit(mpris_server::Signal::Seeked {
-                                position: f32_to_time(state.position),
+                                position: f32_to_time(pos),
                             })
                             .await;
                     }
@@ -208,6 +212,13 @@ impl AppState {
                 match event {
                     Event::StateUpdate(state) => {
                         app.emit("player-state", &state).unwrap();
+
+                        if let LoadState::Prefetching = state.load_state {
+                            app.emit("playback-position", 0.0).unwrap();
+                        }
+                    }
+                    Event::PositionUpdate(pos) => {
+                        app.emit("playback-position", pos).unwrap();
                     }
                 }
             }

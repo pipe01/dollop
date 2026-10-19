@@ -6,8 +6,8 @@ export interface State {
   playing: boolean;
   has_next: boolean;
   is_looping: boolean;
-  position: number;
   volume: number;
+  load_state: LoadState;
 }
 
 export interface Song {
@@ -37,6 +37,12 @@ export interface Album {
 }
 
 export type GlobalItemId = [ItemKind, string];
+
+export type LoadState =
+  | "None"
+  | "Loaded"
+  | "Prefetching"
+  | "Downloading";
 
 export type Action =
   | "Play"

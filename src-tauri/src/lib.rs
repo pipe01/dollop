@@ -236,7 +236,15 @@ async fn player_action(state: State<'_, RwLock<AppState>>, action: Action) -> Re
 
 #[tauri::command]
 async fn player_get_state(state: State<'_, RwLock<AppState>>) -> Result<player::State, ()> {
-    Ok(state.read().await.player().unwrap().lock().unwrap().state())
+    Ok(state
+        .read()
+        .await
+        .player()
+        .unwrap()
+        .lock()
+        .unwrap()
+        .state
+        .current())
 }
 
 #[derive(Parser, Debug)]
