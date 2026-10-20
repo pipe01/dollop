@@ -46,7 +46,7 @@ impl PlayQueue {
     }
 
     #[instrument(skip(self), ret)]
-    fn dequeue(&mut self) -> Option<(Song, bool)> {
+    fn next(&mut self) -> Option<(Song, bool)> {
         debug!(
             next = self.next_context_pos,
             has_queued = !self.up_next.is_empty(),
@@ -360,7 +360,7 @@ impl QueuePlayer {
 
                 // Get next song, waiting if necessary
                 let (next, should_play) = loop {
-                    let next = this.queue.lock().unwrap().dequeue();
+                    let next = this.queue.lock().unwrap().next();
                     if let Some(next) = next {
                         break next;
                     } else {
