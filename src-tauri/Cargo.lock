@@ -4156,6 +4156,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 [[package]]
 name = "stream-download"
 version = "0.24.4"
+source = "git+https://github.com/pipe01/stream-download-rs?branch=cancellation#64b18c2da4e87fa8e1d52b895b7be7f6929e2849"
 dependencies = [
  "bytes",
  "educe",

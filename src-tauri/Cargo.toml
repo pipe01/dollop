@@ -29,8 +29,7 @@ anyhow = "1.0.104"
 thiserror = "2.0.21"
 tokio = "1"
 rodio = "0.23.0"
-# stream-download = { git = "https://github.com/pipe01/stream-download-rs", branch = "cancellation" }
-stream-download = { path = "/var/home/pipe/git/stream-download-rs/crates/stream-download" }
+stream-download = { git = "https://github.com/pipe01/stream-download-rs", branch = "cancellation" }
 tracing = "0.1"
 tracing-subscriber = "0.3"
 futures-util = "0.3.34"
