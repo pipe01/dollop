@@ -9,6 +9,7 @@ use stream_download::{
     StreamDownload, StreamPhase, http::HttpStream, storage::temp::TempStorageProvider,
 };
 use tokio::sync::{Notify, broadcast};
+use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, instrument, warn};
 
 use crate::library::Song;
@@ -107,6 +108,8 @@ struct AudioPlayer {
     http_client: reqwest::Client,
     linear_volume: RwLock<f32>,
     state: StateContainer,
+
+    download_cancel: Arc<Mutex<Option<CancellationToken>>>,
 }
 
 impl AudioPlayer {
@@ -120,52 +123,85 @@ impl AudioPlayer {
             http_client,
             linear_volume: RwLock::new(0.0),
             state,
+            download_cancel: Arc::new(Mutex::new(None)),
         };
         inst.set_volume(0.5);
         inst
     }
 
-    async fn play_url(&self, url: &str) -> Result<(), Box<dyn std::error::Error>> {
+    async fn play_url(&self, url: &str) -> Result<bool, Box<dyn std::error::Error>> {
         self.player.clear();
         self.state.update(|s| s.load_state = LoadState::Prefetching);
 
+        debug!(url, "Creating stream");
+
         let stream = HttpStream::new(self.http_client.clone(), url.parse().unwrap()).await?;
 
-        debug!(url, "Initiating stream download");
+        debug!("Initiating stream download");
 
-        let state = self.state.clone();
-        let reader = StreamDownload::from_stream(
-            stream,
-            TempStorageProvider::new(),
-            stream_download::Settings::default().on_progress(move |_, stream_state, _| {
-                state.update(|s| {
-                    s.load_state = match stream_state.phase {
-                        StreamPhase::Complete => LoadState::Loaded,
-                        StreamPhase::Downloading { .. } => LoadState::Downloading,
-                        StreamPhase::Prefetching { .. } => LoadState::Prefetching,
-                        _ => unreachable!(),
+        let cancel = CancellationToken::new();
+        *self.download_cancel.lock().unwrap() = Some(cancel.clone());
+
+        let reader = {
+            let state = self.state.clone();
+            let cancel = cancel.clone();
+
+            debug!("Creating stream reader");
+
+            StreamDownload::from_stream(
+                stream,
+                TempStorageProvider::new(),
+                stream_download::Settings::default()
+                    .cancellation_token(cancel)
+                    .on_progress(move |_, stream_state, _| {
+                        state.update(|s| {
+                            debug!(phase = ?stream_state.phase, "download");
+                            s.load_state = match stream_state.phase {
+                                StreamPhase::Complete => LoadState::Loaded,
+                                StreamPhase::Downloading { .. } => LoadState::Downloading,
+                                StreamPhase::Prefetching { .. } => LoadState::Prefetching,
+                                _ => unreachable!(),
+                            };
+                        });
+                    }),
+            )
+            .await?
+        };
+
+        let success = {
+            let player = self.player.clone();
+            let state = self.state.clone();
+
+            tokio::task::spawn_blocking(move || {
+                let result = rodio::Decoder::builder()
+                    .with_data(reader)
+                    .with_seekable(true)
+                    .build();
+
+                match result {
+                    Ok(source) => {
+                        player.append(source);
+                        true
                     }
-                });
-            }),
-        )
-        .await?;
+                    Err(err) => {
+                        if !cancel.is_cancelled() {
+                            error!(?err, "Failed to decode stream");
+                        } else {
+                            debug!(?err, "Stream decode failed, presumably because of cancel");
+                        }
+                        player.stop();
 
-        let player = self.player.clone();
-        tokio::task::spawn_blocking(move || {
-            let source = rodio::Decoder::builder()
-                .with_data(reader)
-                .with_seekable(true)
-                .build()
-                .unwrap();
-            player.append(source);
-        })
-        .await?;
-
-        debug!(url, "Starting player");
+                        state.update(|s| s.load_state = LoadState::None);
+                        false
+                    }
+                }
+            })
+            .await?
+        };
 
         let _ = self.player.try_seek(Duration::ZERO);
 
-        Ok(())
+        Ok(success)
     }
 
     async fn sleep_until_end(&self) {
@@ -189,6 +225,16 @@ impl AudioPlayer {
 
         self.player.set_volume(amplitude);
     }
+
+    fn cancel_download(&self) {
+        debug!("Cancelling audio download");
+
+        if let Some(token) = self.download_cancel.lock().unwrap().as_ref() {
+            token.cancel();
+
+            self.state.update(|s| s.load_state = LoadState::None);
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -201,6 +247,7 @@ pub enum Action {
     SetLoop(bool),
     SetVolume(f32),
     SetPosition(f32),
+    Stop,
 }
 
 #[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -328,19 +375,26 @@ impl QueuePlayer {
                 this.state.update(|s| s.current_track = Some(next.clone()));
 
                 let url = format!("{}/Audio/{}/stream", this.base_url.clone(), next.id.1);
-                if let Err(e) = this.audio.play_url(url.as_str()).await {
-                    error!("play_url failed: {e}");
-                    continue;
+                let success = match this.audio.play_url(url.as_str()).await {
+                    Err(e) => {
+                        error!("play_url failed: {e}");
+                        continue;
+                    }
+                    Ok(s) => s,
+                };
+
+                if success {
+                    if should_play {
+                        this.do_action(Action::Play);
+                    }
+
+                    debug!("Sleeping until track end");
+                    this.audio.sleep_until_end().await;
+
+                    debug!("Track ended");
+                } else {
+                    debug!("Failed to start track play");
                 }
-
-                if should_play {
-                    this.do_action(Action::Play);
-                }
-
-                debug!("Sleeping until track end");
-                this.audio.sleep_until_end().await;
-
-                debug!("Track ended");
             }
         });
     }
@@ -388,7 +442,10 @@ impl QueuePlayer {
             Action::Pause => self.set_play(false),
             Action::PlayPause => self.set_play(self.audio.player.is_paused()),
             Action::Previous => {}
-            Action::Next => self.audio.player.stop(),
+            Action::Next => {
+                self.audio.cancel_download();
+                self.audio.player.stop();
+            }
             Action::SetLoop(l) => {
                 self.queue.lock().unwrap().loop_context = l;
                 self.state.update(|s| s.is_looping = l);
@@ -404,6 +461,11 @@ impl QueuePlayer {
                 }
 
                 self.send_position_update();
+            }
+            Action::Stop => {
+                self.queue.lock().unwrap().clear();
+                self.audio.cancel_download();
+                self.audio.player.stop();
             }
         }
     }

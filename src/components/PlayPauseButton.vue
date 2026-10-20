@@ -4,7 +4,7 @@
     :class="{ 'opacity-50': disabled, 'pointer-events-none': disabled }"
   >
     <FontAwesomeIcon
-      :icon="isPrefetching ? faCircleNotch : playing ? faPause : faPlay"
+      :icon="isPrefetching ? faCircleNotch : !disabled && playing ? faPause : faPlay"
       :spin="isPrefetching"
       class="text-black"
     />

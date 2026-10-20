@@ -52,7 +52,8 @@ export type Action =
   | "Next"
   | { SetLoop: boolean }
   | { SetVolume: number }
-  | { SetPosition: number };
+  | { SetPosition: number }
+  | "Stop";
 
 export type ItemKind =
   | "Song"
