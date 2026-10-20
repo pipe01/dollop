@@ -1,10 +1,11 @@
-import { GlobalItemId } from "@/generated/types";
+import { GlobalItemId, State } from "@/generated/types";
 import { defineStore } from "pinia";
 
 export const useAppStore = defineStore("app", {
   state() {
     return {
       baseUrl: "",
+      playerState: null as (State | null),
     };
   },
   actions: {

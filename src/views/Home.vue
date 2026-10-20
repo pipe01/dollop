@@ -30,52 +30,52 @@
       <div>
         <div
           class="grid grid-cols-[auto_1fr] items-center ps-2"
-          v-if="currentPlayingAlbum && playerState?.current_track"
+          v-if="currentPlayingAlbum && app.playerState?.current_track"
         >
-          <img class="size-14 rounded-md object-cover" :src="app.getItemArtUrl(playerState.current_track, 56)" />
+          <img class="size-14 rounded-md object-cover" :src="app.getItemArtUrl(app.playerState.current_track, 56)" />
 
           <div class="ms-3 flex min-w-0 flex-col">
             <p class="truncate text-sm">
               <router-link
                 class="hover:underline"
-                :to="{ name: 'album', params: { id: playerState.current_track.album_id[1] } }"
+                :to="{ name: 'album', params: { id: app.playerState.current_track.album_id[1] } }"
               >
-                {{ playerState.current_track.title }}
+                {{ app.playerState.current_track.title }}
               </router-link>
             </p>
             <p class="truncate text-sm opacity-60">
-              {{ playerState.current_track.artists.join(", ") }}
+              {{ app.playerState.current_track.artists.join(", ") }}
             </p>
           </div>
         </div>
       </div>
 
       <PlayerControlBar
-        v-if="playerState"
-        :playing="playerState.playing"
-        :current-duration="playerState.current_track?.duration"
+        v-if="app.playerState"
+        :playing="app.playerState.playing"
+        :current-duration="app.playerState.current_track?.duration"
         :current-position="playbackPosition.position"
         :state-update-time="playbackPosition.updatedAt"
-        :load-state="playerState.load_state"
+        :load-state="app.playerState.load_state"
         @pause="playerAction('Pause')"
         @play="playerAction('Play')"
         @next="playerAction('Next')"
         @previous="playerAction('Previous')"
         @seek="onSeek"
-        :can-play="!!playerState.current_track"
-        :can-shuffle="!!playerState.current_track"
-        :can-previous="!!playerState.current_track"
-        :can-next="!!playerState.current_track"
-        :can-repeat="!!playerState.current_track"
-        :can-seek="playerState.load_state == 'Loaded'"
-        :is-repeat="playerState.is_looping"
+        :can-play="!!app.playerState.current_track"
+        :can-shuffle="!!app.playerState.current_track"
+        :can-previous="!!app.playerState.current_track"
+        :can-next="!!app.playerState.current_track"
+        :can-repeat="!!app.playerState.current_track"
+        :can-seek="app.playerState.load_state == 'Loaded'"
+        :is-repeat="app.playerState.is_looping"
         v-on:update:is-repeat="setLooping"
       />
 
       <div class="flex justify-end pe-2">
         <FontAwesomeIcon :icon="faVolume" class="me-2 text-gray-400" />
         <Slider
-          :model-value="playerState?.volume ?? 0"
+          :model-value="app.playerState?.volume ?? 0"
           type="percentage"
           @update:model-value="setVolume"
           class="w-25"
@@ -119,13 +119,12 @@ useEventListener(window, "keydown", async (e) => {
   }
 });
 
-const playerState = ref<State>();
 const playbackPosition = ref<{ position: number; updatedAt: number }>({ position: 0, updatedAt: performance.now() });
 
-listen<State>("player-state", (s) => (playerState.value = s.payload));
+listen<State>("player-state", (s) => (app.playerState = s.payload));
 async function refreshState() {
   const state = await playerGetState();
-  playerState.value = state;
+  app.playerState = state;
 }
 refreshState();
 
@@ -135,7 +134,7 @@ listen<number>(
 );
 
 const currentPlayingAlbum = computedAsync(async () => {
-  if (playerState.value?.current_track) return await libraryGetAlbum(playerState.value.current_track.album_id);
+  if (app.playerState?.current_track) return await libraryGetAlbum(app.playerState.current_track.album_id);
   return null;
 });
 
@@ -145,7 +144,7 @@ async function onSeek(pos: number) {
 }
 
 async function setVolume(volume: number) {
-  playerState.value!.volume = volume;
+  app.playerState!.volume = volume;
   await playerAction({ SetVolume: volume });
 }
 
