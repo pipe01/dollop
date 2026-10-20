@@ -17,6 +17,7 @@
         v-if="item"
         class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6"
         :to="{ name: kind == 'Album' ? 'album' : 'playlist', params: { id: item.id[1] } }"
+        :data-playing="isEqual(app.playerState?.current_track?.album_id, item.id) ? true : undefined"
         active-class="bg-white/10 hover:bg-white/25!"
       >
         <div class="relative size-12 overflow-hidden rounded-md">
@@ -34,7 +35,7 @@
         </div>
 
         <div class="flex min-w-0 flex-col">
-          <p class="truncate text-sm">
+          <p class="truncate text-sm group-data-playing:text-blue-400">
             <MatchHighlighter :text="item.title" :query="searchQuery" />
           </p>
           <p class="truncate text-sm text-white/75">
@@ -83,6 +84,7 @@ import { useEmitterOn } from "@/events";
 import { ItemKind } from "@/generated/types";
 import { isAlbum, type SongContainer } from "@/utils";
 import MatchHighlighter from "./MatchHighlighter.ts";
+import { isEqual } from "lodash";
 
 const props = defineProps<{
   kind: ItemKind;

@@ -65,11 +65,14 @@
           'rounded-t-none': selectedSongIndices.has(i - 2),
         }"
         :data-selected="!loadingSongs && selectedSongIndices.has(i - 1) ? true : undefined"
+        :data-playing="
+          songs?.[i - 1] && app.playerState?.current_track?.id[1] == songs?.[i - 1]?.id[1] ? true : undefined
+        "
         @click="(e) => onItemClicked(e, i - 1)"
         @dblclick="startPlaySong(i - 1)"
       >
         <div class="grid items-center px-4 opacity-80">
-          <span class="group-hover:hidden">{{ i }}</span>
+          <span class="group-hover:hidden group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-blue-300">{{ i }}</span>
           <span class="-ms-1 not-group-hover:hidden" @click="startPlaySong(i - 1)">
             <FontAwesomeIcon :icon="faPlay" size="sm" />
           </span>
@@ -86,7 +89,7 @@
               />
 
               <div>
-                <p>{{ songs[i - 1].title }}</p>
+                <p class="group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-sky-300">{{ songs[i - 1].title }}</p>
                 <p class="text-sm text-white/70">{{ songs[i - 1].artists.join(", ") }}</p>
               </div>
             </div>
