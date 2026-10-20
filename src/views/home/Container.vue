@@ -44,58 +44,63 @@
     </div>
 
     <div
-      class="to-panel bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
+      class="to-panel flex flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
       :style="{ '--tw-gradient-from': hslToCSS(accentColor, 0.15) }"
+      ref="itemsContainer"
     >
-      <div class="grid auto-rows-14 grid-cols-[3em_1fr_auto] grid-rows-[3rem]">
+      <div class="grid h-12 grid-cols-[3em_1fr_auto]">
         <div class="mb-4 grid items-center border-b border-b-white/15 px-4 text-sm text-white/75">#</div>
         <div class="mb-4 grid items-center border-b border-b-white/15 text-sm text-white/75">Title</div>
         <div class="mb-4 grid items-center justify-end border-b border-b-white/15 pe-4 text-sm text-white/75">
           <FontAwesomeIcon :icon="faClock" />
         </div>
+      </div>
 
-        <div
-          v-for="i in container?.song_count ?? 15"
-          class="group contents"
-          :class="{ 'pointer-events-none': loadingSongs }"
-          @dblclick="startPlaySong(i - 1)"
-        >
-          <div class="grid items-center rounded-l-md px-4 opacity-80 group-hover:bg-white/7">
-            <span class="group-hover:hidden">{{ i }}</span>
-            <span class="-ms-1 not-group-hover:hidden" @click="startPlaySong(i - 1)">
-              <FontAwesomeIcon :icon="faPlay" size="sm" />
-            </span>
-          </div>
-          <div class="flex flex-col justify-center group-hover:bg-white/7">
-            <template v-if="songs?.[i - 1] && !loadingSongs">
-              <div class="flex items-center">
-                <img
-                  v-if="showAlbumCovers"
-                  :src="app.getItemArtUrl(songs[i - 1], 40)"
-                  class="me-2.5 rounded-md"
-                  width="40"
-                  height="40"
-                />
+      <div
+        v-for="i in container?.song_count ?? 15"
+        class="group grid h-14 grid-cols-[3em_1fr_auto] rounded-sm font-medium hover:bg-white/15 data-selected:bg-white/35"
+        :class="{
+          'pointer-events-none': loadingSongs,
+          'rounded-b-none': selectedSongIndices.has(i),
+          'rounded-t-none': selectedSongIndices.has(i - 2),
+        }"
+        :data-selected="!loadingSongs && selectedSongIndices.has(i - 1) ? true : undefined"
+        @click="(e) => onItemClicked(e, i - 1)"
+        @dblclick="startPlaySong(i - 1)"
+      >
+        <div class="grid items-center px-4 opacity-80">
+          <span class="group-hover:hidden">{{ i }}</span>
+          <span class="-ms-1 not-group-hover:hidden" @click="startPlaySong(i - 1)">
+            <FontAwesomeIcon :icon="faPlay" size="sm" />
+          </span>
+        </div>
+        <div class="flex flex-col justify-center">
+          <template v-if="songs?.[i - 1] && !loadingSongs">
+            <div class="flex items-center">
+              <img
+                v-if="showAlbumCovers"
+                :src="app.getItemArtUrl(songs[i - 1], 40)"
+                class="me-2.5 rounded-md"
+                width="40"
+                height="40"
+              />
 
-                <div>
-                  <p>{{ songs[i - 1].title }}</p>
-                  <p class="text-sm text-white/70">{{ songs[i - 1].artists.join(", ") }}</p>
-                </div>
+              <div>
+                <p>{{ songs[i - 1].title }}</p>
+                <p class="text-sm text-white/70">{{ songs[i - 1].artists.join(", ") }}</p>
               </div>
-            </template>
-            <div
-              v-else
-              class="h-3 animate-pulse rounded-sm bg-white/40"
-              :style="{ width: 100 + (Math.sin(i * 2) + 1) * 50 + 'px' }"
-            ></div>
-          </div>
+            </div>
+          </template>
           <div
-            class="grid items-center rounded-r-md pe-3 text-end font-mono text-sm text-white/70 group-hover:bg-white/7"
-          >
-            <template v-if="songs?.[i - 1] && !loadingSongs">
-              {{ formatDurationShort(songs[i - 1].duration) }}
-            </template>
-          </div>
+            v-else
+            class="h-3 animate-pulse rounded-sm bg-white/40"
+            :style="{ width: 100 + (Math.sin(i * 2) + 1) * 50 + 'px' }"
+          ></div>
+        </div>
+        <div class="grid items-center pe-3 text-end font-mono text-sm text-white/70">
+          <template v-if="songs?.[i - 1] && !loadingSongs">
+            {{ formatDurationShort(songs[i - 1].duration) }}
+          </template>
         </div>
       </div>
     </div>
@@ -103,9 +108,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from "vue";
+import { computed, onUnmounted, reactive, ref, useTemplateRef, watch } from "vue";
 import { Vibrant } from "node-vibrant/browser";
-import { computedAsync } from "@vueuse/core";
+import { computedAsync, onClickOutside } from "@vueuse/core";
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faCopy } from "@fortawesome/free-regular-svg-icons/faCopy";
@@ -210,6 +215,21 @@ async function startPlaySong(index: number) {
       globalId.value,
       songs.value!.findIndex((s) => s.id[1] == song.id[1]),
     );
+  }
+}
+
+const itemsContainerEl = useTemplateRef("itemsContainer");
+const selectedSongIndices = reactive(new Set<number>());
+
+onClickOutside(itemsContainerEl, () => selectedSongIndices.clear());
+
+function onItemClicked(e: MouseEvent, index: number) {
+  if (e.button == 0) {
+    if (!e.ctrlKey) {
+      selectedSongIndices.clear();
+    }
+
+    selectedSongIndices.add(index);
   }
 }
 </script>

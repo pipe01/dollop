@@ -15,7 +15,7 @@
     <template v-slot:item="{ item, index }">
       <router-link
         v-if="item"
-        class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 hover:bg-white/6"
+        class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6"
         :to="{ name: kind == 'Album' ? 'album' : 'playlist', params: { id: item.id[1] } }"
         active-class="bg-white/10 hover:bg-white/25!"
       >
