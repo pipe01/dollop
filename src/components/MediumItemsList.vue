@@ -34,9 +34,11 @@
         </div>
 
         <div class="flex min-w-0 flex-col">
-          <p class="truncate text-sm">{{ item.title }}</p>
+          <p class="truncate text-sm">
+            <MatchHighlighter :text="item.title" :query="searchQuery" />
+          </p>
           <p class="truncate text-sm text-white/75">
-            {{ isAlbum(item) ? item.artists.join(", ") : "Playlist" }}
+            <MatchHighlighter :text="isAlbum(item) ? item.artists.join(', ') : 'Playlist'" :query="searchQuery" />
           </p>
         </div>
       </router-link>
@@ -80,6 +82,7 @@ import { useAppStore } from "@/state/app";
 import { useEmitterOn } from "@/events";
 import { ItemKind } from "@/generated/types";
 import { isAlbum, type SongContainer } from "@/utils";
+import MatchHighlighter from "./MatchHighlighter.ts";
 
 const props = defineProps<{
   kind: ItemKind;
