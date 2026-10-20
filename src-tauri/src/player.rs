@@ -384,9 +384,11 @@ impl QueuePlayer {
                 };
 
                 if success {
-                    if should_play {
-                        this.do_action(Action::Play);
-                    }
+                    this.do_action(if should_play {
+                        Action::Play
+                    } else {
+                        Action::Pause
+                    });
 
                     debug!("Sleeping until track end");
                     this.audio.sleep_until_end().await;
