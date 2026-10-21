@@ -12,7 +12,7 @@ use tokio::sync::{Notify, broadcast};
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, instrument, warn};
 
-use crate::library::Song;
+use crate::library::{GlobalItemId, Song};
 
 pub struct PlayQueue {
     context: Vec<Song>,
@@ -78,12 +78,6 @@ impl PlayQueue {
     }
 
     pub fn set_context(&mut self, context: Vec<Song>, starting_pos: usize) {
-        debug!(
-            count = context.len(),
-            start = starting_pos,
-            "Set queue context"
-        );
-
         self.context = context;
         self.set_context_pos(starting_pos);
     }
@@ -262,6 +256,7 @@ pub enum LoadState {
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
 pub struct State {
     pub current_track: Option<Song>,
+    pub current_context: Option<GlobalItemId>,
     pub playing: bool,
     pub has_next: bool,
     pub is_looping: bool,
@@ -472,7 +467,19 @@ impl QueuePlayer {
         }
     }
 
-    pub fn queue(&self) -> Arc<std::sync::Mutex<PlayQueue>> {
-        self.queue.clone()
+    pub fn set_context(&self, context: Vec<Song>, context_id: GlobalItemId, starting_pos: usize) {
+        debug!(
+            count = context.len(),
+            id = %context_id,
+            start = starting_pos,
+            "Set queue context"
+        );
+
+        self.state.update(|s| s.current_context = Some(context_id));
+
+        self.queue
+            .lock()
+            .unwrap()
+            .set_context(context, starting_pos);
     }
 }

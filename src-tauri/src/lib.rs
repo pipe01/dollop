@@ -212,11 +212,7 @@ async fn player_set_context(
     let player = state.player().unwrap().lock().unwrap();
 
     player.stop();
-
-    let queue = player.queue();
-    let mut queue = queue.lock().unwrap();
-
-    queue.set_context(context, play_index);
+    player.set_context(context, context_id, play_index);
 
     Ok(())
 }

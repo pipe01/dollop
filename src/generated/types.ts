@@ -3,6 +3,7 @@
 
 export interface State {
   current_track: Song | null;
+  current_context: GlobalItemId | null;
   playing: boolean;
   has_next: boolean;
   is_looping: boolean;

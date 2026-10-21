@@ -161,8 +161,8 @@ impl AppState {
                     Event::StateUpdate(state) => {
                         let album = match &state.current_track {
                             Some(song) => {
-                                let mut library = library.lock().await;
-                                let album = library.albums().lookup(&song.album_id);
+                                let library = library.lock().await;
+                                let album = library.albums_list.lookup(&song.album_id);
 
                                 album.cloned()
                             }

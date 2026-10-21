@@ -17,7 +17,7 @@
         v-if="item"
         class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6 active:hover:bg-black"
         :to="{ name: kind == 'Album' ? 'album' : 'playlist', params: { id: item.id[1] } }"
-        :data-playing="isEqual(app.playerState?.current_track?.album_id, item.id) ? true : undefined"
+        :data-playing="isEqual(app.playerState?.current_context, item.id) ? true : undefined"
         active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30!"
       >
         <div class="relative size-12 overflow-hidden rounded-md">

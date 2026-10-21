@@ -83,7 +83,7 @@ const isCheckingStored = ref(true);
 const isLoading = ref(false);
 const error = ref<string>();
 
-const baseUrl = ref(""); // TODO: send a /System/Ping to the URL to give instant feedback
+const baseUrl = ref("");
 const username = ref("");
 const password = ref("");
 
