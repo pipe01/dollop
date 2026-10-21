@@ -282,7 +282,11 @@ whenever(selectAll, () => {
 function onItemClicked(e: MouseEvent, index: number) {
   if (e.button == 0) {
     if (e.shiftKey && selectedSongIndices.size > 0) {
-      const startIndex = Math.max(...[...selectedSongIndices].filter((i) => i < index));
+      let startIndex = Math.max(...[...selectedSongIndices].filter((i) => i < index));
+      if (startIndex < 0) {
+        startIndex = index;
+        index = Math.min(...selectedSongIndices);
+      }
 
       for (let i = startIndex; i <= index; i++) {
         selectedSongIndices.add(i);
