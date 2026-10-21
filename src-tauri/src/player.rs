@@ -10,7 +10,7 @@ use stream_download::{
 };
 use tokio::sync::{Notify, broadcast};
 use tokio_util::sync::CancellationToken;
-use tracing::{debug, error, instrument, warn};
+use tracing::{debug, error, instrument, trace, warn};
 
 use crate::library::{GlobalItemId, Song};
 
@@ -149,7 +149,8 @@ impl AudioPlayer {
                     .cancellation_token(cancel)
                     .on_progress(move |_, stream_state, _| {
                         state.update(|s| {
-                            debug!(phase = ?stream_state.phase, "download");
+                            trace!(phase = ?stream_state.phase, "download");
+
                             s.load_state = match stream_state.phase {
                                 StreamPhase::Complete => LoadState::Loaded,
                                 StreamPhase::Downloading { .. } => LoadState::Downloading,
