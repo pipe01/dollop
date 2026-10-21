@@ -2,7 +2,7 @@
   <div class="flex h-80 flex-col overflow-y-auto">
     <ContextMenuLabel class="relative h-8 bg-[#3d3d3d] text-white/65 hover:bg-white/20">
       <label class="absolute z-1 flex size-8 items-center justify-center rounded-full" for="contextMenuPlaylists">
-        <FontAwesomeIcon :icon="faSearch" />
+        <Search size="sm" />
       </label>
 
       <div class="grid h-full grid-cols-[1fr_auto] rounded-md ps-8">
@@ -14,7 +14,7 @@
         />
 
         <button v-if="searchQuery" class="me-2 cursor-pointer" @click="searchQuery = ''">
-          <FontAwesomeIcon :icon="faX" size="sm" />
+          <X size="sm" />
         </button>
       </div>
     </ContextMenuLabel>
@@ -39,10 +39,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { ContextMenuItem, ContextMenuLabel, ContextMenuSeparator } from "reka-ui";
-
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { faSearch } from "@fortawesome/free-solid-svg-icons/faSearch";
-import { faX } from "@fortawesome/free-solid-svg-icons/faX";
+import { Search, X } from "@boxicons/vue";
 
 import SongContainerList from "./SongContainerList.vue";
 import MatchHighlighter from "./MatchHighlighter.ts";

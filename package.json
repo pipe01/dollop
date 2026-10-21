@@ -12,14 +12,11 @@
     "check": "vue-tsc --noEmit"
   },
   "dependencies": {
+    "@boxicons/vue": "^1.0.1",
     "@floating-ui/vue": "^2.0.1",
     "@fontsource-variable/figtree": "^5.3.0",
     "@fontsource-variable/noto-sans-jp": "^5.3.1",
     "@fontsource-variable/noto-sans-kr": "^5.3.1",
-    "@fortawesome/fontawesome-svg-core": "^7.3.1",
-    "@fortawesome/free-regular-svg-icons": "^7.3.1",
-    "@fortawesome/free-solid-svg-icons": "^7.3.1",
-    "@fortawesome/vue-fontawesome": "^3.3.3",
     "@tailwindcss/vite": "^4.3.3",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2",

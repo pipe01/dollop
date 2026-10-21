@@ -9,17 +9,14 @@
     ]"
     @mouseup="onMouseUp"
   >
-    <FontAwesomeIcon :icon="icon" />
+    <slot />
 
     <div v-if="on" class="absolute bottom-0 left-1/2 -translate-x-1/2 text-xl leading-0 text-cyan-600">•</div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { FontAwesomeIcon, IconProp } from "@fortawesome/vue-fontawesome";
-
 const props = defineProps<{
-  icon: IconProp;
   enabled: boolean;
   canToggle?: boolean;
 }>();

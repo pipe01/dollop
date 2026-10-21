@@ -3,10 +3,12 @@
     class="relative flex size-8 cursor-pointer items-center justify-center rounded-full bg-white transition-transform duration-100 hover:scale-107 active:scale-100 active:brightness-75"
     :class="{ 'opacity-50': disabled, 'pointer-events-none': disabled }"
   >
-    <FontAwesomeIcon
-      :icon="isPrefetching ? faCircleNotch : !disabled && playing ? faPause : faPlay"
-      :spin="isPrefetching"
-      class="text-black"
+    <component
+      :is="isPrefetching ? LoaderDots : !disabled && playing ? Pause : Play"
+      fill="black"
+      pack="filled"
+      :size="isPrefetching ? 'sm' : 'base'"
+      :class="{ 'animate-spin': isPrefetching }"
     />
 
     <svg
@@ -33,11 +35,8 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { LoaderDots, Pause, Play } from "@boxicons/vue";
 
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
-import { faPause } from "@fortawesome/free-solid-svg-icons/faPause";
-import { faCircleNotch } from "@fortawesome/free-solid-svg-icons/faCircleNotch";
 import { LoadState } from "@/generated/types";
 
 const props = defineProps<{

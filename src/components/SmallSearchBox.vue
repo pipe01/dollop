@@ -6,7 +6,7 @@
       @click="isShown = true"
       :for="id"
     >
-      <FontAwesomeIcon :icon="faSearch" />
+      <Search size="sm" />
     </label>
 
     <div v-if="isShown" class="animate-appear-right h-full rounded-md bg-[#2a2a2a] ps-8">
@@ -20,7 +20,7 @@
         />
 
         <button class="me-2 cursor-pointer" @click="onCancel">
-          <FontAwesomeIcon :icon="faX" size="sm" />
+          <X size="sm" />
         </button>
       </div>
     </div>
@@ -29,10 +29,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
-
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { faSearch } from "@fortawesome/free-solid-svg-icons/faSearch";
-import { faX } from "@fortawesome/free-solid-svg-icons/faX";
+import { Search, X } from "@boxicons/vue";
 
 const id = "search" + Math.round(Math.random() * 1000);
 

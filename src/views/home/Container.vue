@@ -1,6 +1,6 @@
 <template>
   <div v-if="!loadingContainer && !container" class="flex h-full flex-col items-center justify-center">
-    <FontAwesomeIcon :icon="faCircleExclamation" size="4x" />
+    <AlertCircle size="xl" />
     <h1 class="mt-6 text-3xl font-bold">Couldn't find that {{ kind.toLocaleLowerCase() }}</h1>
     <h2 class="mt-2">Search for something else?</h2>
   </div>
@@ -20,9 +20,8 @@
 
         <h1 v-if="!loadingContainer && container" class="group text-5xl font-extrabold">
           {{ container.title }}
-          <FontAwesomeIcon
-            :icon="faCopy"
-            class="-ms-2 cursor-pointer text-lg not-group-hover:invisible"
+          <Copy
+            class="inline cursor-pointer not-group-hover:invisible"
             title="Copy album name"
             @click="copy(container.title, 'album title')"
           />
@@ -52,7 +51,7 @@
         <div class="mb-4 grid items-center border-b border-b-white/15 px-4 text-sm text-white/75">#</div>
         <div class="mb-4 grid items-center border-b border-b-white/15 text-sm text-white/75">Title</div>
         <div class="mb-4 grid items-center justify-end border-b border-b-white/15 pe-4 text-sm text-white/75">
-          <FontAwesomeIcon :icon="faClock" />
+          <Clock size="xs" />
         </div>
       </div>
 
@@ -77,8 +76,8 @@
                 class="group-hover:hidden group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-blue-300"
                 >{{ i }}</span
               >
-              <span class="-ms-1 not-group-hover:hidden" @click="startPlaySong(i - 1)">
-                <FontAwesomeIcon :icon="faPlay" size="sm" />
+              <span class="-ms-1.5 not-group-hover:hidden" @click="startPlaySong(i - 1)">
+                <Play pack="filled" />
               </span>
             </div>
             <div class="flex flex-col justify-center">
@@ -116,9 +115,10 @@
         <ContextMenuPortal>
           <ContextMenuContent class="min-w-60 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
             <ContextMenuSub>
-              <ContextMenuSubTrigger class="p-2 outline-none data-highlighted:bg-white/10">
-                <FontAwesomeIcon :icon="faPlus" fixed-width class="me-1" />
+              <ContextMenuSubTrigger class="h-10 px-2 outline-none flex items-center data-highlighted:bg-white/10">
+                <Plus class="inline me-2" size="xs" />
                 Add to playlist
+                <CaretRight class="ms-auto -me-1" size="sm" />
               </ContextMenuSubTrigger>
               <ContextMenuPortal>
                 <ContextMenuSubContent class="w-70 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
@@ -127,8 +127,8 @@
               </ContextMenuPortal>
             </ContextMenuSub>
 
-            <ContextMenuItem class="p-2 outline-none data-highlighted:bg-white/10" @select="addToQueue">
-              <FontAwesomeIcon :icon="faBars" fixed-width class="me-1" />
+            <ContextMenuItem class="h-10 px-2 outline-none flex items-center data-highlighted:bg-white/10" @select="addToQueue">
+              <ListPlus class="inline me-2" size="xs" />
               Add to queue
             </ContextMenuItem>
           </ContextMenuContent>
@@ -152,14 +152,7 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "reka-ui";
-
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { faCopy } from "@fortawesome/free-regular-svg-icons/faCopy";
-import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
-import { faCircleExclamation } from "@fortawesome/free-solid-svg-icons/faCircleExclamation";
-import { faClock } from "@fortawesome/free-regular-svg-icons/faClock";
-import { faPlus } from "@fortawesome/free-solid-svg-icons/faPlus";
-import { faBars } from "@fortawesome/free-solid-svg-icons/faBars";
+import { AlertCircle, CaretRight, Clock, Copy, ListPlus, Play, Plus } from "@boxicons/vue";
 
 import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
 

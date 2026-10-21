@@ -72,8 +72,8 @@
         v-on:update:is-repeat="setLooping"
       />
 
-      <div class="flex justify-end pe-2">
-        <FontAwesomeIcon :icon="faVolume" class="me-2 text-gray-400" />
+      <div class="flex justify-end items-center pe-2">
+        <VolumeFull class="me-2 text-gray-400" size="sm" pack="filled" />
         <Slider
           :model-value="app.playerState?.volume ?? 0"
           type="percentage"
@@ -90,9 +90,7 @@
 import { ref } from "vue";
 import { computedAsync, useEventListener } from "@vueuse/core";
 import { listen } from "@tauri-apps/api/event";
-
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { faVolume } from "@fortawesome/free-solid-svg-icons/faVolume";
+import { VolumeFull } from "@boxicons/vue";
 
 import Panel from "@/components/Panel.vue";
 import ResizablePanel from "@/components/ResizablePanel.vue";

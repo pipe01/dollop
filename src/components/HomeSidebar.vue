@@ -43,7 +43,7 @@
           />
 
           <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
-            <FontAwesomeIcon :icon="faPlay" size="lg" />
+            <Play pack="filled" size="md" />
           </div>
         </div>
 
@@ -78,9 +78,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { isEqual } from "lodash";
-
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
+import { Play } from "@boxicons/vue";
 
 import SongContainerList from "./SongContainerList.vue";
 import SmallSearchBox from "@/components/SmallSearchBox.vue";

@@ -8,8 +8,8 @@
 
       <h1 class="mb-5 text-center text-4xl font-bold tracking-tighter">Welcome back</h1>
 
-      <div v-if="error" class="mb-3 bg-red-600 p-4 break-all">
-        <FontAwesomeIcon :icon="faCircleExclamation" />
+      <div v-if="error" class="mb-3 flex items-center bg-red-600 p-4 wrap-anywhere">
+        <AlertCircle pack="filled" size="sm" class="me-2 shrink-0" />
         {{ error }}
       </div>
 
@@ -24,15 +24,16 @@
             class="w-full rounded-sm border border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
             placeholder="https://myserver.com"
           />
-          <FontAwesomeIcon
+
+          <component
             v-if="urlIsValid !== null"
-            :icon="urlIsValid ? faCircleCheck : faCircleExclamation"
-            class="absolute top-1/2 ms-2 -translate-y-1/2"
+            :is="urlIsValid === true ? CheckCircle : AlertCircle"
+            class="absolute top-1/2 -right-8 -translate-y-1/2"
             :class="[urlIsValid ? 'text-green-500' : 'text-red-500']"
           />
         </div>
 
-        <label for="username" class="mb-1 text-sm font-semibold"> Username </label>
+        <label for="username" class="mb-1 text-sm font-semibold">Username</label>
         <input
           type="text"
           id="username"
@@ -41,7 +42,7 @@
           class="mb-3 rounded-sm border border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
         />
 
-        <label for="password" class="mb-1 text-sm font-semibold"> Password </label>
+        <label for="password" class="mb-1 text-sm font-semibold">Password</label>
         <input
           type="password"
           id="password"
@@ -65,10 +66,7 @@
 import { ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import debounce from "lodash/debounce";
-
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { faCircleExclamation } from "@fortawesome/free-solid-svg-icons/faCircleExclamation";
-import { faCircleCheck } from "@fortawesome/free-solid-svg-icons/faCircleCheck";
+import { AlertCircle, CheckCircle } from "@boxicons/vue";
 
 import AppIcon from "../components/AppIcon.vue";
 

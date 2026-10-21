@@ -10,8 +10,8 @@
     <div class="flex items-center justify-end">
       <Dropdown>
         <template v-slot:trigger>
-          <button class="size-12 cursor-pointer rounded-full bg-[#1f1f1f]">
-            <FontAwesomeIcon :icon="faUser" size="lg" />
+          <button class="grid size-12 cursor-pointer items-center justify-center rounded-full bg-[#1f1f1f]">
+            <User pack="filled" />
           </button>
         </template>
         <template v-slot:content>
@@ -23,12 +23,13 @@
 </template>
 
 <script setup lang="ts">
-import { logOut } from "../generated/commands.ts";
 import { useRouter } from "vue-router";
+import { User } from "@boxicons/vue";
+
+import { logOut } from "../generated/commands.ts";
+
 import Dropdown from "./Dropdown.vue";
 import DropdownItem from "./DropdownItem.vue";
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { faUser } from "@fortawesome/free-solid-svg-icons/faUser";
 import AppIcon from "./AppIcon.vue";
 
 const router = useRouter();
