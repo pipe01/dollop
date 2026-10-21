@@ -1,9 +1,11 @@
 @import "@fontsource-variable/figtree";
+@import "@fontsource-variable/noto-sans-jp";
+@import "@fontsource-variable/noto-sans-kr";
 @import "tailwindcss";
 
 @theme {
   --color-panel: #121212;
-  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree Variable", "Noto Sans JP Variable", "Noto Sans KR Variable", ui-sans-serif, system-ui, sans-serif;
 
   --animate-appear-down: appear-down 0.4s ease-out;
 
