@@ -27,8 +27,8 @@ const props = defineProps<{
   itemHeight: number;
   items: T[];
   placeholderCount: number;
-  filter: (item: T, query: TQuery) => boolean;
-  query: TQuery;
+  filter: (item: T, query?: TQuery) => boolean;
+  query?: TQuery;
 }>();
 
 const emit = defineEmits<{

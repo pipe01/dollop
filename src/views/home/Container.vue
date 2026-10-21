@@ -56,61 +56,84 @@
         </div>
       </div>
 
-      <div
-        v-for="i in container?.song_count ?? 15"
-        class="group grid h-14 grid-cols-[3em_1fr_auto] rounded-sm font-medium hover:bg-white/15 data-selected:bg-white/35"
-        :class="{
-          'pointer-events-none': loadingSongs,
-          'rounded-b-none': selectedSongIndices.has(i),
-          'rounded-t-none': selectedSongIndices.has(i - 2),
-        }"
-        :data-selected="!loadingSongs && selectedSongIndices.has(i - 1) ? true : undefined"
-        :data-playing="
-          songs?.[i - 1] && app.playerState?.current_track?.id[1] == songs?.[i - 1]?.id[1] ? true : undefined
-        "
-        @click="(e) => onItemClicked(e, i - 1)"
-        @dblclick="startPlaySong(i - 1)"
-      >
-        <div class="grid items-center px-4 opacity-80">
-          <span
-            class="group-hover:hidden group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-blue-300"
-            >{{ i }}</span
-          >
-          <span class="-ms-1 not-group-hover:hidden" @click="startPlaySong(i - 1)">
-            <FontAwesomeIcon :icon="faPlay" size="sm" />
-          </span>
-        </div>
-        <div class="flex flex-col justify-center">
-          <template v-if="songs?.[i - 1] && !loadingSongs">
-            <div class="flex items-center">
-              <img
-                v-if="showAlbumCovers"
-                :src="app.getItemArtUrl(songs[i - 1], 40)"
-                class="me-2.5 rounded-md"
-                width="40"
-                height="40"
-              />
-
-              <div>
-                <p class="group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-sky-300">
-                  {{ songs[i - 1].title }}
-                </p>
-                <p class="text-sm text-white/70">{{ songs[i - 1].artists.join(", ") }}</p>
-              </div>
-            </div>
-          </template>
+      <ContextMenuRoot v-for="i in container?.song_count ?? 15">
+        <ContextMenuTrigger>
           <div
-            v-else
-            class="h-3 animate-pulse rounded-sm bg-white/40"
-            :style="{ width: 100 + (Math.sin(i * 2) + 1) * 50 + 'px' }"
-          ></div>
-        </div>
-        <div class="grid items-center pe-3 text-end font-mono text-sm text-white/70">
-          <template v-if="songs?.[i - 1] && !loadingSongs">
-            {{ formatDurationShort(songs[i - 1].duration) }}
-          </template>
-        </div>
-      </div>
+            class="group grid h-14 grid-cols-[3em_1fr_auto] rounded-sm font-medium hover:bg-white/15 data-selected:bg-white/35"
+            :class="{
+              'pointer-events-none': loadingSongs,
+              'rounded-b-none': selectedSongIndices.has(i),
+              'rounded-t-none': selectedSongIndices.has(i - 2),
+            }"
+            :data-selected="!loadingSongs && selectedSongIndices.has(i - 1) ? true : undefined"
+            :data-playing="
+              songs?.[i - 1] && app.playerState?.current_track?.id[1] == songs?.[i - 1]?.id[1] ? true : undefined
+            "
+            @mousedown="(e) => onItemClicked(e, i - 1)"
+            @dblclick="startPlaySong(i - 1)"
+          >
+            <div class="grid items-center px-4 opacity-80">
+              <span
+                class="group-hover:hidden group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-blue-300"
+                >{{ i }}</span
+              >
+              <span class="-ms-1 not-group-hover:hidden" @click="startPlaySong(i - 1)">
+                <FontAwesomeIcon :icon="faPlay" size="sm" />
+              </span>
+            </div>
+            <div class="flex flex-col justify-center">
+              <template v-if="songs?.[i - 1] && !loadingSongs">
+                <div class="flex items-center">
+                  <img
+                    v-if="showAlbumCovers"
+                    :src="app.getItemArtUrl(songs[i - 1], 40)"
+                    class="me-2.5 rounded-md"
+                    width="40"
+                    height="40"
+                  />
+
+                  <div>
+                    <p class="group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-sky-300">
+                      {{ songs[i - 1].title }}
+                    </p>
+                    <p class="text-sm text-white/70">{{ songs[i - 1].artists.join(", ") }}</p>
+                  </div>
+                </div>
+              </template>
+              <div
+                v-else
+                class="h-3 animate-pulse rounded-sm bg-white/40"
+                :style="{ width: 100 + (Math.sin(i * 2) + 1) * 50 + 'px' }"
+              ></div>
+            </div>
+            <div class="grid items-center pe-3 text-end font-mono text-sm text-white/70">
+              <template v-if="songs?.[i - 1] && !loadingSongs">
+                {{ formatDurationShort(songs[i - 1].duration) }}
+              </template>
+            </div>
+          </div>
+        </ContextMenuTrigger>
+        <ContextMenuPortal>
+          <ContextMenuContent class="min-w-70 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
+            <ContextMenuSub>
+              <ContextMenuSubTrigger class="p-2 outline-none data-highlighted:bg-white/10">
+                <FontAwesomeIcon :icon="faPlus" fixed-width class="me-1" />
+                Add to playlist
+              </ContextMenuSubTrigger>
+              <ContextMenuPortal>
+                <ContextMenuSubContent class="w-70 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
+                  <ContextMenuPlaylistList class="p-1" />
+                </ContextMenuSubContent>
+              </ContextMenuPortal>
+            </ContextMenuSub>
+
+            <ContextMenuItem class="p-2 outline-none data-highlighted:bg-white/10" @select="addToQueue">
+              <FontAwesomeIcon :icon="faBars" fixed-width class="me-1" />
+              Add to queue
+            </ContextMenuItem>
+          </ContextMenuContent>
+        </ContextMenuPortal>
+      </ContextMenuRoot>
     </div>
   </div>
 </template>
@@ -119,15 +142,35 @@
 import { computed, onUnmounted, reactive, ref, useTemplateRef, watch } from "vue";
 import { Vibrant } from "node-vibrant/browser";
 import { computedAsync, onClickOutside } from "@vueuse/core";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuPortal,
+  ContextMenuRoot,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+} from "reka-ui";
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faCopy } from "@fortawesome/free-regular-svg-icons/faCopy";
 import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
 import { faCircleExclamation } from "@fortawesome/free-solid-svg-icons/faCircleExclamation";
 import { faClock } from "@fortawesome/free-regular-svg-icons/faClock";
+import { faPlus } from "@fortawesome/free-solid-svg-icons/faPlus";
+import { faBars } from "@fortawesome/free-solid-svg-icons/faBars";
+
+import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
 
 import { formatDuration, formatDurationShort, isAlbum } from "@/utils";
-import { libraryGetAlbum, libraryGetPlaylist, libraryGetSongs, playerSetContext } from "@/generated/commands";
+import {
+  libraryGetAlbum,
+  libraryGetPlaylist,
+  libraryGetSongs,
+  playerEnqueueSong,
+  playerSetContext,
+} from "@/generated/commands";
 import { useAppStore } from "@/state/app";
 import { emitter } from "@/events";
 import { GlobalItemId, ItemKind } from "@/generated/types";
@@ -229,7 +272,7 @@ async function startPlaySong(index: number) {
 const itemsContainerEl = useTemplateRef("itemsContainer");
 const selectedSongIndices = reactive(new Set<number>());
 
-onClickOutside(itemsContainerEl, () => selectedSongIndices.clear());
+onClickOutside(itemsContainerEl, () => selectedSongIndices.clear(), { ignore: ["[data-reka-popper-content-wrapper]"] });
 
 function onItemClicked(e: MouseEvent, index: number) {
   if (e.button == 0) {
@@ -238,6 +281,22 @@ function onItemClicked(e: MouseEvent, index: number) {
     }
 
     selectedSongIndices.add(index);
+  } else if (e.button == 2) {
+    if (!selectedSongIndices.has(index)) {
+      selectedSongIndices.clear();
+    }
+
+    selectedSongIndices.add(index);
+  }
+}
+
+async function addToQueue() {
+  if (!songs.value) return;
+
+  for (const songIndex of [...selectedSongIndices].sort((a, b) => a - b)) {
+    const song = songs.value[songIndex];
+
+    await playerEnqueueSong(song.id);
   }
 }
 </script>

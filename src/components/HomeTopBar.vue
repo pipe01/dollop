@@ -15,7 +15,7 @@
           </button>
         </template>
         <template v-slot:content>
-          <DropdownItem @click="onLogOut">Log out</DropdownItem>
+          <DropdownItem @click="onLogOut" no-icon>Log out</DropdownItem>
         </template>
       </Dropdown>
     </div>

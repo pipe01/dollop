@@ -1,0 +1,47 @@
+<template>
+  <div class="flex h-80 flex-col overflow-y-auto">
+    <ContextMenuLabel class="relative h-8 bg-[#3d3d3d] text-white/65 hover:bg-white/20">
+      <label class="absolute z-1 flex size-8 items-center justify-center rounded-full" for="contextMenuPlaylists">
+        <FontAwesomeIcon :icon="faSearch" />
+      </label>
+
+      <div class="grid h-full grid-cols-[1fr_auto] rounded-md ps-8">
+        <input
+          class="h-full min-w-0 text-sm outline-none placeholder:text-white/60"
+          v-model="searchQuery"
+          id="contextMenuPlaylists"
+          placeholder="Find a playlist"
+        />
+
+        <button v-if="searchQuery" class="me-2 cursor-pointer" @click="searchQuery = ''">
+          <FontAwesomeIcon :icon="faX" size="sm" />
+        </button>
+      </div>
+    </ContextMenuLabel>
+
+    <ContextMenuSeparator class="my-2 border-b border-white/20" />
+
+    <SongContainerList kind="Playlist" :item-height="40" :search-query="searchQuery">
+      <template v-slot="{ item }">
+        <ContextMenuItem v-if="item" class="truncate p-2.5 ps-3 outline-none data-highlighted:bg-white/10">
+          <MatchHighlighter :text="item.title" :query="searchQuery" />
+        </ContextMenuItem>
+        <ContextMenuLabel v-else class="m-3 h-3 w-1/2 animate-pulse rounded-sm bg-white/30" />
+      </template>
+    </SongContainerList>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref } from "vue";
+import { ContextMenuItem, ContextMenuLabel, ContextMenuSeparator } from "reka-ui";
+
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
+import { faSearch } from "@fortawesome/free-solid-svg-icons/faSearch";
+import { faX } from "@fortawesome/free-solid-svg-icons/faX";
+
+import SongContainerList from "./SongContainerList.vue";
+import MatchHighlighter from "./MatchHighlighter.ts";
+
+const searchQuery = ref<string>();
+</script>

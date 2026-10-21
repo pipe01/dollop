@@ -1,11 +1,7 @@
 <template>
-  <div class="mb-1 flex px-2">
-    <SmallSearchBox @input="(v) => (searchQuery = v)" />
-  </div>
-
   <PlaceholderList
     class="grow"
-    :item-height="64"
+    :item-height="itemHeight"
     :items="allItems"
     :query="searchQuery"
     :filter="filter"
@@ -13,51 +9,7 @@
     @load-more="loadMoreItems"
   >
     <template v-slot:item="{ item, index }">
-      <router-link
-        v-if="item"
-        class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6 active:hover:bg-black"
-        :to="{ name: kind == 'Album' ? 'album' : 'playlist', params: { id: item.id[1] } }"
-        :data-playing="isEqual(app.playerState?.current_context, item.id) ? true : undefined"
-        active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30!"
-      >
-        <div class="relative size-12 overflow-hidden rounded-md">
-          <img
-            class="size-full object-cover"
-            width="48"
-            height="48"
-            :src="app.getItemArtUrl(item, 48)"
-            loading="lazy"
-          />
-
-          <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
-            <FontAwesomeIcon :icon="faPlay" size="lg" />
-          </div>
-        </div>
-
-        <div class="flex min-w-0 flex-col">
-          <p class="truncate text-sm group-data-playing:text-blue-400">
-            <MatchHighlighter :text="item.title" :query="searchQuery" />
-          </p>
-          <p class="truncate text-sm text-white/75">
-            <MatchHighlighter :text="isAlbum(item) ? item.artists.join(', ') : 'Playlist'" :query="searchQuery" />
-          </p>
-        </div>
-      </router-link>
-
-      <div v-else class="grid grid-cols-[auto_1fr] items-center gap-3 p-2">
-        <div class="size-12 animate-pulse rounded-md bg-white/30"></div>
-
-        <div class="flex min-w-0 flex-col gap-2">
-          <div
-            class="h-3 animate-pulse truncate rounded-sm bg-white/30 text-sm"
-            :style="{ width: 50 + (Math.sin(index) + 1) * 50 + 'px' }"
-          ></div>
-          <div
-            class="h-3 animate-pulse truncate rounded-sm bg-white/30 text-sm"
-            :style="{ width: 30 + (Math.cos(index * 3) + 1) * 30 + 'px' }"
-          ></div>
-        </div>
-      </div>
+      <slot :item="item" :index="index" :search-query="searchQuery" />
     </template>
 
     <template v-slot:empty>
@@ -72,27 +24,23 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { faPlay } from "@fortawesome/free-solid-svg-icons/faPlay";
-
-import SmallSearchBox from "@/components/SmallSearchBox.vue";
 import PlaceholderList from "./PlaceholderList.vue";
 
 import { libraryGetAlbums, libraryGetPlaylists } from "@/generated/commands";
-import { useAppStore } from "@/state/app";
 import { useEmitterOn } from "@/events";
 import { ItemKind } from "@/generated/types";
 import { isAlbum, type SongContainer } from "@/utils";
-import MatchHighlighter from "./MatchHighlighter.ts";
-import { isEqual } from "lodash";
+
+defineSlots<{
+  default(props: { item: SongContainer | null; index: number; searchQuery?: string }): any;
+}>();
 
 const props = defineProps<{
   kind: ItemKind;
+  itemHeight: number;
+  searchQuery?: string;
 }>();
 
-const app = useAppStore();
-
-const searchQuery = ref("");
 const totalItemsCount = ref<number>();
 const lastSeenCount = ref<number>(); // same as totalItemsCount but it won't be reset on reload unless the kind changes
 const allItems = ref<SongContainer[]>([]);
@@ -153,8 +101,9 @@ async function loadMoreItems() {
   }
 }
 
-function filter(item: SongContainer, query: string) {
+function filter(item: SongContainer, query?: string) {
   return (
+    !query ||
     item.title.toLowerCase().includes(query) ||
     (isAlbum(item) && item.artists.some((r) => r.toLowerCase().includes(query)))
   );

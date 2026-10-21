@@ -174,7 +174,7 @@ async fn library_get_songs(
 }
 
 #[tauri::command]
-async fn player_play_song(
+async fn player_enqueue_song(
     state: State<'_, RwLock<AppState>>,
     id: GlobalItemId,
 ) -> Result<(), AppError> {
@@ -187,8 +187,6 @@ async fn player_play_song(
 
     if let Some(song) = song {
         state.player().unwrap().lock().unwrap().enqueue(song);
-
-        info!("Playing song");
 
         Ok(())
     } else {
@@ -278,7 +276,7 @@ pub fn run() {
             library_get_playlist,
             library_get_playlists,
             library_get_songs,
-            player_play_song,
+            player_enqueue_song,
             player_action,
             player_get_state,
             player_set_context,
