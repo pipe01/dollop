@@ -78,14 +78,14 @@ impl AppState {
     }
 
     pub async fn check_saved_auth(&mut self) -> Result<bool, AppError> {
-        if self.settings.base_url.is_empty() || self.settings.api_key.is_empty() {
+        if self.settings.base_url.is_none() || self.settings.api_key.is_none() {
             return Ok(false);
         }
 
-        let mut client = Jellyfin::new(self.settings.base_url.clone());
+        let mut client = Jellyfin::new(self.settings.base_url.as_ref().unwrap().clone());
 
         client
-            .set_access_token(self.settings.api_key.clone())
+            .set_access_token(self.settings.api_key.as_ref().unwrap().clone())
             .await?;
 
         self.set_auth(client);
@@ -107,8 +107,8 @@ impl AppState {
 
         let token = client.log_in_username(username, password).await?;
 
-        self.settings.base_url = base_url.clone();
-        self.settings.api_key = token;
+        self.settings.base_url = Some(base_url.clone());
+        self.settings.api_key = Some(token);
         self.settings.save();
 
         self.set_auth(client);
@@ -226,6 +226,10 @@ impl AppState {
     }
 
     pub fn log_out(&mut self) {
+        self.settings.base_url = None;
+        self.settings.api_key = None;
+        self.settings.save();
+
         self.inner = None;
     }
 }

@@ -7,8 +7,8 @@ use tracing::error;
 
 #[derive(Serialize, Deserialize, PartialEq, Debug, Default)]
 pub struct Settings {
-    pub base_url: String,
-    pub api_key: String,
+    pub base_url: Option<String>,
+    pub api_key: Option<String>,
 }
 
 pub struct SettingsContainer {
