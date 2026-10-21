@@ -209,8 +209,8 @@ impl From<Box<BaseItemDto>> for Playlist {
 pub struct Library {
     jellyfin: Arc<Jellyfin>,
 
-    albums_list: CachedItemsQuery<Album>,
-    playlists_list: CachedItemsQuery<Playlist>,
+    pub albums_list: CachedItemsQuery<Album>,
+    pub playlists_list: CachedItemsQuery<Playlist>,
 
     pub all_albums: ItemsMap<Album>,
     pub all_playlists: ItemsMap<Playlist>,
@@ -255,14 +255,6 @@ impl Library {
         self.container_songs.clear();
 
         debug!("Cleared library cache");
-    }
-
-    pub fn albums(&mut self) -> &mut CachedItemsQuery<Album> {
-        &mut self.albums_list
-    }
-
-    pub fn playlists(&mut self) -> &mut CachedItemsQuery<Playlist> {
-        &mut self.playlists_list
     }
 
     pub async fn get_container_songs(

@@ -106,14 +106,14 @@ async fn library_get_albums(
     let mut library = library.lock().await;
 
     let items = library
-        .albums()
+        .albums_list
         .get_items(start_index, limit)
         .await?
         .into_iter()
         .cloned()
         .collect();
 
-    let total = library.albums().total_count().unwrap_or(0);
+    let total = library.albums_list.total_count().unwrap_or(0);
 
     Ok((items, total))
 }
@@ -148,14 +148,14 @@ async fn library_get_playlists(
     let mut library = library.lock().await;
 
     let items = library
-        .playlists()
+        .playlists_list
         .get_items(start_index, limit)
         .await?
         .into_iter()
         .cloned()
         .collect();
 
-    let total = library.playlists().total_count().unwrap_or(0);
+    let total = library.playlists_list.total_count().unwrap_or(0);
 
     Ok((items, total))
 }
