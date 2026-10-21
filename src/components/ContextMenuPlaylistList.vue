@@ -23,7 +23,11 @@
 
     <SongContainerList kind="Playlist" :item-height="40" :search-query="searchQuery">
       <template v-slot="{ item }">
-        <ContextMenuItem v-if="item" class="truncate p-2.5 ps-3 outline-none data-highlighted:bg-white/10">
+        <ContextMenuItem
+          v-if="item"
+          class="truncate p-2.5 ps-3 outline-none data-highlighted:bg-white/10"
+          @select="$emit('picked', item as Playlist)"
+        >
           <MatchHighlighter :text="item.title" :query="searchQuery" />
         </ContextMenuItem>
         <ContextMenuLabel v-else class="m-3 h-3 w-1/2 animate-pulse rounded-sm bg-white/30" />
@@ -42,6 +46,11 @@ import { faX } from "@fortawesome/free-solid-svg-icons/faX";
 
 import SongContainerList from "./SongContainerList.vue";
 import MatchHighlighter from "./MatchHighlighter.ts";
+import { Playlist } from "@/generated/types.ts";
+
+defineEmits<{
+  (ev: "picked", playlist: Playlist): void;
+}>();
 
 const searchQuery = ref<string>();
 </script>

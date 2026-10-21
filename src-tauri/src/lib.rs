@@ -174,6 +174,22 @@ async fn library_get_songs(
 }
 
 #[tauri::command]
+async fn library_add_songs_to_playlist(
+    state: State<'_, RwLock<AppState>>,
+    playlist_id: GlobalItemId,
+    song_ids: Vec<String>,
+) -> Result<(), AppError> {
+    let state = state.read().await;
+
+    let library = state.library().unwrap();
+    let mut library = library.lock().await;
+
+    library.add_songs_to_playlist(song_ids, playlist_id).await?;
+
+    Ok(())
+}
+
+#[tauri::command]
 async fn player_enqueue_song(
     state: State<'_, RwLock<AppState>>,
     id: GlobalItemId,
@@ -276,6 +292,7 @@ pub fn run() {
             library_get_playlist,
             library_get_playlists,
             library_get_songs,
+            library_add_songs_to_playlist,
             player_enqueue_song,
             player_action,
             player_get_state,

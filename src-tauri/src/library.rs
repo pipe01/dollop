@@ -373,6 +373,22 @@ impl Library {
 
         Ok(&self.container_songs[&container_id])
     }
+
+    pub async fn add_songs_to_playlist(
+        &mut self,
+        song_ids: Vec<String>,
+        playlist_id: GlobalItemId,
+    ) -> Result<(), LibraryError> {
+        self.all_playlists.remove(&playlist_id.1);
+        self.container_songs.remove(&playlist_id);
+
+        self.jellyfin
+            .client()
+            .add_item_to_playlist(playlist_id.1, Some(song_ids), None, self.jellyfin.user_id())
+            .await?;
+
+        Ok(())
+    }
 }
 
 pub struct CachedItemsQuery<T: JellyfinItem> {
@@ -480,6 +496,10 @@ impl<T: JellyfinItem> ItemsMap<T> {
 
     fn clear(&mut self) {
         self.map.clear();
+    }
+
+    fn remove(&mut self, id: &String) {
+        self.map.remove(id);
     }
 
     pub async fn get(&mut self, id: &String) -> Result<Option<&T>, LibraryError> {

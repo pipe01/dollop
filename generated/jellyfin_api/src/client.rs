@@ -301,12 +301,138 @@ fn __pct_encode_path_segment(s: &str) -> String {
     }
     out
 }
+///Typed error responses for `AddItemToPlaylist`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum AddItemToPlaylistApiError {
+    Status403(ProblemDetails),
+    Status404(ProblemDetails),
+}
 ///Typed error responses for `GetCurrentUser`. One variant per declared non-2xx response.
 #[derive(Debug, Clone)]
 pub enum GetCurrentUserApiError {
     Status400(ProblemDetails),
 }
 impl HttpClient {
+    /// Adds items to a playlist.
+    ///
+    /// `POST /Playlists/{playlistId}/Items`
+    pub async fn add_item_to_playlist(
+        &self,
+        playlist_id: impl AsRef<str>,
+        ids: Option<Vec<String>>,
+        position: Option<i32>,
+        user_id: Option<impl AsRef<str>>,
+    ) -> Result<(), ApiOpError<AddItemToPlaylistApiError>> {
+        let request_url = format!(
+            "{}{}", self.base_url, format!("/Playlists/{}/Items",
+            __pct_encode_path_segment(playlist_id.as_ref()))
+        );
+        let mut req = self.http_client.post(request_url);
+        req = req.header(reqwest::header::CONTENT_LENGTH, "0");
+        {
+            let mut query_params: Vec<(String, String)> = Vec::new();
+            if let Some(v) = ids {
+                if v.is_empty() {
+                    query_params.push((format!("{}[]", "ids"), String::new()));
+                } else {
+                    for item in v {
+                        query_params.push(("ids".to_string(), item.to_string()));
+                    }
+                }
+            }
+            if let Some(v) = position {
+                query_params.push(("position".to_string(), v.to_string()));
+            }
+            if let Some(v) = user_id {
+                query_params.push(("userId".to_string(), v.as_ref().to_string()));
+            }
+            if !query_params.is_empty() {
+                req = req.query(&query_params);
+            }
+        }
+        if let Some(api_key) = &self.api_key {
+            req = req.bearer_auth(api_key);
+        }
+        for (name, value) in &self.custom_headers {
+            req = req.header(name, value);
+        }
+        let response = req.send().await?;
+        let status = response.status();
+        let status_code = status.as_u16();
+        let headers = response.headers().clone();
+        let body_bytes = __read_bounded_response_body(
+                response,
+                self.max_response_body_bytes,
+            )
+            .await?;
+        let raw_body = body_bytes;
+        let body_text = String::from_utf8_lossy(&raw_body).into_owned();
+        if false || status_code == 204u16 {
+            let _ = body_text;
+            let _ = raw_body;
+            let _ = headers;
+            Ok(())
+        } else if status.is_success() {
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed: None,
+                    parse_error: Some(
+                        format!(
+                            "unexpected successful status {}; generated return type selects `{}`",
+                            status_code, "204",
+                        ),
+                    ),
+                }),
+            )
+        } else {
+            let typed: Option<AddItemToPlaylistApiError>;
+            let parse_error: Option<String>;
+            match status_code {
+                403u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(AddItemToPlaylistApiError::Status403(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                404u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(AddItemToPlaylistApiError::Status404(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                _ => {
+                    typed = None;
+                    parse_error = None;
+                }
+            }
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed,
+                    parse_error,
+                }),
+            )
+        }
+    }
     /// Authenticates a user by name.
     ///
     /// `POST /Users/AuthenticateByName`

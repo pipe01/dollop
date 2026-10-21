@@ -40,6 +40,10 @@ export async function libraryGetSongs(albumId: GlobalItemId): Promise<Song[]> {
   return invoke<Song[]>("library_get_songs", { albumId });
 }
 
+export async function libraryAddSongsToPlaylist(playlistId: GlobalItemId, songIds: string[]): Promise<void> {
+  return invoke<void>("library_add_songs_to_playlist", { playlistId, songIds });
+}
+
 export async function playerEnqueueSong(id: GlobalItemId): Promise<void> {
   return invoke<void>("player_enqueue_song", { id });
 }

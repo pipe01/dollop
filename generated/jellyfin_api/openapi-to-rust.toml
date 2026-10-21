@@ -17,4 +17,5 @@ operations = [
     "GetItems",
     "AuthenticateUserByName",
     "GetItem",
+    "AddItemToPlaylist",
 ]

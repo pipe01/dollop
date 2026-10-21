@@ -114,7 +114,7 @@
           </div>
         </ContextMenuTrigger>
         <ContextMenuPortal>
-          <ContextMenuContent class="min-w-70 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
+          <ContextMenuContent class="min-w-60 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
             <ContextMenuSub>
               <ContextMenuSubTrigger class="p-2 outline-none data-highlighted:bg-white/10">
                 <FontAwesomeIcon :icon="faPlus" fixed-width class="me-1" />
@@ -122,7 +122,7 @@
               </ContextMenuSubTrigger>
               <ContextMenuPortal>
                 <ContextMenuSubContent class="w-70 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
-                  <ContextMenuPlaylistList class="p-1" />
+                  <ContextMenuPlaylistList class="p-1" @picked="(p) => addToPlaylist(p)" />
                 </ContextMenuSubContent>
               </ContextMenuPortal>
             </ContextMenuSub>
@@ -141,7 +141,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, reactive, ref, useTemplateRef, watch } from "vue";
 import { Vibrant } from "node-vibrant/browser";
-import { computedAsync, onClickOutside } from "@vueuse/core";
+import { computedAsync, onClickOutside, useMagicKeys, whenever } from "@vueuse/core";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -165,6 +165,7 @@ import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
 
 import { formatDuration, formatDurationShort, isAlbum } from "@/utils";
 import {
+  libraryAddSongsToPlaylist,
   libraryGetAlbum,
   libraryGetPlaylist,
   libraryGetSongs,
@@ -173,7 +174,7 @@ import {
 } from "@/generated/commands";
 import { useAppStore } from "@/state/app";
 import { emitter } from "@/events";
-import { GlobalItemId, ItemKind } from "@/generated/types";
+import { GlobalItemId, ItemKind, Playlist } from "@/generated/types";
 
 const props = defineProps<{
   id: string;
@@ -274,13 +275,37 @@ const selectedSongIndices = reactive(new Set<number>());
 
 onClickOutside(itemsContainerEl, () => selectedSongIndices.clear(), { ignore: ["[data-reka-popper-content-wrapper]"] });
 
+const magicKeys = useMagicKeys();
+const selectAll = magicKeys["Ctrl+A"];
+
+whenever(selectAll, () => {
+  if (!songs.value) return;
+
+  for (let i = 0; i < songs.value.length; i++) {
+    selectedSongIndices.add(i);
+  }
+});
+
 function onItemClicked(e: MouseEvent, index: number) {
   if (e.button == 0) {
-    if (!e.ctrlKey) {
-      selectedSongIndices.clear();
-    }
+    if (e.shiftKey && selectedSongIndices.size > 0) {
+      const startIndex = Math.max(...[...selectedSongIndices].filter((i) => i < index));
 
-    selectedSongIndices.add(index);
+      for (let i = startIndex; i <= index; i++) {
+        selectedSongIndices.add(i);
+      }
+    } else {
+      if (!e.ctrlKey) {
+        selectedSongIndices.clear();
+        selectedSongIndices.add(index);
+      } else {
+        if (selectedSongIndices.has(index)) {
+          selectedSongIndices.delete(index);
+        } else {
+          selectedSongIndices.add(index);
+        }
+      }
+    }
   } else if (e.button == 2) {
     if (!selectedSongIndices.has(index)) {
       selectedSongIndices.clear();
@@ -298,5 +323,18 @@ async function addToQueue() {
 
     await playerEnqueueSong(song.id);
   }
+
+  emitter.emit("toast", { message: "Added to queue", severity: "info" });
+}
+
+async function addToPlaylist(playlist: Playlist) {
+  if (!songs.value) return;
+
+  await libraryAddSongsToPlaylist(
+    playlist.id,
+    [...selectedSongIndices].map((i) => songs.value![i].id[1]),
+  );
+
+  emitter.emit("toast", { message: `Added to ${playlist.title}`, severity: "info" });
 }
 </script>

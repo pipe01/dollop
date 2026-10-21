@@ -69,12 +69,12 @@ impl AppState {
         self.inner.as_ref().map(|s| &*s.jellyfin)
     }
 
-    pub fn player(&self) -> Option<&Arc<Mutex<QueuePlayer>>> {
-        self.inner.as_ref().map(|s| &s.player)
+    pub fn player(&self) -> Option<&Mutex<QueuePlayer>> {
+        self.inner.as_ref().map(|s| &*s.player)
     }
 
-    pub fn library(&self) -> Option<&Arc<tokio::sync::Mutex<Library>>> {
-        self.inner.as_ref().map(|s| &s.library)
+    pub fn library(&self) -> Option<&tokio::sync::Mutex<Library>> {
+        self.inner.as_ref().map(|s| &*s.library)
     }
 
     pub async fn check_saved_auth(&mut self) -> Result<bool, AppError> {
