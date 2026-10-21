@@ -101,6 +101,7 @@ impl Jellyfin {
         }
 
         reqwest::Client::builder()
+            .http1_only()
             .tls_danger_accept_invalid_certs(insecure_mode)
             .tls_danger_accept_invalid_hostnames(insecure_mode)
             .default_headers(headers)
