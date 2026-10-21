@@ -72,7 +72,10 @@
         @dblclick="startPlaySong(i - 1)"
       >
         <div class="grid items-center px-4 opacity-80">
-          <span class="group-hover:hidden group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-blue-300">{{ i }}</span>
+          <span
+            class="group-hover:hidden group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-blue-300"
+            >{{ i }}</span
+          >
           <span class="-ms-1 not-group-hover:hidden" @click="startPlaySong(i - 1)">
             <FontAwesomeIcon :icon="faPlay" size="sm" />
           </span>
@@ -89,7 +92,9 @@
               />
 
               <div>
-                <p class="group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-sky-300">{{ songs[i - 1].title }}</p>
+                <p class="group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-sky-300">
+                  {{ songs[i - 1].title }}
+                </p>
                 <p class="text-sm text-white/70">{{ songs[i - 1].artists.join(", ") }}</p>
               </div>
             </div>
