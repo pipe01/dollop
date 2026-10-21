@@ -10,7 +10,7 @@
         :max-size="400"
         :min-size="170"
         :starting-size="300"
-        class="flex min-h-0 flex-col p-2 shrink-0"
+        class="flex min-h-0 shrink-0 flex-col p-2"
       >
         <HomeSidebar />
       </ResizablePanel>
@@ -34,7 +34,7 @@
         >
           <img class="size-14 rounded-md object-cover" :src="app.getItemArtUrl(app.playerState.current_track, 56)" />
 
-          <div class="ms-3 flex min-w-0 flex-col">
+          <div class="ms-3 flex min-w-0 flex-col font-medium">
             <p class="truncate text-sm">
               <router-link
                 class="hover:underline"
