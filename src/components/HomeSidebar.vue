@@ -20,13 +20,13 @@
     </div>
   </div>
 
-  <MediumItemsList :kind="tabToKind[currentTab]" />
+  <SongContainerList :kind="tabToKind[currentTab]" />
 </template>
 
 <script setup lang="ts">
 import { ref } from "vue";
 
-import MediumItemsList from "./MediumItemsList.vue";
+import SongContainerList from "./SongContainerList.vue";
 import { ItemKind } from "@/generated/types.ts";
 
 type Tab = "Albums" | "Playlists";
