@@ -34,7 +34,7 @@
 <script setup lang="ts">
 import { useRouter } from "vue-router";
 import { User } from "@boxicons/vue";
-import { DropdownMenuContent, DropdownMenuItem, DropdownMenuRoot, DropdownMenuTrigger } from "reka-ui";
+import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from "reka-ui";
 
 import { logOut } from "../generated/commands.ts";
 
