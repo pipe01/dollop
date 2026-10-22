@@ -8,16 +8,25 @@
     <div></div>
     <div></div>
     <div class="flex items-center justify-end">
-      <Dropdown>
-        <template v-slot:trigger>
+      <DropdownMenuRoot>
+        <DropdownMenuTrigger>
           <button class="grid size-12 cursor-pointer items-center justify-center rounded-full bg-[#1f1f1f]">
             <User pack="filled" />
           </button>
-        </template>
-        <template v-slot:content>
-          <DropdownItem @click="onLogOut" no-icon>Log out</DropdownItem>
-        </template>
-      </Dropdown>
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuContent
+            class="z-10 me-2 mt-2 min-w-60 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black"
+          >
+            <DropdownMenuItem
+              class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
+              @select="onLogOut"
+            >
+              Log out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenuRoot>
     </div>
   </div>
 </template>
@@ -25,11 +34,10 @@
 <script setup lang="ts">
 import { useRouter } from "vue-router";
 import { User } from "@boxicons/vue";
+import { DropdownMenuContent, DropdownMenuItem, DropdownMenuRoot, DropdownMenuTrigger } from "reka-ui";
 
 import { logOut } from "../generated/commands.ts";
 
-import Dropdown from "./Dropdown.vue";
-import DropdownItem from "./DropdownItem.vue";
 import AppIcon from "./AppIcon.vue";
 
 const router = useRouter();
