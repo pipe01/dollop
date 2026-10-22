@@ -14,7 +14,7 @@ use tracing::{error, info};
 
 use crate::{
     app_state::{AppError, AppState},
-    library::{Album, GlobalItemId, Playlist, Song},
+    library::{Album, GlobalItemId, Playlist, PlaylistAction, Song},
     player::Action,
 };
 
@@ -174,17 +174,17 @@ async fn library_get_songs(
 }
 
 #[tauri::command]
-async fn library_add_songs_to_playlist(
+async fn library_do_playlist_action(
     state: State<'_, RwLock<AppState>>,
     playlist_id: GlobalItemId,
-    song_ids: Vec<String>,
+    action: PlaylistAction,
 ) -> Result<(), AppError> {
     let state = state.read().await;
 
     let library = state.library().unwrap();
     let mut library = library.lock().await;
 
-    library.add_songs_to_playlist(song_ids, playlist_id).await?;
+    library.do_playlist_action(playlist_id, action).await?;
 
     Ok(())
 }
@@ -292,7 +292,7 @@ pub fn run() {
             library_get_playlist,
             library_get_playlists,
             library_get_songs,
-            library_add_songs_to_playlist,
+            library_do_playlist_action,
             player_enqueue_song,
             player_action,
             player_get_state,

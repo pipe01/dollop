@@ -15,7 +15,10 @@ prune_models = true
 operations = [
     "GetCurrentUser",
     "GetItems",
+    "GetPlaylistItems",
     "AuthenticateUserByName",
     "GetItem",
     "AddItemToPlaylist",
+    "RemoveItemFromPlaylist",
+    "MoveItem",
 ]

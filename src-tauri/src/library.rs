@@ -1,6 +1,9 @@
 use std::{collections::HashMap, fmt::Display, sync::Arc};
 
-use jellyfin_api::{ApiError, ApiOpError, BaseItemDto, BaseItemKind, ItemFields};
+use jellyfin_api::{
+    ApiError, ApiOpError, BaseItemDto, BaseItemKind, GetPlaylistItemsApiError, ImageType,
+    ItemFields,
+};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tracing::debug;
@@ -134,6 +137,7 @@ pub struct Song {
     pub artists: Vec<String>,
     pub album_id: GlobalItemId,
     pub duration: f32,
+    pub playlist_item_id: Option<String>,
 }
 
 impl JellyfinItem for Song {
@@ -169,6 +173,7 @@ impl From<Box<BaseItemDto>> for Song {
                 .flatten()
                 .map(|t| (t as f32) / 10_000_000.0)
                 .unwrap_or(0.0),
+            playlist_item_id: value.playlist_item_id.flatten(),
         }
     }
 }
@@ -212,11 +217,18 @@ impl From<Box<BaseItemDto>> for Playlist {
     }
 }
 
+#[derive(Deserialize)]
+pub enum PlaylistAction {
+    AddSongs(Vec<String>),
+    RemoveSongs(Vec<String>),
+    MoveSong(String, usize),
+}
+
 pub struct Library {
     jellyfin: Arc<Jellyfin>,
 
-    pub albums_list: CachedItemsQuery<Album>,
-    pub playlists_list: CachedItemsQuery<Playlist>,
+    pub albums_list: CachedItemsQuery<Album, GetItemsQuery>,
+    pub playlists_list: CachedItemsQuery<Playlist, GetItemsQuery>,
 
     pub all_albums: ItemsMap<Album>,
     pub all_playlists: ItemsMap<Playlist>,
@@ -235,6 +247,7 @@ impl Library {
                     fields: Some(Album::extra_fields()),
                     ..Default::default()
                 },
+                (),
                 jellyfin.clone(),
             ),
             playlists_list: CachedItemsQuery::new(
@@ -243,6 +256,7 @@ impl Library {
                     fields: Some(Album::extra_fields()),
                     ..Default::default()
                 },
+                (),
                 jellyfin.clone(),
             ),
             all_albums: ItemsMap::new(jellyfin.clone()),
@@ -274,104 +288,115 @@ impl Library {
 
             debug!(id = %container_id, "Fetching songs list for container");
 
-            let resp = self
-                .jellyfin
-                .client()
-                .get_items(
-                    Some(user_id),
-                    Option::<String>::None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    Option::<String>::None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    Option::<String>::None,
-                    Option::<String>::None,
-                    Option::<String>::None,
-                    Option::<String>::None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    Option::<String>::None,
-                    None,
-                    Some(container_id.1.clone()),
-                    Some(vec![ItemFields::ChildCount]),
-                    None,
-                    Some(vec![BaseItemKind::Audio]),
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    Option::<String>::None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    Option::<String>::None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    Option::<String>::None,
-                    Option::<String>::None,
-                    Option::<String>::None,
-                    None,
-                    None,
-                    None,
-                    None,
+            let resp = if container_id.0 == ItemKind::Playlist {
+                GetPlaylistItemsQuery {
+                    ..Default::default()
+                }
+                .perform(
+                    self.jellyfin.client(),
+                    container_id.1.clone(),
+                    user_id,
                     None,
                     None,
                 )
-                .await?;
+                .await?
+            } else {
+                self.jellyfin
+                    .client()
+                    .get_items(
+                        Some(user_id),
+                        Option::<String>::None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        Option::<String>::None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        Option::<String>::None,
+                        Option::<String>::None,
+                        Option::<String>::None,
+                        Option::<String>::None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        Option::<String>::None,
+                        None,
+                        Some(container_id.1.clone()),
+                        Some(vec![ItemFields::ChildCount]),
+                        None,
+                        Some(vec![BaseItemKind::Audio]),
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        Option::<String>::None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        Option::<String>::None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        Option::<String>::None,
+                        Option::<String>::None,
+                        Option::<String>::None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                    )
+                    .await?
+            };
 
             let songs = resp.items.unwrap().into_iter().map(Into::into);
-
-            songs.clone().for_each(|s| self.all_songs.store(s));
 
             self.container_songs
                 .insert(container_id.clone(), songs.collect());
@@ -380,38 +405,65 @@ impl Library {
         Ok(&self.container_songs[&container_id])
     }
 
-    pub async fn add_songs_to_playlist(
+    pub async fn do_playlist_action(
         &mut self,
-        song_ids: Vec<String>,
         playlist_id: GlobalItemId,
+        action: PlaylistAction,
     ) -> Result<(), LibraryError> {
         self.all_playlists.remove(&playlist_id.1);
         self.container_songs.remove(&playlist_id);
 
-        self.jellyfin
-            .client()
-            .add_item_to_playlist(playlist_id.1, Some(song_ids), None, self.jellyfin.user_id())
-            .await?;
+        match action {
+            PlaylistAction::AddSongs(song_ids) => {
+                debug!(%playlist_id, ?song_ids, "Adding songs to playlist");
+
+                self.jellyfin
+                    .client()
+                    .add_item_to_playlist(
+                        playlist_id.1,
+                        Some(song_ids),
+                        None,
+                        self.jellyfin.user_id(),
+                    )
+                    .await?;
+            }
+            PlaylistAction::RemoveSongs(song_ids) => {
+                debug!(%playlist_id, ?song_ids, "Removing songs from playlist");
+
+                self.jellyfin
+                    .client()
+                    .remove_item_from_playlist(playlist_id.1, Some(song_ids))
+                    .await?
+            }
+            PlaylistAction::MoveSong(song_id, new_pos) => {
+                self.jellyfin
+                    .client()
+                    .move_item(playlist_id.1, song_id, new_pos as i32)
+                    .await?;
+            }
+        }
 
         Ok(())
     }
 }
 
-pub struct CachedItemsQuery<T: JellyfinItem> {
+pub struct CachedItemsQuery<T: JellyfinItem, Query: ItemsQuery> {
     client: Arc<Jellyfin>,
+    query: Query,
+    query_arg: Query::Arg,
 
-    query: GetItemsQuery,
     items: Vec<T>,
     item_map: HashMap<GlobalItemId, usize>,
     total_count: Option<usize>,
     reached_end: bool,
 }
 
-impl<T: JellyfinItem> CachedItemsQuery<T> {
-    fn new(query: GetItemsQuery, client: Arc<Jellyfin>) -> Self {
+impl<T: JellyfinItem, Query: ItemsQuery> CachedItemsQuery<T, Query> {
+    fn new(query: Query, query_arg: Query::Arg, client: Arc<Jellyfin>) -> Self {
         Self {
             client,
             query,
+            query_arg,
             items: vec![],
             item_map: HashMap::new(),
             total_count: None,
@@ -449,9 +501,10 @@ impl<T: JellyfinItem> CachedItemsQuery<T> {
                 .query
                 .perform(
                     self.client.client(),
+                    self.query_arg.clone(),
                     user_id,
-                    fetch_start_index,
-                    limit as i32,
+                    Some(fetch_start_index),
+                    Some(limit as i32),
                 )
                 .await?;
 
@@ -532,14 +585,24 @@ impl<T: JellyfinItem> ItemsMap<T> {
 
         Ok(Some(&self.map[id]))
     }
+}
 
-    fn store(&mut self, item: T) {
-        self.map.insert(item.id().1.clone(), item);
-    }
+pub trait ItemsQuery {
+    type Arg: Clone;
+    type Error: std::fmt::Debug;
+
+    async fn perform(
+        &self,
+        client: &jellyfin_api::HttpClient,
+        arg: Self::Arg,
+        user_id: String,
+        start_index: Option<i32>,
+        limit: Option<i32>,
+    ) -> Result<jellyfin_api::BaseItemDtoQueryResult, ApiOpError<Self::Error>>;
 }
 
 #[derive(Clone, Default)]
-struct GetItemsQuery {
+pub struct GetItemsQuery {
     max_official_rating: Option<String>,
     has_theme_song: Option<bool>,
     has_theme_video: Option<bool>,
@@ -627,13 +690,17 @@ struct GetItemsQuery {
     enable_images: Option<bool>,
 }
 
-impl GetItemsQuery {
+impl ItemsQuery for GetItemsQuery {
+    type Arg = ();
+    type Error = serde_json::Value;
+
     async fn perform(
         &self,
         client: &jellyfin_api::HttpClient,
+        _arg: (),
         user_id: String,
-        start_index: i32,
-        limit: i32,
+        start_index: Option<i32>,
+        limit: Option<i32>,
     ) -> Result<jellyfin_api::BaseItemDtoQueryResult, ApiOpError<serde_json::Value>> {
         client
             .get_items(
@@ -670,8 +737,8 @@ impl GetItemsQuery {
                 self.is_kids,
                 self.is_sports,
                 self.exclude_item_ids.clone(),
-                Some(start_index),
-                Some(limit),
+                start_index,
+                limit,
                 self.recursive,
                 self.search_term.clone(),
                 self.sort_order.clone(),
@@ -725,6 +792,43 @@ impl GetItemsQuery {
                 self.subtitle_languages.clone(),
                 self.enable_total_record_count,
                 self.enable_images,
+            )
+            .await
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct GetPlaylistItemsQuery {
+    fields: Option<Vec<ItemFields>>,
+    enable_images: Option<bool>,
+    enable_user_data: Option<bool>,
+    image_type_limit: Option<i32>,
+    enable_image_types: Option<Vec<ImageType>>,
+}
+
+impl ItemsQuery for GetPlaylistItemsQuery {
+    type Arg = String;
+    type Error = GetPlaylistItemsApiError;
+
+    async fn perform(
+        &self,
+        client: &jellyfin_api::HttpClient,
+        args: String,
+        user_id: String,
+        start_index: Option<i32>,
+        limit: Option<i32>,
+    ) -> Result<jellyfin_api::BaseItemDtoQueryResult, ApiOpError<GetPlaylistItemsApiError>> {
+        client
+            .get_playlist_items(
+                args,
+                Some(user_id),
+                start_index,
+                limit,
+                self.fields.clone(),
+                self.enable_images,
+                self.enable_user_data,
+                self.image_type_limit,
+                self.enable_image_types.clone(),
             )
             .await
     }

@@ -115,8 +115,8 @@
         <ContextMenuPortal>
           <ContextMenuContent class="min-w-60 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
             <ContextMenuSub>
-              <ContextMenuSubTrigger class="h-10 px-2 outline-none flex items-center data-highlighted:bg-white/10">
-                <Plus class="inline me-2" size="xs" />
+              <ContextMenuSubTrigger class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10">
+                <Plus class="me-2 inline" size="xs" />
                 Add to playlist
                 <CaretRight class="ms-auto -me-1" size="sm" />
               </ContextMenuSubTrigger>
@@ -127,8 +127,20 @@
               </ContextMenuPortal>
             </ContextMenuSub>
 
-            <ContextMenuItem class="h-10 px-2 outline-none flex items-center data-highlighted:bg-white/10" @select="addToQueue">
-              <ListPlus class="inline me-2" size="xs" />
+            <ContextMenuItem
+              v-if="container && !isAlbum(container)"
+              class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
+              @select="removeFromPlaylist"
+            >
+              <MinusCircle class="me-2 inline" size="xs" />
+              Remove from this playlist
+            </ContextMenuItem>
+
+            <ContextMenuItem
+              class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
+              @select="addToQueue"
+            >
+              <ListPlus class="me-2 inline" size="xs" />
               Add to queue
             </ContextMenuItem>
           </ContextMenuContent>
@@ -152,13 +164,13 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "reka-ui";
-import { AlertCircle, CaretRight, Clock, Copy, ListPlus, Play, Plus } from "@boxicons/vue";
+import { AlertCircle, CaretRight, Clock, Copy, ListPlus, MinusCircle, Play, Plus } from "@boxicons/vue";
 
 import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
 
 import { formatDuration, formatDurationShort, isAlbum } from "@/utils";
 import {
-  libraryAddSongsToPlaylist,
+  libraryDoPlaylistAction,
   libraryGetAlbum,
   libraryGetPlaylist,
   libraryGetSongs,
@@ -210,7 +222,7 @@ const songs = computedAsync(
   () => {
     reloadCounter.value;
 
-    return libraryGetSongs(globalId.value);
+    return libraryGetSongs(globalId.value).then(o => (console.log(o), o));
   },
   null,
   loadingSongs,
@@ -265,6 +277,7 @@ async function startPlaySong(index: number) {
 
 const itemsContainerEl = useTemplateRef("itemsContainer");
 const selectedSongIndices = reactive(new Set<number>());
+const selectedSongIds = computed(() => [...selectedSongIndices].map((i) => songs.value![i].id[1]));
 
 onClickOutside(itemsContainerEl, () => selectedSongIndices.clear(), { ignore: ["[data-reka-popper-content-wrapper]"] });
 
@@ -327,11 +340,22 @@ async function addToQueue() {
 async function addToPlaylist(playlist: Playlist) {
   if (!songs.value) return;
 
-  await libraryAddSongsToPlaylist(
-    playlist.id,
-    [...selectedSongIndices].map((i) => songs.value![i].id[1]),
-  );
+  await libraryDoPlaylistAction(playlist.id, { AddSongs: selectedSongIds.value });
 
   emitter.emit("toast", { message: `Added to ${playlist.title}`, severity: "info" });
+}
+
+async function removeFromPlaylist() {
+  if (!songs.value || !container.value || isAlbum(container.value)) return;
+
+  const toRemove = selectedSongIds.value;
+  await libraryDoPlaylistAction(container.value.id, {
+    RemoveSongs: [...selectedSongIndices].map((i) => songs.value![i].playlist_item_id!),
+  });
+
+  container.value = { ...container.value, song_count: container.value.song_count - toRemove.length };
+  songs.value = songs.value.filter((s) => !toRemove.includes(s.id[1]));
+
+  selectedSongIndices.clear();
 }
 </script>

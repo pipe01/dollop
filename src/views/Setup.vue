@@ -1,9 +1,9 @@
 <template>
-  <div class="bg-panel animate-appear-down flex h-screen justify-center overflow-y-auto pt-10">
+  <div class="bg-panel flex h-screen justify-center overflow-y-auto pt-10">
     <div v-if="isCheckingStored">
       <h1>Connecting to server</h1>
     </div>
-    <div v-else class="flex w-80 flex-col">
+    <div v-else class="animate-appear-down flex w-80 flex-col">
       <AppIcon class="mb-5 self-center" />
 
       <h1 class="mb-5 text-center text-4xl font-bold tracking-tighter">Welcome back</h1>

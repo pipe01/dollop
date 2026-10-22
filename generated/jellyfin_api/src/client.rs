@@ -312,6 +312,24 @@ pub enum AddItemToPlaylistApiError {
 pub enum GetCurrentUserApiError {
     Status400(ProblemDetails),
 }
+///Typed error responses for `GetPlaylistItems`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum GetPlaylistItemsApiError {
+    Status403(ProblemDetails),
+    Status404(ProblemDetails),
+}
+///Typed error responses for `MoveItem`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum MoveItemApiError {
+    Status403(ProblemDetails),
+    Status404(ProblemDetails),
+}
+///Typed error responses for `RemoveItemFromPlaylist`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum RemoveItemFromPlaylistApiError {
+    Status403(ProblemDetails),
+    Status404(ProblemDetails),
+}
 impl HttpClient {
     /// Adds items to a playlist.
     ///
@@ -4625,6 +4643,1048 @@ impl HttpClient {
                             parse_error = Some(e.to_string());
                         }
                     }
+                }
+            }
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed,
+                    parse_error,
+                }),
+            )
+        }
+    }
+    /// Gets the original items of a playlist.
+    ///
+    /// `GET /Playlists/{playlistId}/Items`
+    pub async fn get_playlist_items(
+        &self,
+        playlist_id: impl AsRef<str>,
+        user_id: Option<impl AsRef<str>>,
+        start_index: Option<i32>,
+        limit: Option<i32>,
+        fields: Option<Vec<ItemFields>>,
+        enable_images: Option<bool>,
+        enable_user_data: Option<bool>,
+        image_type_limit: Option<i32>,
+        enable_image_types: Option<Vec<ImageType>>,
+    ) -> Result<BaseItemDtoQueryResult, ApiOpError<GetPlaylistItemsApiError>> {
+        let request_url = format!(
+            "{}{}", self.base_url, format!("/Playlists/{}/Items",
+            __pct_encode_path_segment(playlist_id.as_ref()))
+        );
+        let mut req = self.http_client.get(request_url);
+        {
+            let mut query_params: Vec<(String, String)> = Vec::new();
+            if let Some(v) = user_id {
+                query_params.push(("userId".to_string(), v.as_ref().to_string()));
+            }
+            if let Some(v) = start_index {
+                query_params.push(("startIndex".to_string(), v.to_string()));
+            }
+            if let Some(v) = limit {
+                query_params.push(("limit".to_string(), v.to_string()));
+            }
+            if let Some(v) = fields {
+                if v.is_empty() {
+                    query_params.push((format!("{}[]", "fields"), String::new()));
+                } else {
+                    for item in v {
+                        query_params.push(("fields".to_string(), item.to_string()));
+                    }
+                }
+            }
+            if let Some(v) = enable_images {
+                query_params.push(("enableImages".to_string(), v.to_string()));
+            }
+            if let Some(v) = enable_user_data {
+                query_params.push(("enableUserData".to_string(), v.to_string()));
+            }
+            if let Some(v) = image_type_limit {
+                query_params.push(("imageTypeLimit".to_string(), v.to_string()));
+            }
+            if let Some(v) = enable_image_types {
+                if v.is_empty() {
+                    query_params
+                        .push((format!("{}[]", "enableImageTypes"), String::new()));
+                } else {
+                    for item in v {
+                        query_params
+                            .push(("enableImageTypes".to_string(), item.to_string()));
+                    }
+                }
+            }
+            if !query_params.is_empty() {
+                req = req.query(&query_params);
+            }
+        }
+        if let Some(api_key) = &self.api_key {
+            req = req.bearer_auth(api_key);
+        }
+        for (name, value) in &self.custom_headers {
+            if !name.eq_ignore_ascii_case("accept") {
+                req = req.header(name, value);
+            }
+        }
+        req = req.header(reqwest::header::ACCEPT, "application/json");
+        let response = req.send().await?;
+        let status = response.status();
+        let status_code = status.as_u16();
+        let headers = response.headers().clone();
+        let body_bytes = __read_bounded_response_body(
+                response,
+                self.max_response_body_bytes,
+            )
+            .await?;
+        let raw_body = body_bytes;
+        let body_text = String::from_utf8_lossy(&raw_body).into_owned();
+        if false || status_code == 200u16 {
+            match serde_json::from_str(&body_text) {
+                Ok(body) => Ok(body),
+                Err(e) => {
+                    Err(
+                        ApiOpError::Api(ApiError {
+                            status: status_code,
+                            headers: headers,
+                            body: body_text,
+                            raw_body,
+                            typed: None,
+                            parse_error: Some(
+                                format!("failed to deserialize 2xx response body: {}", e),
+                            ),
+                        }),
+                    )
+                }
+            }
+        } else if status.is_success() {
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed: None,
+                    parse_error: Some(
+                        format!(
+                            "unexpected successful status {}; generated return type selects `{}`",
+                            status_code, "200",
+                        ),
+                    ),
+                }),
+            )
+        } else {
+            let typed: Option<GetPlaylistItemsApiError>;
+            let parse_error: Option<String>;
+            match status_code {
+                403u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(GetPlaylistItemsApiError::Status403(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                404u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(GetPlaylistItemsApiError::Status404(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                _ => {
+                    typed = None;
+                    parse_error = None;
+                }
+            }
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed,
+                    parse_error,
+                }),
+            )
+        }
+    }
+    /// Gets the original items of a playlist.
+    ///
+    /// `GET /Playlists/{playlistId}/Items`
+    ///Select `application/json; profile="CamelCase"` as buffered; accepts response statuses 200. Other successful statuses and mismatched Content-Type values are returned as inspectable API errors.
+    pub async fn get_playlist_items_json_application_json_profile_camel_case(
+        &self,
+        playlist_id: impl AsRef<str>,
+        user_id: Option<impl AsRef<str>>,
+        start_index: Option<i32>,
+        limit: Option<i32>,
+        fields: Option<Vec<ItemFields>>,
+        enable_images: Option<bool>,
+        enable_user_data: Option<bool>,
+        image_type_limit: Option<i32>,
+        enable_image_types: Option<Vec<ImageType>>,
+    ) -> Result<BaseItemDtoQueryResult, ApiOpError<GetPlaylistItemsApiError>> {
+        let request_url = format!(
+            "{}{}", self.base_url, format!("/Playlists/{}/Items",
+            __pct_encode_path_segment(playlist_id.as_ref()))
+        );
+        let mut req = self.http_client.get(request_url);
+        {
+            let mut query_params: Vec<(String, String)> = Vec::new();
+            if let Some(v) = user_id {
+                query_params.push(("userId".to_string(), v.as_ref().to_string()));
+            }
+            if let Some(v) = start_index {
+                query_params.push(("startIndex".to_string(), v.to_string()));
+            }
+            if let Some(v) = limit {
+                query_params.push(("limit".to_string(), v.to_string()));
+            }
+            if let Some(v) = fields {
+                if v.is_empty() {
+                    query_params.push((format!("{}[]", "fields"), String::new()));
+                } else {
+                    for item in v {
+                        query_params.push(("fields".to_string(), item.to_string()));
+                    }
+                }
+            }
+            if let Some(v) = enable_images {
+                query_params.push(("enableImages".to_string(), v.to_string()));
+            }
+            if let Some(v) = enable_user_data {
+                query_params.push(("enableUserData".to_string(), v.to_string()));
+            }
+            if let Some(v) = image_type_limit {
+                query_params.push(("imageTypeLimit".to_string(), v.to_string()));
+            }
+            if let Some(v) = enable_image_types {
+                if v.is_empty() {
+                    query_params
+                        .push((format!("{}[]", "enableImageTypes"), String::new()));
+                } else {
+                    for item in v {
+                        query_params
+                            .push(("enableImageTypes".to_string(), item.to_string()));
+                    }
+                }
+            }
+            if !query_params.is_empty() {
+                req = req.query(&query_params);
+            }
+        }
+        if let Some(api_key) = &self.api_key {
+            req = req.bearer_auth(api_key);
+        }
+        for (name, value) in &self.custom_headers {
+            if !name.eq_ignore_ascii_case("accept") {
+                req = req.header(name, value);
+            }
+        }
+        req = req
+            .header(reqwest::header::ACCEPT, "application/json; profile=\"CamelCase\"");
+        let response = req.send().await?;
+        let status = response.status();
+        let status_code = status.as_u16();
+        if false || status_code == 200u16 {
+            let actual = response
+                .headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or("")
+                .to_string();
+            let expected = "application/json; profile=\"CamelCase\"";
+            let parse_media = |value: &str| {
+                let mut parts = Vec::new();
+                let mut start = 0;
+                let mut quoted = false;
+                let mut escaped = false;
+                for (index, character) in value.char_indices() {
+                    if escaped {
+                        escaped = false;
+                        continue;
+                    }
+                    if character == '\\' && quoted {
+                        escaped = true;
+                        continue;
+                    }
+                    if character == '"' {
+                        quoted = !quoted;
+                    }
+                    if character == ';' && !quoted {
+                        parts.push(&value[start..index]);
+                        start = index + 1;
+                    }
+                }
+                if quoted || escaped {
+                    return None;
+                }
+                parts.push(&value[start..]);
+                let essence = parts
+                    .first()
+                    .copied()
+                    .unwrap_or("")
+                    .trim()
+                    .to_ascii_lowercase();
+                let mut parameters = std::collections::BTreeMap::new();
+                for part in parts.into_iter().skip(1) {
+                    let (name, value) = part.split_once('=')?;
+                    let name = name.trim().to_ascii_lowercase();
+                    if name.is_empty() {
+                        return None;
+                    }
+                    let value = value.trim();
+                    let value = if let Some(quoted) = value.strip_prefix('"') {
+                        let inner = quoted.strip_suffix('"')?;
+                        let mut decoded = String::new();
+                        let mut escaped = false;
+                        for character in inner.chars() {
+                            if escaped {
+                                decoded.push(character);
+                                escaped = false;
+                            } else if character == '\\' {
+                                escaped = true;
+                            } else if character == '"' {
+                                return None
+                            } else {
+                                decoded.push(character);
+                            }
+                        }
+                        if escaped {
+                            return None;
+                        }
+                        decoded
+                    } else {
+                        if value.contains('"') {
+                            return None;
+                        }
+                        value.to_string()
+                    };
+                    if parameters.insert(name, value).is_some() {
+                        return None;
+                    }
+                }
+                Some((essence, parameters))
+            };
+            let matches = match (parse_media(&actual), parse_media(expected)) {
+                (
+                    Some((actual_essence, actual_parameters)),
+                    Some((expected_essence, expected_parameters)),
+                ) => {
+                    let essence_matches = if expected_essence == "*/*" {
+                        actual_essence.contains('/')
+                    } else if let Some(prefix) = expected_essence.strip_suffix("/*") {
+                        actual_essence.split('/').next() == Some(prefix)
+                    } else {
+                        actual_essence == expected_essence
+                    };
+                    essence_matches
+                        && expected_parameters
+                            .iter()
+                            .all(|(name, value)| {
+                                actual_parameters
+                                    .get(name)
+                                    .is_some_and(|actual| {
+                                        if name == "charset" {
+                                            actual.eq_ignore_ascii_case(value)
+                                        } else {
+                                            actual == value
+                                        }
+                                    })
+                            })
+                }
+                _ => false,
+            };
+            if !matches {
+                let headers = response.headers().clone();
+                let raw_body = __read_bounded_response_body(
+                        response,
+                        self.max_response_body_bytes,
+                    )
+                    .await?;
+                let body_text = String::from_utf8_lossy(&raw_body).into_owned();
+                let typed: Option<GetPlaylistItemsApiError>;
+                let parse_error: Option<String>;
+                match status_code {
+                    403u16 => {
+                        match serde_json::from_str::<ProblemDetails>(&body_text) {
+                            Ok(v) => {
+                                typed = Some(GetPlaylistItemsApiError::Status403(v));
+                                parse_error = None;
+                            }
+                            Err(e) => {
+                                typed = None;
+                                parse_error = Some(e.to_string());
+                            }
+                        }
+                    }
+                    404u16 => {
+                        match serde_json::from_str::<ProblemDetails>(&body_text) {
+                            Ok(v) => {
+                                typed = Some(GetPlaylistItemsApiError::Status404(v));
+                                parse_error = None;
+                            }
+                            Err(e) => {
+                                typed = None;
+                                parse_error = Some(e.to_string());
+                            }
+                        }
+                    }
+                    _ => {
+                        typed = None;
+                        parse_error = None;
+                    }
+                }
+                let _ = parse_error;
+                return Err(
+                    ApiOpError::Api(ApiError {
+                        status: status_code,
+                        headers,
+                        body: body_text,
+                        raw_body,
+                        typed,
+                        parse_error: Some(
+                            format!(
+                                "unexpected response Content-Type `{}`; expected `{}`",
+                                actual, expected
+                            ),
+                        ),
+                    }),
+                );
+            }
+        }
+        let status = response.status();
+        let status_code = status.as_u16();
+        let headers = response.headers().clone();
+        let body_bytes = __read_bounded_response_body(
+                response,
+                self.max_response_body_bytes,
+            )
+            .await?;
+        let raw_body = body_bytes;
+        let body_text = String::from_utf8_lossy(&raw_body).into_owned();
+        if false || status_code == 200u16 {
+            match serde_json::from_str(&body_text) {
+                Ok(body) => Ok(body),
+                Err(e) => {
+                    Err(
+                        ApiOpError::Api(ApiError {
+                            status: status_code,
+                            headers: headers,
+                            body: body_text,
+                            raw_body,
+                            typed: None,
+                            parse_error: Some(
+                                format!("failed to deserialize 2xx response body: {}", e),
+                            ),
+                        }),
+                    )
+                }
+            }
+        } else if status.is_success() {
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed: None,
+                    parse_error: Some(
+                        format!(
+                            "unexpected successful status {}; generated return type selects `{}`",
+                            status_code, "200",
+                        ),
+                    ),
+                }),
+            )
+        } else {
+            let typed: Option<GetPlaylistItemsApiError>;
+            let parse_error: Option<String>;
+            match status_code {
+                403u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(GetPlaylistItemsApiError::Status403(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                404u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(GetPlaylistItemsApiError::Status404(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                _ => {
+                    typed = None;
+                    parse_error = None;
+                }
+            }
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed,
+                    parse_error,
+                }),
+            )
+        }
+    }
+    /// Gets the original items of a playlist.
+    ///
+    /// `GET /Playlists/{playlistId}/Items`
+    ///Select `application/json; profile="PascalCase"` as buffered; accepts response statuses 200. Other successful statuses and mismatched Content-Type values are returned as inspectable API errors.
+    pub async fn get_playlist_items_json_application_json_profile_pascal_case(
+        &self,
+        playlist_id: impl AsRef<str>,
+        user_id: Option<impl AsRef<str>>,
+        start_index: Option<i32>,
+        limit: Option<i32>,
+        fields: Option<Vec<ItemFields>>,
+        enable_images: Option<bool>,
+        enable_user_data: Option<bool>,
+        image_type_limit: Option<i32>,
+        enable_image_types: Option<Vec<ImageType>>,
+    ) -> Result<BaseItemDtoQueryResult, ApiOpError<GetPlaylistItemsApiError>> {
+        let request_url = format!(
+            "{}{}", self.base_url, format!("/Playlists/{}/Items",
+            __pct_encode_path_segment(playlist_id.as_ref()))
+        );
+        let mut req = self.http_client.get(request_url);
+        {
+            let mut query_params: Vec<(String, String)> = Vec::new();
+            if let Some(v) = user_id {
+                query_params.push(("userId".to_string(), v.as_ref().to_string()));
+            }
+            if let Some(v) = start_index {
+                query_params.push(("startIndex".to_string(), v.to_string()));
+            }
+            if let Some(v) = limit {
+                query_params.push(("limit".to_string(), v.to_string()));
+            }
+            if let Some(v) = fields {
+                if v.is_empty() {
+                    query_params.push((format!("{}[]", "fields"), String::new()));
+                } else {
+                    for item in v {
+                        query_params.push(("fields".to_string(), item.to_string()));
+                    }
+                }
+            }
+            if let Some(v) = enable_images {
+                query_params.push(("enableImages".to_string(), v.to_string()));
+            }
+            if let Some(v) = enable_user_data {
+                query_params.push(("enableUserData".to_string(), v.to_string()));
+            }
+            if let Some(v) = image_type_limit {
+                query_params.push(("imageTypeLimit".to_string(), v.to_string()));
+            }
+            if let Some(v) = enable_image_types {
+                if v.is_empty() {
+                    query_params
+                        .push((format!("{}[]", "enableImageTypes"), String::new()));
+                } else {
+                    for item in v {
+                        query_params
+                            .push(("enableImageTypes".to_string(), item.to_string()));
+                    }
+                }
+            }
+            if !query_params.is_empty() {
+                req = req.query(&query_params);
+            }
+        }
+        if let Some(api_key) = &self.api_key {
+            req = req.bearer_auth(api_key);
+        }
+        for (name, value) in &self.custom_headers {
+            if !name.eq_ignore_ascii_case("accept") {
+                req = req.header(name, value);
+            }
+        }
+        req = req
+            .header(reqwest::header::ACCEPT, "application/json; profile=\"PascalCase\"");
+        let response = req.send().await?;
+        let status = response.status();
+        let status_code = status.as_u16();
+        if false || status_code == 200u16 {
+            let actual = response
+                .headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or("")
+                .to_string();
+            let expected = "application/json; profile=\"PascalCase\"";
+            let parse_media = |value: &str| {
+                let mut parts = Vec::new();
+                let mut start = 0;
+                let mut quoted = false;
+                let mut escaped = false;
+                for (index, character) in value.char_indices() {
+                    if escaped {
+                        escaped = false;
+                        continue;
+                    }
+                    if character == '\\' && quoted {
+                        escaped = true;
+                        continue;
+                    }
+                    if character == '"' {
+                        quoted = !quoted;
+                    }
+                    if character == ';' && !quoted {
+                        parts.push(&value[start..index]);
+                        start = index + 1;
+                    }
+                }
+                if quoted || escaped {
+                    return None;
+                }
+                parts.push(&value[start..]);
+                let essence = parts
+                    .first()
+                    .copied()
+                    .unwrap_or("")
+                    .trim()
+                    .to_ascii_lowercase();
+                let mut parameters = std::collections::BTreeMap::new();
+                for part in parts.into_iter().skip(1) {
+                    let (name, value) = part.split_once('=')?;
+                    let name = name.trim().to_ascii_lowercase();
+                    if name.is_empty() {
+                        return None;
+                    }
+                    let value = value.trim();
+                    let value = if let Some(quoted) = value.strip_prefix('"') {
+                        let inner = quoted.strip_suffix('"')?;
+                        let mut decoded = String::new();
+                        let mut escaped = false;
+                        for character in inner.chars() {
+                            if escaped {
+                                decoded.push(character);
+                                escaped = false;
+                            } else if character == '\\' {
+                                escaped = true;
+                            } else if character == '"' {
+                                return None
+                            } else {
+                                decoded.push(character);
+                            }
+                        }
+                        if escaped {
+                            return None;
+                        }
+                        decoded
+                    } else {
+                        if value.contains('"') {
+                            return None;
+                        }
+                        value.to_string()
+                    };
+                    if parameters.insert(name, value).is_some() {
+                        return None;
+                    }
+                }
+                Some((essence, parameters))
+            };
+            let matches = match (parse_media(&actual), parse_media(expected)) {
+                (
+                    Some((actual_essence, actual_parameters)),
+                    Some((expected_essence, expected_parameters)),
+                ) => {
+                    let essence_matches = if expected_essence == "*/*" {
+                        actual_essence.contains('/')
+                    } else if let Some(prefix) = expected_essence.strip_suffix("/*") {
+                        actual_essence.split('/').next() == Some(prefix)
+                    } else {
+                        actual_essence == expected_essence
+                    };
+                    essence_matches
+                        && expected_parameters
+                            .iter()
+                            .all(|(name, value)| {
+                                actual_parameters
+                                    .get(name)
+                                    .is_some_and(|actual| {
+                                        if name == "charset" {
+                                            actual.eq_ignore_ascii_case(value)
+                                        } else {
+                                            actual == value
+                                        }
+                                    })
+                            })
+                }
+                _ => false,
+            };
+            if !matches {
+                let headers = response.headers().clone();
+                let raw_body = __read_bounded_response_body(
+                        response,
+                        self.max_response_body_bytes,
+                    )
+                    .await?;
+                let body_text = String::from_utf8_lossy(&raw_body).into_owned();
+                let typed: Option<GetPlaylistItemsApiError>;
+                let parse_error: Option<String>;
+                match status_code {
+                    403u16 => {
+                        match serde_json::from_str::<ProblemDetails>(&body_text) {
+                            Ok(v) => {
+                                typed = Some(GetPlaylistItemsApiError::Status403(v));
+                                parse_error = None;
+                            }
+                            Err(e) => {
+                                typed = None;
+                                parse_error = Some(e.to_string());
+                            }
+                        }
+                    }
+                    404u16 => {
+                        match serde_json::from_str::<ProblemDetails>(&body_text) {
+                            Ok(v) => {
+                                typed = Some(GetPlaylistItemsApiError::Status404(v));
+                                parse_error = None;
+                            }
+                            Err(e) => {
+                                typed = None;
+                                parse_error = Some(e.to_string());
+                            }
+                        }
+                    }
+                    _ => {
+                        typed = None;
+                        parse_error = None;
+                    }
+                }
+                let _ = parse_error;
+                return Err(
+                    ApiOpError::Api(ApiError {
+                        status: status_code,
+                        headers,
+                        body: body_text,
+                        raw_body,
+                        typed,
+                        parse_error: Some(
+                            format!(
+                                "unexpected response Content-Type `{}`; expected `{}`",
+                                actual, expected
+                            ),
+                        ),
+                    }),
+                );
+            }
+        }
+        let status = response.status();
+        let status_code = status.as_u16();
+        let headers = response.headers().clone();
+        let body_bytes = __read_bounded_response_body(
+                response,
+                self.max_response_body_bytes,
+            )
+            .await?;
+        let raw_body = body_bytes;
+        let body_text = String::from_utf8_lossy(&raw_body).into_owned();
+        if false || status_code == 200u16 {
+            match serde_json::from_str(&body_text) {
+                Ok(body) => Ok(body),
+                Err(e) => {
+                    Err(
+                        ApiOpError::Api(ApiError {
+                            status: status_code,
+                            headers: headers,
+                            body: body_text,
+                            raw_body,
+                            typed: None,
+                            parse_error: Some(
+                                format!("failed to deserialize 2xx response body: {}", e),
+                            ),
+                        }),
+                    )
+                }
+            }
+        } else if status.is_success() {
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed: None,
+                    parse_error: Some(
+                        format!(
+                            "unexpected successful status {}; generated return type selects `{}`",
+                            status_code, "200",
+                        ),
+                    ),
+                }),
+            )
+        } else {
+            let typed: Option<GetPlaylistItemsApiError>;
+            let parse_error: Option<String>;
+            match status_code {
+                403u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(GetPlaylistItemsApiError::Status403(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                404u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(GetPlaylistItemsApiError::Status404(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                _ => {
+                    typed = None;
+                    parse_error = None;
+                }
+            }
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed,
+                    parse_error,
+                }),
+            )
+        }
+    }
+    /// Moves a playlist item.
+    ///
+    /// `POST /Playlists/{playlistId}/Items/{itemId}/Move/{newIndex}`
+    pub async fn move_item(
+        &self,
+        playlist_id: impl AsRef<str>,
+        item_id: impl AsRef<str>,
+        new_index: i32,
+    ) -> Result<(), ApiOpError<MoveItemApiError>> {
+        let request_url = format!(
+            "{}{}", self.base_url, format!("/Playlists/{}/Items/{}/Move/{}",
+            __pct_encode_path_segment(playlist_id.as_ref()),
+            __pct_encode_path_segment(item_id.as_ref()), __pct_encode_path_segment(&
+            new_index.to_string()))
+        );
+        let mut req = self.http_client.post(request_url);
+        req = req.header(reqwest::header::CONTENT_LENGTH, "0");
+        if let Some(api_key) = &self.api_key {
+            req = req.bearer_auth(api_key);
+        }
+        for (name, value) in &self.custom_headers {
+            req = req.header(name, value);
+        }
+        let response = req.send().await?;
+        let status = response.status();
+        let status_code = status.as_u16();
+        let headers = response.headers().clone();
+        let body_bytes = __read_bounded_response_body(
+                response,
+                self.max_response_body_bytes,
+            )
+            .await?;
+        let raw_body = body_bytes;
+        let body_text = String::from_utf8_lossy(&raw_body).into_owned();
+        if false || status_code == 204u16 {
+            let _ = body_text;
+            let _ = raw_body;
+            let _ = headers;
+            Ok(())
+        } else if status.is_success() {
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed: None,
+                    parse_error: Some(
+                        format!(
+                            "unexpected successful status {}; generated return type selects `{}`",
+                            status_code, "204",
+                        ),
+                    ),
+                }),
+            )
+        } else {
+            let typed: Option<MoveItemApiError>;
+            let parse_error: Option<String>;
+            match status_code {
+                403u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(MoveItemApiError::Status403(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                404u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(MoveItemApiError::Status404(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                _ => {
+                    typed = None;
+                    parse_error = None;
+                }
+            }
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed,
+                    parse_error,
+                }),
+            )
+        }
+    }
+    /// Removes items from a playlist.
+    ///
+    /// `DELETE /Playlists/{playlistId}/Items`
+    pub async fn remove_item_from_playlist(
+        &self,
+        playlist_id: impl AsRef<str>,
+        entry_ids: Option<Vec<String>>,
+    ) -> Result<(), ApiOpError<RemoveItemFromPlaylistApiError>> {
+        let request_url = format!(
+            "{}{}", self.base_url, format!("/Playlists/{}/Items",
+            __pct_encode_path_segment(playlist_id.as_ref()))
+        );
+        let mut req = self.http_client.delete(request_url);
+        {
+            let mut query_params: Vec<(String, String)> = Vec::new();
+            if let Some(v) = entry_ids {
+                if v.is_empty() {
+                    query_params.push((format!("{}[]", "entryIds"), String::new()));
+                } else {
+                    for item in v {
+                        query_params.push(("entryIds".to_string(), item.to_string()));
+                    }
+                }
+            }
+            if !query_params.is_empty() {
+                req = req.query(&query_params);
+            }
+        }
+        if let Some(api_key) = &self.api_key {
+            req = req.bearer_auth(api_key);
+        }
+        for (name, value) in &self.custom_headers {
+            req = req.header(name, value);
+        }
+        let response = req.send().await?;
+        let status = response.status();
+        let status_code = status.as_u16();
+        let headers = response.headers().clone();
+        let body_bytes = __read_bounded_response_body(
+                response,
+                self.max_response_body_bytes,
+            )
+            .await?;
+        let raw_body = body_bytes;
+        let body_text = String::from_utf8_lossy(&raw_body).into_owned();
+        if false || status_code == 204u16 {
+            let _ = body_text;
+            let _ = raw_body;
+            let _ = headers;
+            Ok(())
+        } else if status.is_success() {
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed: None,
+                    parse_error: Some(
+                        format!(
+                            "unexpected successful status {}; generated return type selects `{}`",
+                            status_code, "204",
+                        ),
+                    ),
+                }),
+            )
+        } else {
+            let typed: Option<RemoveItemFromPlaylistApiError>;
+            let parse_error: Option<String>;
+            match status_code {
+                403u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(RemoveItemFromPlaylistApiError::Status403(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                404u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(RemoveItemFromPlaylistApiError::Status404(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                _ => {
+                    typed = None;
+                    parse_error = None;
                 }
             }
             Err(

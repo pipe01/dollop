@@ -17,6 +17,7 @@ export interface Song {
   artists: string[];
   album_id: GlobalItemId;
   duration: number;
+  playlist_item_id: string | null;
 }
 
 export interface Playlist {
@@ -55,6 +56,11 @@ export type Action =
   | { SetVolume: number }
   | { SetPosition: number }
   | "Stop";
+
+export type PlaylistAction =
+  | { AddSongs: string[] }
+  | { RemoveSongs: string[] }
+  | { MoveSong: [string, number] };
 
 export type ItemKind =
   | "Song"
