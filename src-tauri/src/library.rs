@@ -1,8 +1,4 @@
-use std::{
-    collections::HashMap,
-    fmt::{Display, Pointer},
-    sync::Arc,
-};
+use std::{collections::HashMap, fmt::Display, sync::Arc};
 
 use jellyfin_api::{ApiError, ApiOpError, BaseItemDto, BaseItemKind, ItemFields};
 use serde::{Deserialize, Serialize};
@@ -55,6 +51,16 @@ impl ItemKind {
             (Self::Album, Self::Song) => true,
             (Self::Playlist, Self::Song) => true,
             _ => false,
+        }
+    }
+}
+
+impl Display for ItemKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match *self {
+            Self::Song => write!(f, "Song"),
+            Self::Album => write!(f, "Album"),
+            Self::Playlist => write!(f, "Playlist"),
         }
     }
 }
