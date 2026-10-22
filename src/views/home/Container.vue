@@ -68,7 +68,7 @@
             :data-playing="
               songs?.[i - 1] && app.playerState?.current_track?.id[1] == songs?.[i - 1]?.id[1] ? true : undefined
             "
-            @mousedown="(e) => onItemClicked(e, i - 1)"
+            @mouseup="(e) => onItemClicked(e, i - 1)"
             @dblclick="startPlaySong(i - 1)"
           >
             <div class="grid items-center px-4 opacity-80">
