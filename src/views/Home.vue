@@ -95,7 +95,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { computedAsync, useEventListener } from "@vueuse/core";
-import { listen } from "@tauri-apps/api/event";
 import { VolumeFull } from "@boxicons/vue";
 
 import Panel from "@/components/Panel.vue";
@@ -109,6 +108,7 @@ import { playerGetState, playerAction, libraryGetAlbum, libraryClearCache } from
 import { State } from "@/generated/types.ts";
 import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
+import { listen } from "@/listen";
 
 const app = useAppStore();
 
@@ -125,17 +125,14 @@ useEventListener(window, "keydown", async (e) => {
 
 const playbackPosition = ref<{ position: number; updatedAt: number }>({ position: 0, updatedAt: performance.now() });
 
-listen<State>("player-state", (s) => (app.playerState = s.payload));
+listen("player-state", (s) => (app.playerState = s.payload));
 async function refreshState() {
   const state = await playerGetState();
   app.playerState = state;
 }
 refreshState();
 
-listen<number>(
-  "playback-position",
-  (e) => (playbackPosition.value = { position: e.payload, updatedAt: performance.now() }),
-);
+listen("playback-position", (e) => (playbackPosition.value = { position: e.payload, updatedAt: performance.now() }));
 
 const currentPlayingAlbum = computedAsync(async () => {
   if (app.playerState?.current_track) return await libraryGetAlbum(app.playerState.current_track.album_id);
