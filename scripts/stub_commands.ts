@@ -87,7 +87,8 @@ const transformer: ts.TransformerFactory<ts.SourceFile> = (context) => {
 const result = ts.transform(sourceFile, [transformer]);
 const transScript = result.transformed[0];
 
-const scriptWithStubs = ts.factory.updateSourceFile(transScript, [...transScript.statements, stubsType])
+// Slice the statements to remove the unused tauri import
+const scriptWithStubs = ts.factory.updateSourceFile(transScript, [...transScript.statements.slice(1), stubsType])
 
 console.log(printer.printFile(scriptWithStubs));
 
