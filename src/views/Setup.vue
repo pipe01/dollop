@@ -30,6 +30,7 @@
             :is="urlIsValid === true ? CheckCircle : AlertCircle"
             class="absolute top-1/2 -right-8 -translate-y-1/2"
             :class="[urlIsValid ? 'text-green-500' : 'text-red-500']"
+            :title="urlIsValid ? 'Found valid server' : 'Couldn\'t find valid server'"
           />
         </div>
 
@@ -98,14 +99,14 @@ checkSavedAuth()
       isCheckingStored.value = false;
     }
   })
-  // .catch((e) => {
-  //   emitter.emit("toast", {
-  //     message: "Failed to connect using stored credentials: " + e,
-  //     severity: "error",
-  //     duration: 10000,
-  //   });
-  //   isCheckingStored.value = false;
-  // });
+  .catch((e) => {
+    emitter.emit("toast", {
+      message: "Failed to connect using stored credentials: " + e,
+      severity: "error",
+      duration: 10000,
+    });
+    isCheckingStored.value = false;
+  });
 
 let currentAbort: AbortController | null = null;
 async function checkUrl() {
