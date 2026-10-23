@@ -55,7 +55,7 @@
         </div>
       </div>
 
-      <ContextMenuRoot v-for="i in container?.song_count ?? 15">
+      <ContextMenuRoot v-for="i in container?.song_count ?? 15" :key="songs?.[i - 1]?.id[1] ?? ''">
         <ContextMenuTrigger>
           <div
             class="group grid h-14 grid-cols-[3em_1fr_auto] rounded-sm font-medium hover:bg-white/15 data-selected:bg-white/35"
@@ -81,7 +81,7 @@
             <div class="grid items-center px-4 opacity-80">
               <span
                 class="group-hover:hidden group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-blue-300"
-                >{{ i }}</span
+                >{{ i - 1 }}</span
               >
               <span class="-ms-1.5 not-group-hover:hidden" @click="startPlaySong(i - 1)">
                 <Play pack="filled" />
@@ -206,7 +206,10 @@ onUnmounted(() => {
 const globalId = computed<GlobalItemId>(() => [props.kind, props.id]);
 
 const reloadCounter = ref(0);
-emitter.on("reload", () => reloadCounter.value++);
+emitter.on("reload", () => {
+  selectedSongIndices.clear();
+  reloadCounter.value++;
+});
 
 const loadingContainer = ref(true);
 const container = computedAsync(
@@ -415,13 +418,56 @@ function onDragOver(e: DragEvent, index: number) {
   currentDrag.value.side = side;
 }
 
-async function onDragEnd(e: DragEvent, index: number) {
-  if (!currentDrag.value) return;
+async function onDragEnd(_e: DragEvent, _index: number) {
+  if (!currentDrag.value || !songs.value) return;
 
-  for (let i = 0; i < selectedSongIds.value.length; i++) {
+  const selectedIndices = [...selectedSongIndices];
+  selectedIndices.sort((a, b) => a - b);
+
+  const startTargetIndex = currentDrag.value.index + (currentDrag.value.side == "bottom" ? 1 : 0);
+  console.log(`Moving to ${startTargetIndex}`);
+
+  selectedSongIndices.clear();
+
+  let currentTargetIndex = startTargetIndex;
+  for (let i = 0; i < selectedIndices.length; i++) {
+    const index = selectedIndices[i];
+    let newIndex = currentTargetIndex;
+
+    if (newIndex > index) newIndex--;
+    else currentTargetIndex++;
+
+    if (newIndex == index) continue;
+
+    console.log(`Moving index ${index} to ${newIndex}`);
+
+    const song = songs.value[index];
+
     await libraryDoPlaylistAction(container.value!.id, {
-      MoveSong: [songs.value![index].playlist_item_id!, currentDrag.value.index + i + 1],
+      MoveSong: [song.playlist_item_id!, newIndex],
     });
+
+    for (let j = 0; j < selectedIndices.length; j++) {
+      if (selectedIndices[j] > index && selectedIndices[j] < newIndex) {
+        console.log(`  Selection at ${selectedIndices[j]} is in change zone, decrementing`);
+        selectedIndices[j]--;
+      }
+    }
+
+    songs.value.splice(index, 1);
+    songs.value.splice(newIndex, 0, song);
+
+  }
+  
+  emitter.emit("toast", {
+    message: `Moved ${selectedIndices.length} item${selectedIndices.length == 1 ? "" : "s"}`,
+    severity: "info",
+    duration: 1000,
+  });
+
+  const offset = currentTargetIndex - startTargetIndex - selectedIndices.length;
+  for (let i = 0; i < selectedIndices.length; i++) {
+    selectedSongIndices.add(startTargetIndex + i + offset);
   }
 
   document.body.removeChild(currentDrag.value.ghostEl);
