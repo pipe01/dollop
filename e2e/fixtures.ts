@@ -1,4 +1,5 @@
 import { Stubs } from '@/generated/commands_stub';
+import { en, Faker } from '@faker-js/faker';
 
 import { test as base, Disposable, expect } from '@playwright/test';
 
@@ -7,8 +8,13 @@ export interface Stubbed extends Disposable {
 }
 export type Stubber = (s: Stubs) => Promise<Stubbed>;
 
-export const test = base.extend<{ stub: Stubber }>({
-    stub: async ({ page }, use) => {
+type Fixtures = {
+    stub: Stubber,
+    faker: Faker,
+}
+
+export const test = base.extend<Fixtures>({
+    async stub({ page }, use) {
         await use(async stubs => {
             const disposables = await Promise.all(
                 Object.entries(stubs)
@@ -36,6 +42,9 @@ export const test = base.extend<{ stub: Stubber }>({
                 },
             }
         })
+    },
+    async faker({}, use) {
+        await use(new Faker({ seed: 4, locale: [en] }));
     }
 });
 export { expect };

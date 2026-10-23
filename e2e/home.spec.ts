@@ -1,44 +1,8 @@
 import { expect } from '@playwright/test';
 import { test } from './fixtures';
-import { Stubs } from '@/generated/commands_stub';
-
-import { Faker, en } from '@faker-js/faker';
 import { Album } from '@/generated/types';
 import range from 'lodash/range.js';
-
-const faker = new Faker({ seed: 4, locale: [en] });
-
-const defaultStubs: Stubs = {
-  async checkSavedAuth() {
-    return "https://invalid.url";
-  },
-  async libraryGetAlbums(_startIndex, _limit) {
-    return [[], 0];
-  },
-  async playerGetState() {
-    return {
-      current_context: null,
-      current_track: null,
-      has_next: false,
-      is_looping: false,
-      load_state: 'None',
-      playing: false,
-      volume: 0.5,
-    }
-  },
-};
-
-function randomAlbum(): Album {
-  return {
-    id: ["Album", faker.string.uuid()],
-    artists: [faker.music.artist()],
-    image_tag: null,
-    song_count: 10,
-    title: faker.music.album(),
-    total_seconds: 1234,
-    year: 2000,
-  };
-}
+import { defaultStubs, randomAlbum } from './utils';
 
 test("home shows using saved auth", async ({ page, stub }) => {
   await stub(defaultStubs);
@@ -48,9 +12,9 @@ test("home shows using saved auth", async ({ page, stub }) => {
   await expect(page.getByRole('heading', { name: 'Your Library' })).toBeVisible();
 });
 
-test("sidebar albums load when scrolling", async ({ page, stub }) => {
+test("sidebar albums load when scrolling", async ({ page, stub, faker }) => {
   const perPage = 25;
-  const albums: Album[] = range(perPage * 2 + 4).map(randomAlbum);
+  const albums: Album[] = range(perPage * 2 + 4).map(() => randomAlbum(faker));
 
   await stub({
     ...defaultStubs,
