@@ -69,7 +69,11 @@
             data-song
             :data-selected="!loadingSongs && selectedSongIndices.has(i - 1) ? true : undefined"
             :data-playing="
-              songs?.[i - 1] && app.playerState?.current_track?.id[1] == songs?.[i - 1]?.id[1] ? true : undefined
+              songs?.[i - 1] &&
+              app.playerState?.current_track?.id[1] == songs[i - 1].id[1] &&
+              isEqual(app.playerState.current_context, container!.id)
+                ? true
+                : undefined
             "
             @mouseup="(e) => onItemClicked(e, i - 1)"
             @dblclick="startPlaySong(i - 1)"
@@ -187,6 +191,7 @@ import {
 import { useAppStore } from "@/state/app";
 import { emitter } from "@/events";
 import { GlobalItemId, ItemKind, Playlist } from "@/generated/types";
+import { isEqual } from "lodash";
 
 const props = defineProps<{
   id: string;
