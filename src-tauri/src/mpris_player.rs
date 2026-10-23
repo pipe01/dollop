@@ -1,6 +1,7 @@
 use std::{
     process,
     sync::{Arc, Mutex},
+    time::Instant,
 };
 
 use crate::{
@@ -18,6 +19,7 @@ struct State {
     status: PlaybackStatus,
     loop_status: LoopStatus,
     position: Time,
+    position_updated: Instant,
     metadata: Metadata,
 }
 
@@ -34,6 +36,7 @@ impl MprisWrapper {
                 status: PlaybackStatus::Stopped,
                 loop_status: LoopStatus::None,
                 position: Time::ZERO,
+                position_updated: Instant::now(),
                 metadata: Metadata::default(),
             }),
         }
@@ -88,7 +91,9 @@ impl MprisWrapper {
     }
 
     pub fn update_position(&self, pos: f32) {
-        self.state.lock().unwrap().position = f32_to_time(pos);
+        let mut state = self.state.lock().unwrap();
+        state.position = f32_to_time(pos);
+        state.position_updated = Instant::now();
     }
 }
 
@@ -241,7 +246,10 @@ impl mpris_server::PlayerInterface for MprisWrapper {
     }
 
     async fn position(&self) -> fdo::Result<Time> {
-        Ok(self.state.lock().unwrap().position)
+        let state = self.state.lock().unwrap();
+        let since_update = state.position_updated.duration_since(Instant::now());
+
+        Ok(state.position + Time::from_micros(since_update.as_micros() as i64))
     }
 
     async fn minimum_rate(&self) -> fdo::Result<PlaybackRate> {
