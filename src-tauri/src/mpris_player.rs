@@ -247,7 +247,7 @@ impl mpris_server::PlayerInterface for MprisWrapper {
 
     async fn position(&self) -> fdo::Result<Time> {
         let state = self.state.lock().unwrap();
-        let since_update = state.position_updated.duration_since(Instant::now());
+        let since_update = Instant::now().duration_since(state.position_updated);
 
         Ok(state.position + Time::from_micros(since_update.as_micros() as i64))
     }
