@@ -63,13 +63,20 @@
               'pointer-events-none': loadingSongs,
               'rounded-b-none': selectedSongIndices.has(i),
               'rounded-t-none': selectedSongIndices.has(i - 2),
+              'border-t-4 border-t-blue-500': currentDrag?.index == i - 1 && currentDrag.side == 'top',
+              'border-b-4 border-b-blue-500': currentDrag?.index == i - 1 && currentDrag.side == 'bottom',
             }"
+            data-song
             :data-selected="!loadingSongs && selectedSongIndices.has(i - 1) ? true : undefined"
             :data-playing="
               songs?.[i - 1] && app.playerState?.current_track?.id[1] == songs?.[i - 1]?.id[1] ? true : undefined
             "
             @mouseup="(e) => onItemClicked(e, i - 1)"
             @dblclick="startPlaySong(i - 1)"
+            :draggable="!!container && !isAlbum(container) && !loadingSongs"
+            @dragstart="(e) => onDragStart(e, i - 1)"
+            @dragover="(e) => onDragOver(e, i - 1)"
+            @dragend="(e) => onDragEnd(e, i - 1)"
           >
             <div class="grid items-center px-4 opacity-80">
               <span
@@ -222,7 +229,7 @@ const songs = computedAsync(
   () => {
     reloadCounter.value;
 
-    return libraryGetSongs(globalId.value).then(o => (console.log(o), o));
+    return libraryGetSongs(globalId.value);
   },
   null,
   loadingSongs,
@@ -357,5 +364,67 @@ async function removeFromPlaylist() {
   songs.value = songs.value.filter((s) => !toRemove.includes(s.id[1]));
 
   selectedSongIndices.clear();
+}
+
+const currentDrag = ref<{ index: number; side: "top" | "bottom"; ghostEl: HTMLElement } | null>(null);
+
+function onDragStart(e: DragEvent, index: number) {
+  if (!selectedSongIndices.has(index)) {
+    selectedSongIndices.clear();
+    selectedSongIndices.add(index);
+  }
+
+  e.dataTransfer?.items.add(String(index), "application/song");
+
+  const song = songs.value![index];
+  const tooltip =
+    selectedSongIndices.size == 1 ? `${song.title} • ${song.artists[0]}` : `${selectedSongIndices.size} items`;
+  e.dataTransfer?.items.add(tooltip, "text/plain");
+
+  const preview = document.createElement("div");
+  preview.className = "bg-[#3b3b3b] text-white p-2 inline-block opacity-50 max-w-50";
+  preview.textContent = tooltip;
+  document.body.appendChild(preview);
+
+  e.dataTransfer!.setDragImage(preview, -15, 0);
+
+  currentDrag.value = {
+    index,
+    side: "top",
+    ghostEl: preview,
+  };
+}
+
+function onDragOver(e: DragEvent, index: number) {
+  if (!currentDrag.value) return;
+
+  e.preventDefault();
+
+  e.dataTransfer!.dropEffect = "move";
+
+  const targetRect = (e.target as HTMLElement).closest("[data-song]")!.getBoundingClientRect();
+  const offsetY = e.clientY - targetRect.y;
+
+  let side: "top" | "bottom" = "bottom";
+  if (offsetY < targetRect.height / 2) {
+    if (index > 0) index--;
+    else side = "top";
+  }
+
+  currentDrag.value.index = index;
+  currentDrag.value.side = side;
+}
+
+async function onDragEnd(e: DragEvent, index: number) {
+  if (!currentDrag.value) return;
+
+  for (let i = 0; i < selectedSongIds.value.length; i++) {
+    await libraryDoPlaylistAction(container.value!.id, {
+      MoveSong: [songs.value![index].playlist_item_id!, currentDrag.value.index + i + 1],
+    });
+  }
+
+  document.body.removeChild(currentDrag.value.ghostEl);
+  currentDrag.value = null;
 }
 </script>
