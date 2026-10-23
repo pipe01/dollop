@@ -261,7 +261,7 @@ pub struct State {
     pub playing: bool,
     pub has_next: bool,
     pub is_looping: bool,
-    pub volume: f32,
+    pub volume: f32 = 0.5,
     pub load_state: LoadState,
 }
 
