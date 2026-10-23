@@ -26,7 +26,7 @@ import { computed, ref, watch } from "vue";
 
 import PlaceholderList from "./PlaceholderList.vue";
 
-import { libraryGetAlbums, libraryGetPlaylists } from "@/generated/commands";
+import { libraryGetAlbums, libraryGetPlaylists } from "commands";
 import { useEmitterOn } from "@/events";
 import { ItemKind } from "@/generated/types";
 import { isAlbum, type SongContainer } from "@/utils";

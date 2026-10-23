@@ -6,6 +6,8 @@ import tailwindcss from '@tailwindcss/vite';
 
 const host = process.env.TAURI_DEV_HOST;
 
+console.log("hello");
+
 // https://vite.dev/config/
 export default defineConfig(() => ({
   plugins: [
@@ -16,6 +18,7 @@ export default defineConfig(() => ({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
+      "commands": path.resolve(import.meta.dirname, process.env.STUB_COMMANDS ? "./src/generated/commands_stub.ts" : "./src/generated/commands.ts"),
     },
   },
 

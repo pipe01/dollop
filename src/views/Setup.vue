@@ -70,7 +70,7 @@ import { AlertCircle, CheckCircle } from "@boxicons/vue";
 
 import AppIcon from "../components/AppIcon.vue";
 
-import { checkSavedAuth, logIn } from "../generated/commands";
+import { checkSavedAuth, logIn } from "commands";
 import { useAppStore } from "../state/app.ts";
 import { emitter } from "@/events.ts";
 
@@ -98,14 +98,14 @@ checkSavedAuth()
       isCheckingStored.value = false;
     }
   })
-  .catch((e) => {
-    emitter.emit("toast", {
-      message: "Failed to connect using stored credentials: " + e,
-      severity: "error",
-      duration: 10000,
-    });
-    isCheckingStored.value = false;
-  });
+  // .catch((e) => {
+  //   emitter.emit("toast", {
+  //     message: "Failed to connect using stored credentials: " + e,
+  //     severity: "error",
+  //     duration: 10000,
+  //   });
+  //   isCheckingStored.value = false;
+  // });
 
 let currentAbort: AbortController | null = null;
 async function checkUrl() {
