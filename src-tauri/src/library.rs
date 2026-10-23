@@ -436,6 +436,10 @@ impl Library {
                     .await?
             }
             PlaylistAction::MoveSong(song_id, new_pos) => {
+                // We potentially could add an action that moves multiple items at once by removing them in bulk
+                // and re-adding them, but that operation would then not be atomic and could leave
+                // the playlist in an "invalid" state
+
                 self.jellyfin
                     .client()
                     .move_item(playlist_id.1, song_id, new_pos as i32)

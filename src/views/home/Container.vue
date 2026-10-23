@@ -81,7 +81,7 @@
             <div class="grid items-center px-4 opacity-80">
               <span
                 class="group-hover:hidden group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-blue-300"
-                >{{ i - 1 }}</span
+                >{{ i }}</span
               >
               <span class="-ms-1.5 not-group-hover:hidden" @click="startPlaySong(i - 1)">
                 <Play pack="filled" />
@@ -229,10 +229,10 @@ const container = computedAsync(
 
 const loadingSongs = ref(true);
 const songs = computedAsync(
-  () => {
+  async () => {
     reloadCounter.value;
 
-    return libraryGetSongs(globalId.value);
+    return reactive(await libraryGetSongs(globalId.value));
   },
   null,
   loadingSongs,
@@ -288,6 +288,15 @@ async function startPlaySong(index: number) {
 const itemsContainerEl = useTemplateRef("itemsContainer");
 const selectedSongIndices = reactive(new Set<number>());
 const selectedSongIds = computed(() => [...selectedSongIndices].map((i) => songs.value![i].id[1]));
+
+function selectIds(ids: string[]) {
+  if (!songs.value) return;
+
+  for (const id of ids) {
+    const index = songs.value.findIndex((s) => s.id[1] == id);
+    if (index >= 0) selectedSongIndices.add(index);
+  }
+}
 
 onClickOutside(itemsContainerEl, () => selectedSongIndices.clear(), { ignore: ["[data-reka-popper-content-wrapper]"] });
 
@@ -424,12 +433,15 @@ async function onDragEnd(_e: DragEvent, _index: number) {
   const selectedIndices = [...selectedSongIndices];
   selectedIndices.sort((a, b) => a - b);
 
+  const selectedIds = [...selectedSongIds.value];
+
   const startTargetIndex = currentDrag.value.index + (currentDrag.value.side == "bottom" ? 1 : 0);
   console.log(`Moving to ${startTargetIndex}`);
 
   selectedSongIndices.clear();
 
   let currentTargetIndex = startTargetIndex;
+  let actualMoves = 0;
   for (let i = 0; i < selectedIndices.length; i++) {
     const index = selectedIndices[i];
     let newIndex = currentTargetIndex;
@@ -438,6 +450,7 @@ async function onDragEnd(_e: DragEvent, _index: number) {
     else currentTargetIndex++;
 
     if (newIndex == index) continue;
+    actualMoves++;
 
     console.log(`Moving index ${index} to ${newIndex}`);
 
@@ -456,18 +469,16 @@ async function onDragEnd(_e: DragEvent, _index: number) {
 
     songs.value.splice(index, 1);
     songs.value.splice(newIndex, 0, song);
-
   }
-  
-  emitter.emit("toast", {
-    message: `Moved ${selectedIndices.length} item${selectedIndices.length == 1 ? "" : "s"}`,
-    severity: "info",
-    duration: 1000,
-  });
 
-  const offset = currentTargetIndex - startTargetIndex - selectedIndices.length;
-  for (let i = 0; i < selectedIndices.length; i++) {
-    selectedSongIndices.add(startTargetIndex + i + offset);
+  selectIds(selectedIds);
+
+  if (actualMoves > 0) {
+    emitter.emit("toast", {
+      message: `Moved ${actualMoves} item${actualMoves == 1 ? "" : "s"}`,
+      severity: "info",
+      duration: 1000,
+    });
   }
 
   document.body.removeChild(currentDrag.value.ghostEl);
