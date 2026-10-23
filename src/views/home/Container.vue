@@ -187,7 +187,7 @@ import {
   libraryGetSongs,
   playerEnqueueSong,
   playerSetContext,
-} from "commands";
+} from "@commands";
 import { useAppStore } from "@/state/app";
 import { emitter } from "@/events";
 import { GlobalItemId, ItemKind, Playlist } from "@/generated/types";

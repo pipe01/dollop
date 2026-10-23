@@ -71,7 +71,7 @@ import { AlertCircle, CheckCircle } from "@boxicons/vue";
 
 import AppIcon from "../components/AppIcon.vue";
 
-import { checkSavedAuth, logIn } from "commands";
+import { checkSavedAuth, logIn } from "@commands";
 import { useAppStore } from "../state/app.ts";
 import { emitter } from "@/events.ts";
 

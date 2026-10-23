@@ -105,7 +105,7 @@ import PlayerControlBar from "@/components/PlayerControlBar.vue";
 import Slider from "@/components/Slider.vue";
 import HomeSidebar from "@/components/HomeSidebar.vue";
 
-import { playerGetState, playerAction, libraryGetAlbum, libraryClearCache } from "commands";
+import { playerGetState, playerAction, libraryGetAlbum, libraryClearCache } from "@commands";
 import { State } from "@/generated/types.ts";
 import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";

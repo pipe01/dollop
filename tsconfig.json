@@ -24,7 +24,7 @@
 
     "paths": {
       "@/*": [ "./src/*" ],
-      "commands": [ "./src/generated/commands.ts" ],
+      "@commands": [ "./src/generated/commands.ts" ],
     }
   },
   "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue", "scripts/*.ts", "e2e/**/*.ts"],

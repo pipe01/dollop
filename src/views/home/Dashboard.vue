@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { playerAction } from "commands";
+import { playerAction } from "@commands";
 </script>
 
 <template>

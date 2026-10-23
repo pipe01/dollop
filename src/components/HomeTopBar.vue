@@ -36,7 +36,7 @@ import { useRouter } from "vue-router";
 import { User } from "@boxicons/vue";
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from "reka-ui";
 
-import { logOut } from "commands";
+import { logOut } from "@commands";
 
 import AppIcon from "./AppIcon.vue";
 
