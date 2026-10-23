@@ -10,12 +10,12 @@
         :max-size="400"
         :min-size="170"
         :starting-size="300"
-        class="flex min-h-0 shrink-0 flex-col p-2"
+        class="flex min-h-0 shrink-0 flex-col p-2 contain-layout contain-size"
       >
         <HomeSidebar />
       </ResizablePanel>
 
-      <Panel side="center" class="grow overflow-y-auto">
+      <Panel side="center" class="grow overflow-y-auto contain-layout contain-size">
         <router-view v-slot="{ Component, route }">
           <Suspense>
             <component :is="Component" :key="route.path"></component>
@@ -23,7 +23,13 @@
         </router-view>
       </Panel>
 
-      <ResizablePanel v-if="showRightPanel" side="right" :max-size="400" :min-size="40"></ResizablePanel>
+      <ResizablePanel
+        v-if="showRightPanel"
+        side="right"
+        :max-size="400"
+        :min-size="40"
+        class="contain-layout contain-size"
+      ></ResizablePanel>
     </div>
 
     <div class="grid grid-cols-3 items-center">
@@ -72,7 +78,7 @@
         v-on:update:is-repeat="setLooping"
       />
 
-      <div class="flex justify-end items-center pe-2">
+      <div class="flex items-center justify-end pe-2">
         <VolumeFull class="me-2 text-gray-400" size="sm" pack="filled" />
         <Slider
           :model-value="app.playerState?.volume ?? 0"

@@ -4,7 +4,7 @@
       <div
         v-for="[id, toast] in toasts"
         :key="id"
-        class="pointer-events-auto flex max-w-md items-center rounded-md p-3 text-center wrap-anywhere text-black select-text"
+        class="pointer-events-auto flex max-w-md items-center rounded-md p-3 text-center wrap-anywhere text-black will-change-[opacity_transform] select-text"
         :class="[toast.severity == 'info' ? 'bg-white' : toast.severity == 'error' ? 'bg-red-500' : '']"
       >
         <AlertCircle v-if="toast.severity == 'error'" class="me-2 shrink-0" pack="filled" size="sm" />
