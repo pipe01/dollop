@@ -3,20 +3,20 @@
     <h1 class="mt-2 mb-5 font-bold text-white">Your Library</h1>
 
     <div class="mb-1 flex gap-2">
-      <div
+      <button
         class="cursor-pointer rounded-full bg-neutral-800 px-3 py-1 text-sm transition-colors duration-100 hover:bg-neutral-700 data-[active=true]:bg-white data-[active=true]:text-black"
         :data-active="currentTab == 'Albums'"
         @click="currentTab = 'Albums'"
       >
         Albums
-      </div>
-      <div
+      </button>
+      <button
         class="cursor-pointer rounded-full bg-neutral-800 px-3 py-1 text-sm transition-colors duration-100 hover:bg-neutral-700 data-[active=true]:bg-white data-[active=true]:text-black"
         :data-active="currentTab == 'Playlists'"
         @click="currentTab = 'Playlists'"
       >
         Playlists
-      </div>
+      </button>
     </div>
   </div>
 
@@ -24,7 +24,12 @@
     <SmallSearchBox @input="(v) => (searchQuery = v)" />
   </div>
 
-  <SongContainerList :kind="tabToKind[currentTab]" :item-height="64" :search-query="searchQuery">
+  <SongContainerList
+    :kind="tabToKind[currentTab]"
+    :item-height="64"
+    :search-query="searchQuery"
+    data-testid="sidebar-albums"
+  >
     <template v-slot="{ item, index, searchQuery }">
       <router-link
         v-if="item"
@@ -32,6 +37,7 @@
         :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.id[1] } }"
         :data-playing="isEqual(app.playerState?.current_context, item.id) ? true : undefined"
         active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30!"
+        data-testid="sidebar-album"
       >
         <div class="relative size-12 overflow-hidden rounded-md">
           <img
@@ -57,7 +63,7 @@
         </div>
       </router-link>
 
-      <div v-else class="grid grid-cols-[auto_1fr] items-center gap-3 p-2">
+      <div v-else class="grid grid-cols-[auto_1fr] items-center gap-3 p-2" data-testid="sidebar-album-placeholder">
         <div class="size-12 animate-pulse rounded-md bg-white/30"></div>
 
         <div class="flex min-w-0 flex-col gap-2">
