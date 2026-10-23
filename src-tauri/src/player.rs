@@ -483,4 +483,8 @@ impl QueuePlayer {
             .unwrap()
             .set_context(context, starting_pos);
     }
+
+    pub fn position(&self) -> f32 {
+        self.audio.player.get_pos().as_secs_f32()
+    }
 }

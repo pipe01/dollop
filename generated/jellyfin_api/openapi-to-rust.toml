@@ -21,4 +21,7 @@ operations = [
     "AddItemToPlaylist",
     "RemoveItemFromPlaylist",
     "MoveItem",
+    "ReportPlaybackStart",
+    "ReportPlaybackProgress",
+    "ReportPlaybackStopped",
 ]

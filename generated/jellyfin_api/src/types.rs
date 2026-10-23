@@ -21,6 +21,355 @@ mod tri_state_serde {
         T::deserialize(de).map(Some)
     }
 }
+///Class PlaybackStopInfo.
+pub type ReportPlaybackStoppedRequest = PlaybackStopInfo;
+///Class PlaybackStartInfo.
+pub type ReportPlaybackStartRequest = PlaybackStartInfo;
+///Class PlaybackProgressInfo.
+pub type ReportPlaybackProgressRequest = PlaybackProgressInfo;
+///Class PlaybackStopInfo.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct PlaybackStopInfo {
+    ///Gets or sets a value indicating whether this MediaBrowser.Model.Session.PlaybackStopInfo is failed.
+    #[serde(rename = "Failed", skip_serializing_if = "Option::is_none")]
+    pub failed: Option<bool>,
+    ///Gets or sets the item.
+    #[serde(
+        rename = "Item",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub item: Option<Option<Box<BaseItemDto>>>,
+    ///Gets or sets the item identifier.
+    #[serde(rename = "ItemId", skip_serializing_if = "Option::is_none")]
+    pub item_id: Option<uuid::Uuid>,
+    ///Gets or sets the live stream identifier.
+    #[serde(
+        rename = "LiveStreamId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub live_stream_id: Option<Option<String>>,
+    ///Gets or sets the media version identifier.
+    #[serde(
+        rename = "MediaSourceId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub media_source_id: Option<Option<String>>,
+    #[serde(
+        rename = "NextMediaType",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub next_media_type: Option<Option<String>>,
+    #[serde(
+        rename = "NowPlayingQueue",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub now_playing_queue: Option<Option<Vec<QueueItem>>>,
+    ///Gets or sets the play session identifier.
+    #[serde(
+        rename = "PlaySessionId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub play_session_id: Option<Option<String>>,
+    #[serde(
+        rename = "PlaylistItemId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub playlist_item_id: Option<Option<String>>,
+    ///Gets or sets the position ticks.
+    #[serde(
+        rename = "PositionTicks",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub position_ticks: Option<Option<i64>>,
+    ///Gets or sets the session id.
+    #[serde(
+        rename = "SessionId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub session_id: Option<Option<String>>,
+}
+///Class PlaybackStartInfo.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct PlaybackStartInfo {
+    #[serde(
+        rename = "AspectRatio",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub aspect_ratio: Option<Option<String>>,
+    ///Gets or sets the index of the audio stream.
+    #[serde(
+        rename = "AudioStreamIndex",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub audio_stream_index: Option<Option<i32>>,
+    #[serde(
+        rename = "Brightness",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub brightness: Option<Option<i32>>,
+    ///Gets or sets a value indicating whether this instance can seek.
+    #[serde(rename = "CanSeek", skip_serializing_if = "Option::is_none")]
+    pub can_seek: Option<bool>,
+    ///Gets or sets a value indicating whether this instance is muted.
+    #[serde(rename = "IsMuted", skip_serializing_if = "Option::is_none")]
+    pub is_muted: Option<bool>,
+    ///Gets or sets a value indicating whether this instance is paused.
+    #[serde(rename = "IsPaused", skip_serializing_if = "Option::is_none")]
+    pub is_paused: Option<bool>,
+    ///Gets or sets the item.
+    #[serde(
+        rename = "Item",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub item: Option<Option<Box<BaseItemDto>>>,
+    ///Gets or sets the item identifier.
+    #[serde(rename = "ItemId", skip_serializing_if = "Option::is_none")]
+    pub item_id: Option<uuid::Uuid>,
+    ///Gets or sets the live stream identifier.
+    #[serde(
+        rename = "LiveStreamId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub live_stream_id: Option<Option<String>>,
+    ///Gets or sets the media version identifier.
+    #[serde(
+        rename = "MediaSourceId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub media_source_id: Option<Option<String>>,
+    #[serde(
+        rename = "NowPlayingQueue",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub now_playing_queue: Option<Option<Vec<QueueItem>>>,
+    ///Gets or sets the play method.
+    #[serde(rename = "PlayMethod", skip_serializing_if = "Option::is_none")]
+    pub play_method: Option<PlayMethod>,
+    ///Gets or sets the play session identifier.
+    #[serde(
+        rename = "PlaySessionId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub play_session_id: Option<Option<String>>,
+    ///Gets or sets the playback order.
+    #[serde(rename = "PlaybackOrder", skip_serializing_if = "Option::is_none")]
+    pub playback_order: Option<PlaybackOrder>,
+    #[serde(
+        rename = "PlaybackStartTimeTicks",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub playback_start_time_ticks: Option<Option<i64>>,
+    #[serde(
+        rename = "PlaylistItemId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub playlist_item_id: Option<Option<String>>,
+    ///Gets or sets the position ticks.
+    #[serde(
+        rename = "PositionTicks",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub position_ticks: Option<Option<i64>>,
+    ///Gets or sets the repeat mode.
+    #[serde(rename = "RepeatMode", skip_serializing_if = "Option::is_none")]
+    pub repeat_mode: Option<RepeatMode>,
+    ///Gets or sets the session id.
+    #[serde(
+        rename = "SessionId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub session_id: Option<Option<String>>,
+    ///Gets or sets the index of the subtitle stream.
+    #[serde(
+        rename = "SubtitleStreamIndex",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub subtitle_stream_index: Option<Option<i32>>,
+    ///Gets or sets the volume level.
+    #[serde(
+        rename = "VolumeLevel",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub volume_level: Option<Option<i32>>,
+}
+///Class PlaybackProgressInfo.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct PlaybackProgressInfo {
+    #[serde(
+        rename = "AspectRatio",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub aspect_ratio: Option<Option<String>>,
+    ///Gets or sets the index of the audio stream.
+    #[serde(
+        rename = "AudioStreamIndex",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub audio_stream_index: Option<Option<i32>>,
+    #[serde(
+        rename = "Brightness",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub brightness: Option<Option<i32>>,
+    ///Gets or sets a value indicating whether this instance can seek.
+    #[serde(rename = "CanSeek", skip_serializing_if = "Option::is_none")]
+    pub can_seek: Option<bool>,
+    ///Gets or sets a value indicating whether this instance is muted.
+    #[serde(rename = "IsMuted", skip_serializing_if = "Option::is_none")]
+    pub is_muted: Option<bool>,
+    ///Gets or sets a value indicating whether this instance is paused.
+    #[serde(rename = "IsPaused", skip_serializing_if = "Option::is_none")]
+    pub is_paused: Option<bool>,
+    ///Gets or sets the item.
+    #[serde(
+        rename = "Item",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub item: Option<Option<Box<BaseItemDto>>>,
+    ///Gets or sets the item identifier.
+    #[serde(rename = "ItemId", skip_serializing_if = "Option::is_none")]
+    pub item_id: Option<uuid::Uuid>,
+    ///Gets or sets the live stream identifier.
+    #[serde(
+        rename = "LiveStreamId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub live_stream_id: Option<Option<String>>,
+    ///Gets or sets the media version identifier.
+    #[serde(
+        rename = "MediaSourceId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub media_source_id: Option<Option<String>>,
+    #[serde(
+        rename = "NowPlayingQueue",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub now_playing_queue: Option<Option<Vec<QueueItem>>>,
+    ///Gets or sets the play method.
+    #[serde(rename = "PlayMethod", skip_serializing_if = "Option::is_none")]
+    pub play_method: Option<PlayMethod>,
+    ///Gets or sets the play session identifier.
+    #[serde(
+        rename = "PlaySessionId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub play_session_id: Option<Option<String>>,
+    ///Gets or sets the playback order.
+    #[serde(rename = "PlaybackOrder", skip_serializing_if = "Option::is_none")]
+    pub playback_order: Option<PlaybackOrder>,
+    #[serde(
+        rename = "PlaybackStartTimeTicks",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub playback_start_time_ticks: Option<Option<i64>>,
+    #[serde(
+        rename = "PlaylistItemId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub playlist_item_id: Option<Option<String>>,
+    ///Gets or sets the position ticks.
+    #[serde(
+        rename = "PositionTicks",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub position_ticks: Option<Option<i64>>,
+    ///Gets or sets the repeat mode.
+    #[serde(rename = "RepeatMode", skip_serializing_if = "Option::is_none")]
+    pub repeat_mode: Option<RepeatMode>,
+    ///Gets or sets the session id.
+    #[serde(
+        rename = "SessionId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub session_id: Option<Option<String>>,
+    ///Gets or sets the index of the subtitle stream.
+    #[serde(
+        rename = "SubtitleStreamIndex",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub subtitle_stream_index: Option<Option<i32>>,
+    ///Gets or sets the volume level.
+    #[serde(
+        rename = "VolumeLevel",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub volume_level: Option<Option<i32>>,
+}
 ///These represent sort orders.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum ItemSortBy {

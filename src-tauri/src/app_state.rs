@@ -1,9 +1,13 @@
-use std::sync::{Arc, Mutex};
+use std::{
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
 
+use jellyfin_api::{PlaybackProgressInfo, PlaybackStartInfo, PlaybackStopInfo};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 use thiserror::Error;
-use tracing::debug;
+use tracing::{debug, error};
 
 use crate::{
     jellyfin::{Jellyfin, JellyfinError},
@@ -136,6 +140,7 @@ impl AppState {
             self.start_mpris();
         }
         self.start_emit();
+        self.start_jellyfin_session_update();
     }
 
     fn start_mpris(&self) {
@@ -220,6 +225,115 @@ impl AppState {
                     Event::PositionUpdate(pos) => {
                         app.emit("playback-position", pos).unwrap();
                     }
+                }
+            }
+        });
+    }
+
+    fn start_jellyfin_session_update(&self) {
+        let InnerState {
+            jellyfin,
+            player,
+            library: _,
+        } = self.inner.clone().unwrap();
+
+        tokio::spawn(async move {
+            debug!("Starting jellyfin session update loop");
+
+            let mut events = player.lock().unwrap().events();
+            let mut last_event_sent: Option<Instant> = None;
+            let mut last_song_id: Option<uuid::Uuid> = None;
+
+            let mut state_changed = false;
+
+            loop {
+                let time_since_update = last_event_sent.map(|t| Instant::now().duration_since(t));
+
+                // Send update if:
+                //   - we've never sent one, or
+                //   - the state has changed and more than 1 second has elapsed since last update, or
+                //   - the state hasn't changed and more than 10 seconds have elapsed since last update
+
+                if last_event_sent.is_none()
+                    || time_since_update.unwrap()
+                        >= Duration::from_secs(if state_changed { 1 } else { 10 })
+                {
+                    last_event_sent = Some(Instant::now());
+                    state_changed = false;
+
+                    let state = player.lock().unwrap().state.current();
+                    let current_song_id = state
+                        .current_track
+                        .map(|s| uuid::Uuid::parse_str(&s.id.1).unwrap());
+
+                    let (send_stop, send_progress, send_start) =
+                        match (last_song_id, current_song_id) {
+                            (None, Some(_)) => (false, false, true),
+                            (Some(_), None) => (true, false, false),
+                            (Some(a), Some(b)) => {
+                                if a != b {
+                                    (true, false, true)
+                                } else {
+                                    (false, true, false)
+                                }
+                            }
+                            _ => (false, false, false),
+                        };
+
+                    let position_ticks = (player.lock().unwrap().position() * 10_000_000.0) as i64;
+
+                    if send_stop {
+                        debug!("Sending jellyfin session stop");
+
+                        let _ = jellyfin
+                            .client()
+                            .report_playback_stopped(Some(PlaybackStopInfo {
+                                item_id: Some(last_song_id.unwrap()),
+                                ..Default::default()
+                            }))
+                            .await
+                            .inspect_err(|err| {
+                                error!(?err, "Failed to send jellyfin session stop")
+                            });
+                    }
+                    if send_start {
+                        debug!("Sending jellyfin session start");
+
+                        let _ = jellyfin
+                            .client()
+                            .report_playback_start(Some(PlaybackStartInfo {
+                                item_id: Some(current_song_id.unwrap()),
+                                ..Default::default()
+                            }))
+                            .await
+                            .inspect_err(|err| {
+                                error!(?err, "Failed to send jellyfin session start")
+                            });
+                    }
+                    if send_progress {
+                        debug!("Sending jellyfin session progress");
+
+                        let _ = jellyfin
+                            .client()
+                            .report_playback_progress(Some(PlaybackProgressInfo {
+                                item_id: Some(current_song_id.unwrap()),
+                                position_ticks: Some(Some(position_ticks)),
+                                is_paused: Some(!state.playing),
+                                is_muted: Some(state.volume < 0.001),
+                                ..Default::default()
+                            }))
+                            .await
+                            .inspect_err(|err| {
+                                error!(?err, "Failed to send jellyfin session progress")
+                            });
+                    }
+
+                    last_song_id = current_song_id;
+                }
+
+                tokio::select! {
+                    _ = tokio::time::sleep(Duration::from_secs(2)) => {}
+                    _ = events.recv() => state_changed = true
                 }
             }
         });
