@@ -264,6 +264,9 @@ async fn player_get_state(state: State<'_, RwLock<AppState>>) -> Result<player::
 struct Args {
     #[arg(long)]
     no_mpris: bool,
+
+    #[arg(long)]
+    no_sessions: bool,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -274,7 +277,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .setup(move |app| {
-            let state = AppState::new(app.handle().clone(), !args.no_mpris);
+            let state = AppState::new(app.handle().clone(), !args.no_mpris, !args.no_sessions);
             state.settings.save();
 
             let state = RwLock::new(state);

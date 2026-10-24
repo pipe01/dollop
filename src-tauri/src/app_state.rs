@@ -54,16 +54,18 @@ struct InnerState {
 pub struct AppState {
     app: AppHandle,
     enable_mpris: bool,
+    enable_sessions: bool,
     inner: Option<InnerState>,
 
     pub settings: SettingsContainer,
 }
 
 impl AppState {
-    pub fn new(app: AppHandle, enable_mpris: bool) -> Self {
+    pub fn new(app: AppHandle, enable_mpris: bool, enable_sessions: bool) -> Self {
         Self {
             app,
             enable_mpris,
+            enable_sessions,
             inner: None,
             settings: SettingsContainer::new(),
         }
@@ -139,8 +141,10 @@ impl AppState {
         if self.enable_mpris {
             self.start_mpris();
         }
+        if self.enable_sessions {
+            self.start_jellyfin_session_update();
+        }
         self.start_emit();
-        self.start_jellyfin_session_update();
     }
 
     fn start_mpris(&self) {
