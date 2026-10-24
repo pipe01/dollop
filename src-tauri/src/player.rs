@@ -254,15 +254,29 @@ pub enum LoadState {
     Downloading,
 }
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct State {
     pub current_track: Option<Song>,
     pub current_context: Option<GlobalItemId>,
     pub playing: bool,
     pub has_next: bool,
     pub is_looping: bool,
-    pub volume: f32 = 0.5,
+    pub volume: f32,
     pub load_state: LoadState,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self {
+            current_track: Default::default(),
+            current_context: Default::default(),
+            playing: Default::default(),
+            has_next: Default::default(),
+            is_looping: Default::default(),
+            volume: 0.5,
+            load_state: Default::default(),
+        }
+    }
 }
 
 #[derive(Clone)]

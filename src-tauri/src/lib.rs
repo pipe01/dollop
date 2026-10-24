@@ -1,5 +1,3 @@
-#![feature(default_field_values)]
-
 mod app_state;
 mod jellyfin;
 mod library;
