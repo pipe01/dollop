@@ -18,6 +18,7 @@ export interface Song {
   album_id: GlobalItemId;
   duration: number;
   playlist_item_id: string | null;
+  provider_ids: Record<string, string>;
 }
 
 export interface Playlist {

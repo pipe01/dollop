@@ -154,6 +154,27 @@
               <ListPlus class="me-2 inline" size="xs" />
               Add to queue
             </ContextMenuItem>
+
+            <ContextMenuSeparator class="my-2 border-b border-white/20" />
+
+            <ContextMenuSub>
+              <ContextMenuSubTrigger class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10">
+                <Copy class="me-2 inline" size="xs" />
+                Copy
+                <CaretRight class="ms-auto -me-1" size="sm" />
+              </ContextMenuSubTrigger>
+              <ContextMenuPortal>
+                <ContextMenuSubContent class="w-70 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
+                  <ContextMenuItem
+                    v-for="kind in Object.keys(songs![i - 1].provider_ids).sort()"
+                    class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
+                    @select="toClipboard(kind)"
+                  >
+                    {{ providerIdNames[kind] ?? kind }}
+                  </ContextMenuItem>
+                </ContextMenuSubContent>
+              </ContextMenuPortal>
+            </ContextMenuSub>
           </ContextMenuContent>
         </ContextMenuPortal>
       </ContextMenuRoot>
@@ -170,6 +191,7 @@ import {
   ContextMenuItem,
   ContextMenuPortal,
   ContextMenuRoot,
+  ContextMenuSeparator,
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger,
@@ -293,6 +315,7 @@ async function startPlaySong(index: number) {
 const itemsContainerEl = useTemplateRef("itemsContainer");
 const selectedSongIndices = reactive(new Set<number>());
 const selectedSongIds = computed(() => [...selectedSongIndices].map((i) => songs.value![i].id[1]));
+const selectedSongs = computed(() => [...selectedSongIndices].map((i) => songs.value![i]));
 
 function selectIds(ids: string[]) {
   if (!songs.value) return;
@@ -488,5 +511,23 @@ async function onDragEnd(_e: DragEvent, _index: number) {
 
   document.body.removeChild(currentDrag.value.ghostEl);
   currentDrag.value = null;
+}
+
+const providerIdNames: Record<string, string> = {
+  MusicBrainzAlbum: "MusicBrainz album ID",
+  MusicBrainzAlbumArtist: "MusicBrainz album artist ID",
+  MusicBrainzArtist: "MusicBrainz artist ID",
+  MusicBrainzRecording: "MusicBrainz recording ID",
+  MusicBrainzReleaseGroup: "MusicBrainz release group ID",
+  MusicBrainzTrack: "MusicBrainz track ID",
+};
+
+function toClipboard(kind: string) {
+  const ids = selectedSongs.value.map(s => s.provider_ids[kind]).filter(Boolean);
+  const data = ids.join("\n");
+
+  navigator.clipboard.writeText(data);
+
+  emitter.emit("toast", { message: `Copied ${providerIdNames[kind] ?? kind} to clipboard`, severity: "info" });
 }
 </script>

@@ -138,11 +138,12 @@ pub struct Song {
     pub album_id: GlobalItemId,
     pub duration: f32,
     pub playlist_item_id: Option<String>,
+    pub provider_ids: HashMap<String, String>,
 }
 
 impl JellyfinItem for Song {
     fn extra_fields() -> Vec<ItemFields> {
-        vec![]
+        vec![ItemFields::ProviderIds]
     }
 
     fn id(&self) -> &GlobalItemId {
@@ -174,6 +175,17 @@ impl From<Box<BaseItemDto>> for Song {
                 .map(|t| (t as f32) / 10_000_000.0)
                 .unwrap_or(0.0),
             playlist_item_id: value.playlist_item_id.flatten(),
+            provider_ids: value
+                .provider_ids
+                .flatten()
+                .map(|p| {
+                    p.additional_properties
+                        .iter()
+                        .filter(|(_, v)| v.is_some())
+                        .map(|(k, v)| (k.clone(), v.clone().unwrap()))
+                        .collect()
+                })
+                .unwrap_or_else(|| HashMap::new()),
         }
     }
 }
@@ -290,6 +302,7 @@ impl Library {
 
             let resp = if container_id.0 == ItemKind::Playlist {
                 GetPlaylistItemsQuery {
+                    fields: Some(Song::extra_fields()),
                     ..Default::default()
                 }
                 .perform(
@@ -343,7 +356,7 @@ impl Library {
                         Option::<String>::None,
                         None,
                         Some(container_id.1.clone()),
-                        Some(vec![ItemFields::ChildCount]),
+                        Some(vec![ItemFields::ChildCount, ItemFields::ProviderIds]),
                         None,
                         Some(vec![BaseItemKind::Audio]),
                         None,
