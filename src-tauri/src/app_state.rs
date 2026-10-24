@@ -33,6 +33,8 @@ pub enum AppError {
     MissingSong(String),
     #[error("Request timed out")]
     Timeout,
+    #[error("IO error: {0}")]
+    IOError(#[from] std::io::Error),
 }
 
 impl Serialize for AppError {
@@ -262,7 +264,6 @@ impl AppState {
                     || time_since_update.unwrap()
                         >= Duration::from_secs(if state_changed { 1 } else { 10 })
                 {
-                    last_event_sent = Some(Instant::now());
                     state_changed = false;
 
                     let state = player.lock().unwrap().state.current();
@@ -333,6 +334,7 @@ impl AppState {
                     }
 
                     last_song_id = current_song_id;
+                    last_event_sent = Some(Instant::now());
                 }
 
                 tokio::select! {

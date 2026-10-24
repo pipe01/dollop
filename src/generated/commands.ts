@@ -44,6 +44,14 @@ export async function libraryDoPlaylistAction(playlistId: GlobalItemId, action: 
   return invoke<void>("library_do_playlist_action", { playlistId, action });
 }
 
+export async function librarySetItemImage(id: GlobalItemId, imageType: string, imagePath: string): Promise<void> {
+  return invoke<void>("library_set_item_image", { id, imageType, imagePath });
+}
+
+export async function libraryEditPlaylist(id: GlobalItemId, title: string | null, overview: string | null): Promise<void> {
+  return invoke<void>("library_edit_playlist", { id, title, overview });
+}
+
 export async function playerEnqueueSong(id: GlobalItemId): Promise<void> {
   return invoke<void>("player_enqueue_song", { id });
 }

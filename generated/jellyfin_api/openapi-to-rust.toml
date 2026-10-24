@@ -24,4 +24,7 @@ operations = [
     "ReportPlaybackStart",
     "ReportPlaybackProgress",
     "ReportPlaybackStopped",
+    "SetItemImage",
+    "UpdatePlaylist",
+    "UpdateItem",
 ]

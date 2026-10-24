@@ -2,7 +2,7 @@ use std::{collections::HashMap, fmt::Display, sync::Arc};
 
 use jellyfin_api::{
     ApiError, ApiOpError, BaseItemDto, BaseItemKind, GetPlaylistItemsApiError, ImageType,
-    ItemFields,
+    ItemFields, UpdatePlaylistDto,
 };
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -197,6 +197,7 @@ pub struct Playlist {
     pub image_tag: Option<String>,
     pub total_seconds: f32,
     pub song_count: u32,
+    pub overview: String,
 }
 
 impl JellyfinItem for Playlist {
@@ -225,6 +226,7 @@ impl From<Box<BaseItemDto>> for Playlist {
                 .map(|t| (t as f32) / 10_000_000.0)
                 .unwrap_or(0.0),
             song_count: value.child_count.flatten().unwrap_or(0) as u32,
+            overview: value.overview.flatten().unwrap_or_else(|| String::new()),
         }
     }
 }
@@ -458,6 +460,65 @@ impl Library {
                     .move_item(playlist_id.1, song_id, new_pos as i32)
                     .await?;
             }
+        }
+
+        Ok(())
+    }
+
+    pub async fn set_item_image(
+        &self,
+        item_id: GlobalItemId,
+        image_type: String,
+        image: Vec<u8>,
+    ) -> Result<(), LibraryError> {
+        self.jellyfin
+            .client()
+            .set_item_image(item_id.1, image_type, Some(image))
+            .await?;
+
+        Ok(())
+    }
+
+    pub async fn edit_playlist(
+        &mut self,
+        playlist_id: GlobalItemId,
+        title: Option<String>,
+        overview: Option<String>,
+    ) -> Result<(), LibraryError> {
+        if let Some(title) = title {
+            debug!(title, "Setting playlist title");
+
+            self.jellyfin
+                .client()
+                .update_playlist(
+                    playlist_id.1.clone(),
+                    UpdatePlaylistDto {
+                        name: Some(Some(title)),
+                        ..Default::default()
+                    },
+                )
+                .await?;
+        }
+        if let Some(overview) = overview {
+            debug!(overview, "Setting playlist overview");
+
+            let user_id = self.jellyfin.user_id();
+            let current = self
+                .jellyfin
+                .client()
+                .get_item(playlist_id.1.clone(), user_id)
+                .await?;
+
+            self.jellyfin
+                .client()
+                .update_item(
+                    playlist_id.1,
+                    BaseItemDto {
+                        overview: Some(Some(overview)),
+                        ..current
+                    },
+                )
+                .await?;
         }
 
         Ok(())

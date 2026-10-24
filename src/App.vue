@@ -1,7 +1,9 @@
 <template>
   <router-view />
 
-  <toasts-view />
+  <teleport to="body">
+    <toasts-view />
+  </teleport>
 </template>
 
 <script setup lang="ts">

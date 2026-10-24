@@ -12,18 +12,30 @@
         '--tw-gradient-from': hslToCSS(accentColor, accentColor[2] + 0.3),
       }"
     >
-      <img v-if="!loadingContainer && coverUrl" :src="coverUrl" width="230" height="230" class="self-end shadow-xl" />
+      <img
+        v-if="!loadingContainer && coverUrl"
+        :src="coverUrl"
+        width="230"
+        height="230"
+        class="self-end shadow-xl"
+        @click="showEditDialog = true"
+      />
       <div v-else class="size-57.5 animate-pulse rounded-md bg-white/40"></div>
 
       <div class="flex flex-col justify-end">
         <span class="mb-3" v-if="!loadingContainer && container && !isAlbum(container)">Playlist</span>
 
         <h1 v-if="!loadingContainer && container" class="group text-5xl font-extrabold">
-          {{ container.title }}
+          <span
+            :class="{ 'cursor-pointer': !isAlbum(container) }"
+            @click="!isAlbum(container) && (showEditDialog = true)"
+          >
+            {{ container.title }}
+          </span>
           <Copy
-            class="inline cursor-pointer not-group-hover:invisible"
-            title="Copy album name"
-            @click="copy(container.title, 'album title')"
+            class="ms-2 inline cursor-pointer not-group-hover:invisible"
+            title="Copy name"
+            @click="copy(container.title, 'title')"
           />
         </h1>
         <div v-else class="h-10 w-70 animate-pulse rounded-md bg-white/40"></div>
@@ -180,6 +192,13 @@
       </ContextMenuRoot>
     </div>
   </div>
+
+  <PlaylistEditDialog
+    v-if="container && !isAlbum(container)"
+    v-model:open="showEditDialog"
+    :playlist="container"
+    @updated="onEditedPlaylist"
+  />
 </template>
 
 <script setup lang="ts">
@@ -201,8 +220,9 @@ import { AlertCircle, CaretRight, Clock, Copy, ListPlus, MinusCircle, Play, Plus
 
 import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
 
-import { formatDuration, formatDurationShort, isAlbum } from "@/utils";
+import { formatDuration, formatDurationShort, isAlbum, SongContainer } from "@/utils";
 import {
+  libraryClearCache,
   libraryDoPlaylistAction,
   libraryGetAlbum,
   libraryGetPlaylist,
@@ -214,6 +234,7 @@ import { useAppStore } from "@/state/app";
 import { emitter } from "@/events";
 import { GlobalItemId, ItemKind, Playlist } from "@/generated/types";
 import { isEqual } from "lodash";
+import PlaylistEditDialog from "@/components/PlaylistEditDialog.vue";
 
 const props = defineProps<{
   id: string;
@@ -239,7 +260,7 @@ emitter.on("reload", () => {
 });
 
 const loadingContainer = ref(true);
-const container = computedAsync(
+const container = computedAsync<SongContainer | null>(
   () => {
     reloadCounter.value;
 
@@ -248,6 +269,8 @@ const container = computedAsync(
         return libraryGetAlbum(globalId.value);
       case "Playlist":
         return libraryGetPlaylist(globalId.value);
+      default:
+        throw "Invalid";
     }
   },
   null,
@@ -273,13 +296,13 @@ function hslToCSS(hsl: [number, number, number], luminance?: number): string {
 
 watch(
   container,
-  async (album) => {
-    if (!album) return;
+  async (container) => {
+    if (!container) return;
 
     if (coverUrl.value) URL.revokeObjectURL(coverUrl.value);
     coverUrl.value = undefined;
 
-    const resp = await fetch(app.getItemArtUrl(album!));
+    const resp = await fetch(app.getItemArtUrl(container!));
     const blob = await resp.blob();
 
     const dataUrl = URL.createObjectURL(blob);
@@ -523,11 +546,18 @@ const providerIdNames: Record<string, string> = {
 };
 
 function toClipboard(kind: string) {
-  const ids = selectedSongs.value.map(s => s.provider_ids[kind]).filter(Boolean);
+  const ids = selectedSongs.value.map((s) => s.provider_ids[kind]).filter(Boolean);
   const data = ids.join("\n");
 
   navigator.clipboard.writeText(data);
 
   emitter.emit("toast", { message: `Copied ${providerIdNames[kind] ?? kind} to clipboard`, severity: "info" });
+}
+
+const showEditDialog = ref(false);
+
+async function onEditedPlaylist() {
+  await libraryClearCache();
+  emitter.emit("reload");
 }
 </script>

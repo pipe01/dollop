@@ -330,6 +330,23 @@ pub enum RemoveItemFromPlaylistApiError {
     Status403(ProblemDetails),
     Status404(ProblemDetails),
 }
+///Typed error responses for `SetItemImage`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum SetItemImageApiError {
+    Status400(ProblemDetails),
+    Status404(ProblemDetails),
+}
+///Typed error responses for `UpdateItem`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum UpdateItemApiError {
+    Status404(ProblemDetails),
+}
+///Typed error responses for `UpdatePlaylist`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum UpdatePlaylistApiError {
+    Status403(ProblemDetails),
+    Status404(ProblemDetails),
+}
 impl HttpClient {
     /// Adds items to a playlist.
     ///
@@ -5940,6 +5957,300 @@ impl HttpClient {
                             parse_error = Some(e.to_string());
                         }
                     }
+                }
+            }
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed,
+                    parse_error,
+                }),
+            )
+        }
+    }
+    /// Set item image.
+    ///
+    /// `POST /Items/{itemId}/Images/{imageType}`
+    pub async fn set_item_image(
+        &self,
+        item_id: impl AsRef<str>,
+        image_type: impl AsRef<str>,
+        body: Option<Vec<u8>>,
+    ) -> Result<(), ApiOpError<SetItemImageApiError>> {
+        let request_url = format!(
+            "{}{}", self.base_url, format!("/Items/{}/Images/{}",
+            __pct_encode_path_segment(item_id.as_ref()),
+            __pct_encode_path_segment(image_type.as_ref()))
+        );
+        let mut req = self.http_client.post(request_url);
+        if body.is_some() {
+            return Err(
+                HttpError::Config(
+                        "request body for operation `SetItemImage` declares only wildcard media ranges (image/*); a concrete Content-Type is required"
+                            .to_string(),
+                    )
+                    .into(),
+            );
+        }
+        req = req.header(reqwest::header::CONTENT_LENGTH, "0");
+        if let Some(api_key) = &self.api_key {
+            req = req.bearer_auth(api_key);
+        }
+        for (name, value) in &self.custom_headers {
+            req = req.header(name, value);
+        }
+        let response = req.send().await?;
+        let status = response.status();
+        let status_code = status.as_u16();
+        let headers = response.headers().clone();
+        let body_bytes = __read_bounded_response_body(
+                response,
+                self.max_response_body_bytes,
+            )
+            .await?;
+        let raw_body = body_bytes;
+        let body_text = String::from_utf8_lossy(&raw_body).into_owned();
+        if false || status_code == 204u16 {
+            let _ = body_text;
+            let _ = raw_body;
+            let _ = headers;
+            Ok(())
+        } else if status.is_success() {
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed: None,
+                    parse_error: Some(
+                        format!(
+                            "unexpected successful status {}; generated return type selects `{}`",
+                            status_code, "204",
+                        ),
+                    ),
+                }),
+            )
+        } else {
+            let typed: Option<SetItemImageApiError>;
+            let parse_error: Option<String>;
+            match status_code {
+                400u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(SetItemImageApiError::Status400(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                404u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(SetItemImageApiError::Status404(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                _ => {
+                    typed = None;
+                    parse_error = None;
+                }
+            }
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed,
+                    parse_error,
+                }),
+            )
+        }
+    }
+    /// Updates an item.
+    ///
+    /// `POST /Items/{itemId}`
+    pub async fn update_item(
+        &self,
+        item_id: impl AsRef<str>,
+        request: UpdateItemRequest,
+    ) -> Result<(), ApiOpError<UpdateItemApiError>> {
+        let request_url = format!(
+            "{}{}", self.base_url, format!("/Items/{}", __pct_encode_path_segment(item_id
+            .as_ref()))
+        );
+        let mut req = self.http_client.post(request_url);
+        req = req
+            .body(serde_json::to_vec(&request).map_err(HttpError::serialization_error)?)
+            .header("content-type", "application/json");
+        if let Some(api_key) = &self.api_key {
+            req = req.bearer_auth(api_key);
+        }
+        for (name, value) in &self.custom_headers {
+            req = req.header(name, value);
+        }
+        let response = req.send().await?;
+        let status = response.status();
+        let status_code = status.as_u16();
+        let headers = response.headers().clone();
+        let body_bytes = __read_bounded_response_body(
+                response,
+                self.max_response_body_bytes,
+            )
+            .await?;
+        let raw_body = body_bytes;
+        let body_text = String::from_utf8_lossy(&raw_body).into_owned();
+        if false || status_code == 204u16 {
+            let _ = body_text;
+            let _ = raw_body;
+            let _ = headers;
+            Ok(())
+        } else if status.is_success() {
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed: None,
+                    parse_error: Some(
+                        format!(
+                            "unexpected successful status {}; generated return type selects `{}`",
+                            status_code, "204",
+                        ),
+                    ),
+                }),
+            )
+        } else {
+            let typed: Option<UpdateItemApiError>;
+            let parse_error: Option<String>;
+            match status_code {
+                404u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(UpdateItemApiError::Status404(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                _ => {
+                    typed = None;
+                    parse_error = None;
+                }
+            }
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed,
+                    parse_error,
+                }),
+            )
+        }
+    }
+    /// Updates a playlist.
+    ///
+    /// `POST /Playlists/{playlistId}`
+    pub async fn update_playlist(
+        &self,
+        playlist_id: impl AsRef<str>,
+        request: UpdatePlaylistRequest,
+    ) -> Result<(), ApiOpError<UpdatePlaylistApiError>> {
+        let request_url = format!(
+            "{}{}", self.base_url, format!("/Playlists/{}",
+            __pct_encode_path_segment(playlist_id.as_ref()))
+        );
+        let mut req = self.http_client.post(request_url);
+        req = req
+            .body(serde_json::to_vec(&request).map_err(HttpError::serialization_error)?)
+            .header("content-type", "application/json");
+        if let Some(api_key) = &self.api_key {
+            req = req.bearer_auth(api_key);
+        }
+        for (name, value) in &self.custom_headers {
+            req = req.header(name, value);
+        }
+        let response = req.send().await?;
+        let status = response.status();
+        let status_code = status.as_u16();
+        let headers = response.headers().clone();
+        let body_bytes = __read_bounded_response_body(
+                response,
+                self.max_response_body_bytes,
+            )
+            .await?;
+        let raw_body = body_bytes;
+        let body_text = String::from_utf8_lossy(&raw_body).into_owned();
+        if false || status_code == 204u16 {
+            let _ = body_text;
+            let _ = raw_body;
+            let _ = headers;
+            Ok(())
+        } else if status.is_success() {
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed: None,
+                    parse_error: Some(
+                        format!(
+                            "unexpected successful status {}; generated return type selects `{}`",
+                            status_code, "204",
+                        ),
+                    ),
+                }),
+            )
+        } else {
+            let typed: Option<UpdatePlaylistApiError>;
+            let parse_error: Option<String>;
+            match status_code {
+                403u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(UpdatePlaylistApiError::Status403(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                404u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(UpdatePlaylistApiError::Status404(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                _ => {
+                    typed = None;
+                    parse_error = None;
                 }
             }
             Err(

@@ -21,6 +21,47 @@ mod tri_state_serde {
         T::deserialize(de).map(Some)
     }
 }
+///Update existing playlist dto. Fields set to `null` will not be updated and keep their current values.
+pub type UpdatePlaylistRequest = UpdatePlaylistDto;
+///Update existing playlist dto. Fields set to `null` will not be updated and keep their current values.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct UpdatePlaylistDto {
+    ///Gets or sets item ids of the playlist.
+    #[serde(
+        rename = "Ids",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub ids: Option<Option<Vec<String>>>,
+    ///Gets or sets a value indicating whether the playlist is public.
+    #[serde(
+        rename = "IsPublic",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub is_public: Option<Option<bool>>,
+    ///Gets or sets the name of the new playlist.
+    #[serde(
+        rename = "Name",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub name: Option<Option<String>>,
+    ///Gets or sets the playlist users.
+    #[serde(
+        rename = "Users",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub users: Option<Option<Vec<PlaylistUserPermissions>>>,
+}
+/**This is strictly used as a data transfer object from the api layer.
+This holds information about a BaseItem in a format that is convenient for the client.*/
+pub type UpdateItemRequest = BaseItemDto;
 ///Class PlaybackStopInfo.
 pub type ReportPlaybackStoppedRequest = PlaybackStopInfo;
 ///Class PlaybackStartInfo.
@@ -675,6 +716,16 @@ impl AsRef<str> for SortOrder {
     fn as_ref(&self) -> &str {
         self.as_str()
     }
+}
+///Class to hold data on user permissions for playlists.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct PlaylistUserPermissions {
+    ///Gets or sets a value indicating whether the user has edit permissions.
+    #[serde(rename = "CanEdit", skip_serializing_if = "Option::is_none")]
+    pub can_edit: Option<bool>,
+    ///Gets or sets the user id.
+    #[serde(rename = "UserId", skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<uuid::Uuid>,
 }
 ///Query result container.
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]

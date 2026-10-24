@@ -55,6 +55,16 @@ export function libraryDoPlaylistAction(playlistId: GlobalItemId, action: Playli
 }
 else
     throw "Called missing stub libraryDoPlaylistAction"; }
+export function librarySetItemImage(id: GlobalItemId, imageType: string, imagePath: string): Promise<void> { if ((window as any).stub_librarySetItemImage) {
+    return (window as any).stub_librarySetItemImage(id, imageType, imagePath);
+}
+else
+    throw "Called missing stub librarySetItemImage"; }
+export function libraryEditPlaylist(id: GlobalItemId, title: string | null, overview: string | null): Promise<void> { if ((window as any).stub_libraryEditPlaylist) {
+    return (window as any).stub_libraryEditPlaylist(id, title, overview);
+}
+else
+    throw "Called missing stub libraryEditPlaylist"; }
 export function playerEnqueueSong(id: GlobalItemId): Promise<void> { if ((window as any).stub_playerEnqueueSong) {
     return (window as any).stub_playerEnqueueSong(id);
 }
@@ -92,6 +102,8 @@ export type Stubs = {
     ]>;
     libraryGetSongs?: (albumId: GlobalItemId) => Promise<Song[]>;
     libraryDoPlaylistAction?: (playlistId: GlobalItemId, action: PlaylistAction) => Promise<void>;
+    librarySetItemImage?: (id: GlobalItemId, imageType: string, imagePath: string) => Promise<void>;
+    libraryEditPlaylist?: (id: GlobalItemId, title: string | null, overview: string | null) => Promise<void>;
     playerEnqueueSong?: (id: GlobalItemId) => Promise<void>;
     playerSetContext?: (contextId: GlobalItemId, playIndex: number) => Promise<void>;
     playerAction?: (action: Action) => Promise<void>;

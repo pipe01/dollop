@@ -27,6 +27,7 @@ export interface Playlist {
   image_tag: string | null;
   total_seconds: number;
   song_count: number;
+  overview: string;
 }
 
 export interface Album {

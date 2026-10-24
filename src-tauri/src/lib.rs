@@ -190,6 +190,48 @@ async fn library_do_playlist_action(
 }
 
 #[tauri::command]
+async fn library_set_item_image(
+    state: State<'_, RwLock<AppState>>,
+    id: GlobalItemId,
+    image_type: String,
+    image_path: String,
+) -> Result<(), AppError> {
+    let data = std::fs::read(image_path)?;
+
+    let state = state.read().await;
+
+    state
+        .library()
+        .unwrap()
+        .lock()
+        .await
+        .set_item_image(id, image_type, data)
+        .await?;
+
+    Ok(())
+}
+
+#[tauri::command]
+async fn library_edit_playlist(
+    state: State<'_, RwLock<AppState>>,
+    id: GlobalItemId,
+    title: Option<String>,
+    overview: Option<String>,
+) -> Result<(), AppError> {
+    state
+        .read()
+        .await
+        .library()
+        .unwrap()
+        .lock()
+        .await
+        .edit_playlist(id, title, overview)
+        .await?;
+
+    Ok(())
+}
+
+#[tauri::command]
 async fn player_enqueue_song(
     state: State<'_, RwLock<AppState>>,
     id: GlobalItemId,
@@ -274,6 +316,8 @@ pub fn run() {
     tracing_subscriber::fmt::init();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             let state = AppState::new(app.handle().clone(), !args.no_mpris, !args.no_sessions);
             state.settings.save();
@@ -296,6 +340,8 @@ pub fn run() {
             library_get_playlists,
             library_get_songs,
             library_do_playlist_action,
+            library_set_item_image,
+            library_edit_playlist,
             player_enqueue_song,
             player_action,
             player_get_state,
