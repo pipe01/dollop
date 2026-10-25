@@ -19,7 +19,13 @@
       </div>
     </ContextMenuLabel>
 
-    <ContextMenuSeparator class="my-2 border-b border-white/20" />
+    <ContextMenuItem
+      class="mt-1 flex items-center truncate border-b border-white/10 p-2.5 ps-3 outline-none data-highlighted:bg-white/10"
+      @select="$emit('createNew')"
+    >
+      <Plus class="me-2 inline text-white/70" size="xs" />
+      New playlist
+    </ContextMenuItem>
 
     <SongContainerList kind="Playlist" :item-height="40" :search-query="searchQuery">
       <template v-slot="{ item }">
@@ -38,8 +44,8 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { ContextMenuItem, ContextMenuLabel, ContextMenuSeparator } from "reka-ui";
-import { Search, X } from "@boxicons/vue";
+import { ContextMenuItem, ContextMenuLabel } from "reka-ui";
+import { Plus, Search, X } from "@boxicons/vue";
 
 import SongContainerList from "./SongContainerList.vue";
 import MatchHighlighter from "./MatchHighlighter.ts";
@@ -47,6 +53,7 @@ import { Playlist } from "@/generated/types.ts";
 
 defineEmits<{
   (ev: "picked", playlist: Playlist): void;
+  (ev: "createNew"): void;
 }>();
 
 const searchQuery = ref<string>();

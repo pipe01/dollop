@@ -27,4 +27,5 @@ operations = [
     "SetItemImage",
     "UpdatePlaylist",
     "UpdateItem",
+    "CreatePlaylist",
 ]

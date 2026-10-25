@@ -52,6 +52,10 @@ export async function libraryEditPlaylist(id: GlobalItemId, title: string | null
   return invoke<void>("library_edit_playlist", { id, title, overview });
 }
 
+export async function libraryCreatePlaylist(title: string, itemIds: GlobalItemId[]): Promise<Playlist> {
+  return invoke<Playlist>("library_create_playlist", { title, itemIds });
+}
+
 export async function playerEnqueueSong(id: GlobalItemId): Promise<void> {
   return invoke<void>("player_enqueue_song", { id });
 }

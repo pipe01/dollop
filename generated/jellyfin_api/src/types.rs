@@ -717,6 +717,137 @@ impl AsRef<str> for SortOrder {
         self.as_str()
     }
 }
+///Create new playlist dto.
+pub type CreatePlaylistRequest = CreatePlaylistDto;
+///Create new playlist dto.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CreatePlaylistDto {
+    ///Gets or sets item ids to add to the playlist.
+    #[serde(rename = "Ids", skip_serializing_if = "Option::is_none")]
+    pub ids: Option<Vec<String>>,
+    ///Gets or sets a value indicating whether the playlist is public.
+    #[serde(rename = "IsPublic", skip_serializing_if = "Option::is_none")]
+    pub is_public: Option<bool>,
+    ///Gets or sets the media type.
+    #[serde(
+        rename = "MediaType",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub media_type: Option<Option<MediaType>>,
+    ///Gets or sets the name of the new playlist.
+    #[serde(rename = "Name")]
+    pub name: String,
+    ///Gets or sets the user id.
+    #[serde(
+        rename = "UserId",
+        skip_serializing_if = "Option::is_none",
+        default,
+        deserialize_with = "tri_state_serde::deserialize"
+    )]
+    pub user_id: Option<Option<uuid::Uuid>>,
+    ///Gets or sets the playlist users.
+    #[serde(rename = "Users", skip_serializing_if = "Option::is_none")]
+    pub users: Option<Vec<PlaylistUserPermissions>>,
+}
+impl CreatePlaylistDto {
+    /// Construct this request with every required wire field.
+    pub fn new(name: String) -> Self {
+        Self {
+            name,
+            ids: None,
+            is_public: None,
+            media_type: None,
+            user_id: None,
+            users: None,
+        }
+    }
+    /// Start a dependency-free builder with every required wire field.
+    pub fn builder(name: String) -> CreatePlaylistDtoBuilder {
+        CreatePlaylistDtoBuilder::new(name)
+    }
+}
+/// Dependency-free builder for [`#struct_name`].
+#[derive(Debug, Clone)]
+#[must_use]
+pub struct CreatePlaylistDtoBuilder {
+    value: CreatePlaylistDto,
+}
+impl CreatePlaylistDtoBuilder {
+    /// Start a builder with every required wire field.
+    pub fn new(name: String) -> Self {
+        Self {
+            value: CreatePlaylistDto::new(name),
+        }
+    }
+    #[doc = concat!("Set the optional `", "Ids", "` request field.")]
+    #[must_use]
+    pub fn ids(mut self, ids: Vec<String>) -> Self {
+        self.value.ids = Some(ids);
+        self
+    }
+    #[doc = concat!("Set the optional `", "IsPublic", "` request field.")]
+    #[must_use]
+    pub fn is_public(mut self, is_public: bool) -> Self {
+        self.value.is_public = Some(is_public);
+        self
+    }
+    #[doc = concat!(
+        "Set the optional nullable `", "MediaType", "` request field to a value."
+    )]
+    #[must_use]
+    pub fn media_type(mut self, media_type: MediaType) -> Self {
+        self.value.media_type = Some(Some(media_type));
+        self
+    }
+    #[doc = concat!(
+        "Set the optional nullable `", "MediaType", "` request field to JSON null."
+    )]
+    #[must_use]
+    pub fn media_type_null(mut self) -> Self {
+        self.value.media_type = Some(None);
+        self
+    }
+    #[doc = concat!("Omit the optional nullable `", "MediaType", "` request field.")]
+    #[must_use]
+    pub fn media_type_absent(mut self) -> Self {
+        self.value.media_type = None;
+        self
+    }
+    #[doc = concat!(
+        "Set the optional nullable `", "UserId", "` request field to a value."
+    )]
+    #[must_use]
+    pub fn user_id(mut self, user_id: uuid::Uuid) -> Self {
+        self.value.user_id = Some(Some(user_id));
+        self
+    }
+    #[doc = concat!(
+        "Set the optional nullable `", "UserId", "` request field to JSON null."
+    )]
+    #[must_use]
+    pub fn user_id_null(mut self) -> Self {
+        self.value.user_id = Some(None);
+        self
+    }
+    #[doc = concat!("Omit the optional nullable `", "UserId", "` request field.")]
+    #[must_use]
+    pub fn user_id_absent(mut self) -> Self {
+        self.value.user_id = None;
+        self
+    }
+    #[doc = concat!("Set the optional `", "Users", "` request field.")]
+    #[must_use]
+    pub fn users(mut self, users: Vec<PlaylistUserPermissions>) -> Self {
+        self.value.users = Some(users);
+        self
+    }
+    /// Finish building the request model.
+    pub fn build(self) -> CreatePlaylistDto {
+        self.value
+    }
+}
 ///Class to hold data on user permissions for playlists.
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct PlaylistUserPermissions {
@@ -6312,6 +6443,11 @@ impl AsRef<str> for ItemFilter {
     fn as_ref(&self) -> &str {
         self.as_str()
     }
+}
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct PlaylistCreationResult {
+    #[serde(rename = "Id", skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
 }
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct ProblemDetails {

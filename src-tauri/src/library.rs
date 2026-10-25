@@ -5,12 +5,13 @@ use std::{
 };
 
 use jellyfin_api::{
-    ApiError, ApiOpError, BaseItemDto, BaseItemKind, GetPlaylistItemsApiError, ImageType,
-    ItemFields, UpdatePlaylistDto,
+    ApiError, ApiOpError, BaseItemDto, BaseItemKind, CreatePlaylistRequest,
+    GetPlaylistItemsApiError, ImageType, ItemFields, MediaType, UpdatePlaylistDto,
 };
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tracing::debug;
+use uuid::Uuid;
 
 use crate::jellyfin::Jellyfin;
 
@@ -533,6 +534,37 @@ impl Library {
         }
 
         Ok(())
+    }
+
+    pub async fn create_playlist(
+        &self,
+        title: String,
+        item_ids: Vec<GlobalItemId>,
+    ) -> Result<Arc<Playlist>, LibraryError> {
+        let result = self
+            .jellyfin
+            .client()
+            .create_playlist(
+                Option::<String>::None,
+                None,
+                Option::<String>::None,
+                Option::<String>::None,
+                Some(CreatePlaylistRequest {
+                    ids: Some(item_ids.iter().map(|i| i.1.clone()).collect()),
+                    is_public: None,
+                    media_type: Some(Some(MediaType::Audio)),
+                    name: title,
+                    user_id: self.jellyfin.user_id().map(|i| Uuid::parse_str(&i).ok()),
+                    users: None,
+                }),
+            )
+            .await?;
+
+        self.playlists_list.write().await.clear();
+
+        let playlist = self.all_playlists.get(&result.id.unwrap()).await?.unwrap();
+
+        Ok(playlist)
     }
 }
 

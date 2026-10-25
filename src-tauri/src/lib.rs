@@ -234,6 +234,25 @@ async fn library_edit_playlist(
 }
 
 #[tauri::command]
+async fn library_create_playlist(
+    state: State<'_, RwLock<AppState>>,
+    title: String,
+    item_ids: Vec<GlobalItemId>,
+) -> Result<Arc<Playlist>, AppError> {
+    let playlist = state
+        .read()
+        .await
+        .library()
+        .unwrap()
+        .write()
+        .await
+        .create_playlist(title, item_ids)
+        .await?;
+
+    Ok(playlist)
+}
+
+#[tauri::command]
 async fn player_enqueue_song(
     state: State<'_, RwLock<AppState>>,
     id: GlobalItemId,
@@ -347,6 +366,7 @@ pub fn run() {
             library_do_playlist_action,
             library_set_item_image,
             library_edit_playlist,
+            library_create_playlist,
             player_enqueue_song,
             player_action,
             player_get_state,

@@ -145,7 +145,7 @@
               </ContextMenuSubTrigger>
               <ContextMenuPortal>
                 <ContextMenuSubContent class="w-70 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
-                  <ContextMenuPlaylistList class="p-1" @picked="(p) => addToPlaylist(p)" />
+                  <ContextMenuPlaylistList class="p-1" @picked="(p) => addToPlaylist(p)" @create-new="createPlaylist" />
                 </ContextMenuSubContent>
               </ContextMenuPortal>
             </ContextMenuSub>
@@ -220,9 +220,9 @@ import { AlertCircle, CaretRight, Clock, Copy, ListPlus, MinusCircle, Play, Plus
 
 import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
 
-import { formatDuration, formatDurationShort, isAlbum, SongContainer } from "@/utils";
+import { formatDuration, formatDurationShort, isAlbum, reloadLibrary, SongContainer, toast } from "@/utils";
 import {
-  libraryClearCache,
+  libraryCreatePlaylist,
   libraryDoPlaylistAction,
   libraryGetAlbum,
   libraryGetPlaylist,
@@ -415,6 +415,22 @@ async function addToPlaylist(playlist: Playlist) {
   emitter.emit("toast", { message: `Added to ${playlist.title}`, severity: "info" });
 }
 
+async function createPlaylist() {
+  if (!songs.value || selectedSongs.value.length == 0) return;
+
+  const title = selectedSongs.value[0].title;
+  const playlist = await libraryCreatePlaylist(
+    title,
+    selectedSongs.value.map((s) => s.id),
+  );
+
+  // Emit reload event without clearing cache, which will only reload the playlists since the
+  // backend clears that cache when creating a playlist
+  emitter.emit("reload");
+
+  toast(`Created ${title}`, "info", { name: "playlist", params: { id: playlist.id[1] } });
+}
+
 async function removeFromPlaylist() {
   if (!songs.value || !container.value || isAlbum(container.value)) return;
 
@@ -557,7 +573,6 @@ function toClipboard(kind: string) {
 const showEditDialog = ref(false);
 
 async function onEditedPlaylist() {
-  await libraryClearCache();
-  emitter.emit("reload");
+  await reloadLibrary();
 }
 </script>

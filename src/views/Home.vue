@@ -104,10 +104,11 @@ import PlayerControlBar from "@/components/PlayerControlBar.vue";
 import Slider from "@/components/Slider.vue";
 import HomeSidebar from "@/components/HomeSidebar.vue";
 
-import { playerGetState, playerAction, libraryGetAlbum, libraryClearCache } from "@commands";
+import { playerGetState, playerAction, libraryGetAlbum } from "@commands";
 import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
 import { listen } from "@/listen";
+import { reloadLibrary } from "@/utils";
 
 const app = useAppStore();
 
@@ -115,9 +116,8 @@ const showRightPanel = ref(false);
 
 useEventListener(window, "keydown", async (e) => {
   if (e.key == "F5") {
-    await libraryClearCache();
+    await reloadLibrary();
 
-    emitter.emit("reload");
     emitter.emit("toast", { message: "Reloaded library", severity: "info", duration: 1500 });
   }
 });

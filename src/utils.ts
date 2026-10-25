@@ -1,4 +1,7 @@
+import { libraryClearCache } from "@commands";
 import { Album, Playlist, Song } from "./generated/types";
+import { emitter, Severity } from "./events";
+import { RouteLocationRaw } from "vue-router";
 
 export type JellyfinItem = Album | Playlist | Song;
 export type SongContainer = Album | Playlist;
@@ -24,4 +27,14 @@ export function formatDurationShort(seconds: number): string {
 
 export function isAlbum(item: JellyfinItem): item is Album {
   return "artists" in item;
+}
+
+export async function reloadLibrary() {
+  await libraryClearCache();
+
+  emitter.emit("reload");
+}
+
+export function toast(message: string, severity: Severity = "info", link?: RouteLocationRaw) {
+  emitter.emit("toast", { message, severity, link });
 }
