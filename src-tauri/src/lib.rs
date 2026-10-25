@@ -5,7 +5,7 @@ mod mpris_player;
 mod player;
 mod settings;
 
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use clap::Parser;
 use tauri::{Manager, RunEvent, State};
@@ -71,7 +71,15 @@ async fn log_out(state: State<'_, RwLock<AppState>>) -> Result<(), ()> {
 
 #[tauri::command]
 async fn library_clear_cache(state: State<'_, RwLock<AppState>>) -> Result<(), ()> {
-    state.read().await.library().unwrap().lock().await.clear();
+    state
+        .read()
+        .await
+        .library()
+        .unwrap()
+        .write()
+        .await
+        .clear()
+        .await;
 
     Ok(())
 }
@@ -80,18 +88,17 @@ async fn library_clear_cache(state: State<'_, RwLock<AppState>>) -> Result<(), (
 async fn library_get_album(
     state: State<'_, RwLock<AppState>>,
     id: GlobalItemId,
-) -> Result<Option<Album>, AppError> {
+) -> Result<Option<Arc<Album>>, AppError> {
     let state = state.read().await;
 
     Ok(state
         .library()
         .unwrap()
-        .lock()
+        .read()
         .await
         .all_albums
         .get(&id.1)
-        .await?
-        .cloned())
+        .await?)
 }
 
 #[tauri::command]
@@ -102,18 +109,17 @@ async fn library_get_albums(
 ) -> Result<(Vec<Album>, usize), AppError> {
     let state = state.read().await;
 
-    let library = state.library().unwrap();
-    let mut library = library.lock().await;
+    let library = state.library().unwrap().read().await;
+    let mut albums_list = library.albums_list.write().await;
 
-    let items = library
-        .albums_list
+    let items = albums_list
         .get_items(start_index, limit)
         .await?
         .into_iter()
         .cloned()
         .collect();
 
-    let total = library.albums_list.total_count().unwrap_or(0);
+    let total = albums_list.total_count().unwrap_or(0);
 
     Ok((items, total))
 }
@@ -122,18 +128,17 @@ async fn library_get_albums(
 async fn library_get_playlist(
     state: State<'_, RwLock<AppState>>,
     id: GlobalItemId,
-) -> Result<Option<Playlist>, AppError> {
+) -> Result<Option<Arc<Playlist>>, AppError> {
     let state = state.read().await;
 
     Ok(state
         .library()
         .unwrap()
-        .lock()
+        .read()
         .await
         .all_playlists
         .get(&id.1)
-        .await?
-        .cloned())
+        .await?)
 }
 
 #[tauri::command]
@@ -144,18 +149,17 @@ async fn library_get_playlists(
 ) -> Result<(Vec<Playlist>, usize), AppError> {
     let state = state.read().await;
 
-    let library = state.library().unwrap();
-    let mut library = library.lock().await;
+    let library = state.library().unwrap().read().await;
+    let mut playlists_list = library.playlists_list.write().await;
 
-    let items = library
-        .playlists_list
+    let items = playlists_list
         .get_items(start_index, limit)
         .await?
         .into_iter()
         .cloned()
         .collect();
 
-    let total = library.playlists_list.total_count().unwrap_or(0);
+    let total = playlists_list.total_count().unwrap_or(0);
 
     Ok((items, total))
 }
@@ -164,11 +168,10 @@ async fn library_get_playlists(
 async fn library_get_songs(
     state: State<'_, RwLock<AppState>>,
     album_id: GlobalItemId,
-) -> Result<Vec<Song>, AppError> {
+) -> Result<Arc<Vec<Song>>, AppError> {
     let state = state.read().await;
 
-    let library = state.library().unwrap();
-    let mut library = library.lock().await;
+    let library = state.library().unwrap().read().await;
 
     Ok(library.get_container_songs(&album_id).await?.clone())
 }
@@ -181,8 +184,7 @@ async fn library_do_playlist_action(
 ) -> Result<(), AppError> {
     let state = state.read().await;
 
-    let library = state.library().unwrap();
-    let mut library = library.lock().await;
+    let mut library = state.library().unwrap().write().await;
 
     library.do_playlist_action(playlist_id, action).await?;
 
@@ -203,7 +205,7 @@ async fn library_set_item_image(
     state
         .library()
         .unwrap()
-        .lock()
+        .write()
         .await
         .set_item_image(id, image_type, data)
         .await?;
@@ -223,7 +225,7 @@ async fn library_edit_playlist(
         .await
         .library()
         .unwrap()
-        .lock()
+        .write()
         .await
         .edit_playlist(id, title, overview)
         .await?;
@@ -238,13 +240,12 @@ async fn player_enqueue_song(
 ) -> Result<(), AppError> {
     let state = state.read().await;
 
-    let library = state.library().unwrap();
-    let mut library = library.lock().await;
+    let library = state.library().unwrap().read().await;
 
     let song = library.all_songs.get(&id.1).await?;
 
     if let Some(song) = song {
-        state.player().unwrap().lock().unwrap().enqueue(song);
+        state.player().unwrap().lock().unwrap().enqueue(&song);
 
         Ok(())
     } else {
@@ -260,15 +261,19 @@ async fn player_set_context(
 ) -> Result<(), AppError> {
     let state = state.read().await;
 
-    let library = state.library().unwrap();
-    let mut library = library.lock().await;
-
-    let context = library.get_container_songs(&context_id).await?.clone();
+    let context = state
+        .library()
+        .unwrap()
+        .read()
+        .await
+        .get_container_songs(&context_id)
+        .await?
+        .clone();
 
     let player = state.player().unwrap().lock().unwrap();
 
     player.stop();
-    player.set_context(context, context_id, play_index);
+    player.set_context((*context).clone(), context_id, play_index);
 
     Ok(())
 }

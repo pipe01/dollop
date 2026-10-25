@@ -50,7 +50,7 @@ impl Serialize for AppError {
 struct InnerState {
     jellyfin: Arc<Jellyfin>,
     player: Arc<Mutex<QueuePlayer>>,
-    library: Arc<tokio::sync::Mutex<Library>>,
+    library: Arc<tokio::sync::RwLock<Library>>,
 }
 
 pub struct AppState {
@@ -81,7 +81,7 @@ impl AppState {
         self.inner.as_ref().map(|s| &*s.player)
     }
 
-    pub fn library(&self) -> Option<&tokio::sync::Mutex<Library>> {
+    pub fn library(&self) -> Option<&tokio::sync::RwLock<Library>> {
         self.inner.as_ref().map(|s| &*s.library)
     }
 
@@ -128,7 +128,7 @@ impl AppState {
         let base_url = client.base_url().clone();
         let client = Arc::new(client);
 
-        let library = Arc::new(tokio::sync::Mutex::new(Library::new(client.clone())));
+        let library = Arc::new(tokio::sync::RwLock::new(Library::new(client.clone())));
         let player = Arc::new(Mutex::new(QueuePlayer::new(
             base_url.clone(),
             client.http_client().clone(),
@@ -172,8 +172,9 @@ impl AppState {
                     Event::StateUpdate(state) => {
                         let album = match &state.current_track {
                             Some(song) => {
-                                let library = library.lock().await;
-                                let album = library.albums_list.lookup(&song.album_id);
+                                let library = library.read().await;
+                                let albums_list = library.albums_list.read().await;
+                                let album = albums_list.lookup(&song.album_id);
 
                                 album.cloned()
                             }

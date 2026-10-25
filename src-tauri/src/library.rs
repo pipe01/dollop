@@ -1,4 +1,8 @@
-use std::{collections::HashMap, fmt::Display, sync::Arc};
+use std::{
+    collections::HashMap,
+    fmt::Display,
+    sync::{Arc, Mutex, RwLock},
+};
 
 use jellyfin_api::{
     ApiError, ApiOpError, BaseItemDto, BaseItemKind, GetPlaylistItemsApiError, ImageType,
@@ -241,21 +245,21 @@ pub enum PlaylistAction {
 pub struct Library {
     jellyfin: Arc<Jellyfin>,
 
-    pub albums_list: CachedItemsQuery<Album, GetItemsQuery>,
-    pub playlists_list: CachedItemsQuery<Playlist, GetItemsQuery>,
+    pub albums_list: tokio::sync::RwLock<CachedItemsQuery<Album, GetItemsQuery>>,
+    pub playlists_list: tokio::sync::RwLock<CachedItemsQuery<Playlist, GetItemsQuery>>,
 
     pub all_albums: ItemsMap<Album>,
     pub all_playlists: ItemsMap<Playlist>,
     pub all_songs: ItemsMap<Song>,
 
-    container_songs: HashMap<GlobalItemId, Vec<Song>>,
+    container_songs: Mutex<HashMap<GlobalItemId, Arc<Vec<Song>>>>,
 }
 
 impl Library {
     pub fn new(jellyfin: Arc<Jellyfin>) -> Self {
         Self {
             jellyfin: jellyfin.clone(),
-            albums_list: CachedItemsQuery::new(
+            albums_list: tokio::sync::RwLock::new(CachedItemsQuery::new(
                 GetItemsQuery {
                     include_item_types: Some(vec![BaseItemKind::MusicAlbum]),
                     fields: Some(Album::extra_fields()),
@@ -263,8 +267,8 @@ impl Library {
                 },
                 (),
                 jellyfin.clone(),
-            ),
-            playlists_list: CachedItemsQuery::new(
+            )),
+            playlists_list: tokio::sync::RwLock::new(CachedItemsQuery::new(
                 GetItemsQuery {
                     include_item_types: Some(vec![BaseItemKind::Playlist]),
                     fields: Some(Album::extra_fields()),
@@ -272,32 +276,37 @@ impl Library {
                 },
                 (),
                 jellyfin.clone(),
-            ),
+            )),
             all_albums: ItemsMap::new(jellyfin.clone()),
             all_playlists: ItemsMap::new(jellyfin.clone()),
             all_songs: ItemsMap::new(jellyfin.clone()),
-            container_songs: HashMap::new(),
+            container_songs: Mutex::new(HashMap::new()),
         }
     }
 
-    pub fn clear(&mut self) {
-        self.albums_list.clear();
-        self.playlists_list.clear();
+    pub async fn clear(&mut self) {
+        self.albums_list.write().await.clear();
+        self.playlists_list.write().await.clear();
         self.all_albums.clear();
         self.all_playlists.clear();
         self.all_songs.clear();
-        self.container_songs.clear();
+        self.container_songs.lock().unwrap().clear();
 
         debug!("Cleared library cache");
     }
 
     pub async fn get_container_songs(
-        &mut self,
+        &self,
         container_id: &GlobalItemId,
-    ) -> Result<&Vec<Song>, LibraryError> {
+    ) -> Result<Arc<Vec<Song>>, LibraryError> {
         assert!(container_id.0.contains(ItemKind::Song));
 
-        if !self.container_songs.contains_key(&container_id) {
+        if !self
+            .container_songs
+            .lock()
+            .unwrap()
+            .contains_key(&container_id)
+        {
             let user_id = self.jellyfin.user().unwrap().id.unwrap().to_string();
 
             debug!(id = %container_id, "Fetching songs list for container");
@@ -414,10 +423,12 @@ impl Library {
             let songs = resp.items.unwrap().into_iter().map(Into::into);
 
             self.container_songs
-                .insert(container_id.clone(), songs.collect());
+                .lock()
+                .unwrap()
+                .insert(container_id.clone(), Arc::new(songs.collect()));
         }
 
-        Ok(&self.container_songs[&container_id])
+        Ok(self.container_songs.lock().unwrap()[&container_id].clone())
     }
 
     pub async fn do_playlist_action(
@@ -426,7 +437,7 @@ impl Library {
         action: PlaylistAction,
     ) -> Result<(), LibraryError> {
         self.all_playlists.remove(&playlist_id.1);
-        self.container_songs.remove(&playlist_id);
+        self.container_songs.lock().unwrap().remove(&playlist_id);
 
         match action {
             PlaylistAction::AddSongs(song_ids) => {
@@ -620,29 +631,29 @@ impl<T: JellyfinItem, Query: ItemsQuery> CachedItemsQuery<T, Query> {
 
 pub struct ItemsMap<T: JellyfinItem> {
     client: Arc<Jellyfin>,
-    map: HashMap<String, T>,
+    map: RwLock<HashMap<String, Arc<T>>>,
 }
 
 impl<T: JellyfinItem> ItemsMap<T> {
     fn new(client: Arc<Jellyfin>) -> Self {
         Self {
             client,
-            map: HashMap::new(),
+            map: RwLock::new(HashMap::new()),
         }
     }
 
-    fn clear(&mut self) {
-        self.map.clear();
+    fn clear(&self) {
+        self.map.write().unwrap().clear();
     }
 
     fn remove(&mut self, id: &String) {
-        self.map.remove(id);
+        self.map.write().unwrap().remove(id);
     }
 
-    pub async fn get(&mut self, id: &String) -> Result<Option<&T>, LibraryError> {
+    pub async fn get(&self, id: &String) -> Result<Option<Arc<T>>, LibraryError> {
         let user_id = self.client.user_id().unwrap();
 
-        if !self.map.contains_key(id) {
+        if !self.map.read().unwrap().contains_key(id) {
             let resp = self
                 .client
                 .client()
@@ -656,12 +667,12 @@ impl<T: JellyfinItem> ItemsMap<T> {
                 Ok(base_item) => {
                     let item = Box::new(base_item).into();
 
-                    self.map.insert(id.clone(), item);
+                    self.map.write().unwrap().insert(id.clone(), Arc::new(item));
                 }
             };
         }
 
-        Ok(Some(&self.map[id]))
+        Ok(Some(self.map.read().unwrap()[id].clone()))
     }
 }
 
