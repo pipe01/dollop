@@ -307,6 +307,12 @@ pub enum AddItemToPlaylistApiError {
     Status403(ProblemDetails),
     Status404(ProblemDetails),
 }
+///Typed error responses for `DeleteItems`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum DeleteItemsApiError {
+    Status401(ProblemDetails),
+    Status404(ProblemDetails),
+}
 ///Typed error responses for `GetCurrentUser`. One variant per declared non-2xx response.
 #[derive(Debug, Clone)]
 pub enum GetCurrentUserApiError {
@@ -1755,6 +1761,113 @@ impl HttpClient {
                             parse_error = Some(e.to_string());
                         }
                     }
+                }
+            }
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed,
+                    parse_error,
+                }),
+            )
+        }
+    }
+    /// Deletes items from the library and filesystem.
+    ///
+    /// `DELETE /Items`
+    pub async fn delete_items(
+        &self,
+        ids: Option<Vec<String>>,
+    ) -> Result<(), ApiOpError<DeleteItemsApiError>> {
+        let request_url = format!("{}{}", self.base_url, "/Items");
+        let mut req = self.http_client.delete(request_url);
+        {
+            let mut query_params: Vec<(String, String)> = Vec::new();
+            if let Some(v) = ids {
+                if v.is_empty() {
+                    query_params.push((format!("{}[]", "ids"), String::new()));
+                } else {
+                    for item in v {
+                        query_params.push(("ids".to_string(), item.to_string()));
+                    }
+                }
+            }
+            if !query_params.is_empty() {
+                req = req.query(&query_params);
+            }
+        }
+        if let Some(api_key) = &self.api_key {
+            req = req.bearer_auth(api_key);
+        }
+        for (name, value) in &self.custom_headers {
+            req = req.header(name, value);
+        }
+        let response = req.send().await?;
+        let status = response.status();
+        let status_code = status.as_u16();
+        let headers = response.headers().clone();
+        let body_bytes = __read_bounded_response_body(
+                response,
+                self.max_response_body_bytes,
+            )
+            .await?;
+        let raw_body = body_bytes;
+        let body_text = String::from_utf8_lossy(&raw_body).into_owned();
+        if false || status_code == 204u16 {
+            let _ = body_text;
+            let _ = raw_body;
+            let _ = headers;
+            Ok(())
+        } else if status.is_success() {
+            Err(
+                ApiOpError::Api(ApiError {
+                    status: status_code,
+                    headers,
+                    body: body_text,
+                    raw_body,
+                    typed: None,
+                    parse_error: Some(
+                        format!(
+                            "unexpected successful status {}; generated return type selects `{}`",
+                            status_code, "204",
+                        ),
+                    ),
+                }),
+            )
+        } else {
+            let typed: Option<DeleteItemsApiError>;
+            let parse_error: Option<String>;
+            match status_code {
+                401u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(DeleteItemsApiError::Status401(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                404u16 => {
+                    match serde_json::from_str::<ProblemDetails>(&body_text) {
+                        Ok(v) => {
+                            typed = Some(DeleteItemsApiError::Status404(v));
+                            parse_error = None;
+                        }
+                        Err(e) => {
+                            typed = None;
+                            parse_error = Some(e.to_string());
+                        }
+                    }
+                }
+                _ => {
+                    typed = None;
+                    parse_error = None;
                 }
             }
             Err(

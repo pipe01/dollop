@@ -566,6 +566,15 @@ impl Library {
 
         Ok(playlist)
     }
+
+    pub async fn delete_items(&self, ids: Vec<GlobalItemId>) -> Result<(), LibraryError> {
+        self.jellyfin
+            .client()
+            .delete_items(Some(ids.iter().map(|i| i.1.clone()).collect()))
+            .await?;
+
+        Ok(())
+    }
 }
 
 pub struct CachedItemsQuery<T: JellyfinItem, Query: ItemsQuery> {

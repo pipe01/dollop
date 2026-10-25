@@ -31,37 +31,43 @@
     data-testid="sidebar-albums"
   >
     <template v-slot="{ item, index, searchQuery }">
-      <router-link
+      <component
         v-if="item"
-        class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6 active:hover:bg-black"
-        :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.id[1] } }"
-        :data-playing="isEqual(app.playerState?.current_context, item.id) ? true : undefined"
-        active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30!"
-        data-testid="sidebar-album"
+        :is="isPlaylist(item) ? PlaylistContextMenu : 'div'"
+        :playlist="item"
+        @delete="deletePlaylist(item as Playlist)"
       >
-        <div class="relative size-12 overflow-hidden rounded-md">
-          <img
-            class="size-full object-cover"
-            width="48"
-            height="48"
-            :src="app.getItemArtUrl(item, 48)"
-            loading="lazy"
-          />
+        <router-link
+          class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6 active:hover:bg-black"
+          :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.id[1] } }"
+          :data-playing="isEqual(app.playerState?.current_context, item.id) ? true : undefined"
+          active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30!"
+          data-testid="sidebar-album"
+        >
+          <div class="relative size-12 overflow-hidden rounded-md">
+            <img
+              class="size-full object-cover"
+              width="48"
+              height="48"
+              :src="app.getItemArtUrl(item, 48)"
+              loading="lazy"
+            />
 
-          <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
-            <Play pack="filled" size="md" />
+            <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
+              <Play pack="filled" size="md" />
+            </div>
           </div>
-        </div>
 
-        <div class="flex min-w-0 flex-col">
-          <p class="truncate text-sm group-data-playing:text-blue-400">
-            <MatchHighlighter :text="item.title" :query="searchQuery" />
-          </p>
-          <p class="truncate text-sm text-white/75">
-            <MatchHighlighter :text="isAlbum(item) ? item.artists.join(', ') : 'Playlist'" :query="searchQuery" />
-          </p>
-        </div>
-      </router-link>
+          <div class="flex min-w-0 flex-col">
+            <p class="truncate text-sm group-data-playing:text-blue-400">
+              <MatchHighlighter :text="item.title" :query="searchQuery" />
+            </p>
+            <p class="truncate text-sm text-white/75">
+              <MatchHighlighter :text="isAlbum(item) ? item.artists.join(', ') : 'Playlist'" :query="searchQuery" />
+            </p>
+          </div>
+        </router-link>
+      </component>
 
       <div v-else class="grid grid-cols-[auto_1fr] items-center gap-3 p-2" data-testid="sidebar-album-placeholder">
         <div class="size-12 animate-pulse rounded-md bg-white/30"></div>
@@ -89,11 +95,13 @@ import { Play } from "@boxicons/vue";
 import SongContainerList from "./SongContainerList.vue";
 import SmallSearchBox from "@/components/SmallSearchBox.vue";
 
-import { isAlbum } from "@/utils";
+import { isAlbum, isPlaylist, reloadLibrary } from "@/utils";
 import MatchHighlighter from "./MatchHighlighter.ts";
 import { useAppStore } from "@/state/app.ts";
 
-import { ItemKind } from "@/generated/types";
+import { ItemKind, Playlist } from "@/generated/types";
+import PlaylistContextMenu from "./contextMenu/PlaylistContextMenu.vue";
+import { libraryDeleteItems } from "@commands";
 
 type Tab = "Albums" | "Playlists";
 
@@ -107,4 +115,10 @@ const tabToKind: Record<Tab, ItemKind> = {
 };
 
 const searchQuery = ref<string>();
+
+async function deletePlaylist(playlist: Playlist) {
+  await libraryDeleteItems([playlist.id]);
+
+  await reloadLibrary();
+}
 </script>

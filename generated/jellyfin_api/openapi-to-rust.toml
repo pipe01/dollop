@@ -28,4 +28,5 @@ operations = [
     "UpdatePlaylist",
     "UpdateItem",
     "CreatePlaylist",
+    "DeleteItems",
 ]

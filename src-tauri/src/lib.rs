@@ -253,6 +253,24 @@ async fn library_create_playlist(
 }
 
 #[tauri::command]
+async fn library_delete_items(
+    state: State<'_, RwLock<AppState>>,
+    item_ids: Vec<GlobalItemId>,
+) -> Result<(), AppError> {
+    state
+        .read()
+        .await
+        .library()
+        .unwrap()
+        .write()
+        .await
+        .delete_items(item_ids)
+        .await?;
+
+    Ok(())
+}
+
+#[tauri::command]
 async fn player_enqueue_song(
     state: State<'_, RwLock<AppState>>,
     id: GlobalItemId,
@@ -367,6 +385,7 @@ pub fn run() {
             library_set_item_image,
             library_edit_playlist,
             library_create_playlist,
+            library_delete_items,
             player_enqueue_song,
             player_action,
             player_get_state,

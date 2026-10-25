@@ -29,6 +29,10 @@ export function isAlbum(item: JellyfinItem): item is Album {
   return "artists" in item;
 }
 
+export function isPlaylist(item: JellyfinItem): item is Playlist {
+  return "overview" in item;
+}
+
 export async function reloadLibrary() {
   await libraryClearCache();
 
