@@ -116,6 +116,8 @@ const showRightPanel = ref(false);
 
 useEventListener(window, "keydown", async (e) => {
   if (e.key == "F5") {
+    if (e.ctrlKey) location.reload();
+
     await reloadLibrary();
 
     emitter.emit("toast", { message: "Reloaded library", severity: "info", duration: 1500 });
