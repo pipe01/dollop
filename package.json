@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "prettier": "prettier src/ --write",
-    "check": "vue-tsc --noEmit"
+    "check": "vue-tsc --noEmit",
+    "pw-ui": "playwright test --ui"
   },
   "dependencies": {
     "@boxicons/vue": "^1.0.1",

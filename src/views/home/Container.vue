@@ -12,12 +12,13 @@
         '--tw-gradient-from': hslToCSS(accentColor, accentColor[2] + 0.3),
       }"
     >
-      <img
+      <FallbackImage
         v-if="!loadingContainer && coverUrl"
         :src="coverUrl"
-        width="230"
-        height="230"
-        class="self-end shadow-xl"
+        :width="230"
+        :height="230"
+        :icon-size="0.3"
+        class="self-end shadow-xl rounded-md"
         @click="showEditDialog = true"
       />
       <div v-else class="size-57.5 animate-pulse rounded-md bg-white/40"></div>
@@ -239,6 +240,7 @@ import {
 import { useAppStore } from "@/state/app";
 import { emitter, useEmitterOn } from "@/events";
 import { GlobalItemId, ItemKind, Playlist } from "@/generated/types";
+import FallbackImage from "@/components/FallbackImage.vue";
 
 const props = defineProps<{
   id: string;

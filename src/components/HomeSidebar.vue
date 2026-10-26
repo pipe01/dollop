@@ -44,12 +44,11 @@
           data-testid="sidebar-album"
         >
           <div class="relative size-12 overflow-hidden rounded-md">
-            <img
+            <FallbackImage
               class="size-full object-cover"
-              width="48"
-              height="48"
+              :width="48"
+              :height="48"
               :src="app.getItemArtUrl(item, 48)"
-              loading="lazy"
             />
 
             <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
@@ -100,6 +99,7 @@ import { useAppStore } from "@/state/app.ts";
 
 import { ItemKind } from "@/generated/types";
 import PlaylistContextMenu from "./contextMenu/PlaylistContextMenu.vue";
+import FallbackImage from "./FallbackImage.vue";
 
 type Tab = "Albums" | "Playlists";
 
