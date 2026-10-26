@@ -35,7 +35,7 @@
 
             <AlertDialogAction
               class="cursor-pointer rounded-full bg-red-600 px-7 py-2 font-bold text-white hover:not-active:scale-103 active:bg-red-800"
-              @click="$emit('delete')"
+              @click="deletePlaylist"
             >
               Delete
             </AlertDialogAction>
@@ -65,14 +65,20 @@ import {
 import { MinusCircle } from "@boxicons/vue";
 
 import { Playlist } from "@/generated/types";
+import { libraryDeleteItems } from "@commands";
+import { reloadLibrary } from "@/utils";
+import { emitter } from "@/events";
 
-defineEmits<{
-  (ev: "delete"): void;
-}>();
-
-defineProps<{
+const props = defineProps<{
   playlist: Playlist;
 }>();
 
 const showDeleteDialog = ref(false);
+
+async function deletePlaylist() {
+  await libraryDeleteItems([props.playlist.id]);
+  emitter.emit("deleted", props.playlist);
+
+  await reloadLibrary();
+}
 </script>

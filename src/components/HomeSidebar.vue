@@ -35,7 +35,6 @@
         v-if="item"
         :is="isPlaylist(item) ? PlaylistContextMenu : 'div'"
         :playlist="item"
-        @delete="deletePlaylist(item as Playlist)"
       >
         <router-link
           class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6 active:hover:bg-black"
@@ -95,13 +94,12 @@ import { Play } from "@boxicons/vue";
 import SongContainerList from "./SongContainerList.vue";
 import SmallSearchBox from "@/components/SmallSearchBox.vue";
 
-import { isAlbum, isPlaylist, reloadLibrary } from "@/utils";
+import { isAlbum, isPlaylist } from "@/utils";
 import MatchHighlighter from "./MatchHighlighter.ts";
 import { useAppStore } from "@/state/app.ts";
 
-import { ItemKind, Playlist } from "@/generated/types";
+import { ItemKind } from "@/generated/types";
 import PlaylistContextMenu from "./contextMenu/PlaylistContextMenu.vue";
-import { libraryDeleteItems } from "@commands";
 
 type Tab = "Albums" | "Playlists";
 
@@ -115,10 +113,4 @@ const tabToKind: Record<Tab, ItemKind> = {
 };
 
 const searchQuery = ref<string>();
-
-async function deletePlaylist(playlist: Playlist) {
-  await libraryDeleteItems([playlist.id]);
-
-  await reloadLibrary();
-}
 </script>

@@ -26,12 +26,14 @@
         <span class="mb-3" v-if="!loadingContainer && container && !isAlbum(container)">Playlist</span>
 
         <h1 v-if="!loadingContainer && container" class="group text-5xl font-extrabold">
-          <span
-            :class="{ 'cursor-pointer': !isAlbum(container) }"
-            @click="!isAlbum(container) && (showEditDialog = true)"
-          >
-            {{ container.title }}
-          </span>
+          <component :is="isPlaylist(container) ? PlaylistContextMenu : 'div'" :playlist="container">
+            <span
+              :class="{ 'cursor-pointer': !isAlbum(container) }"
+              @click="!isAlbum(container) && (showEditDialog = true)"
+            >
+              {{ container.title }}
+            </span>
+          </component>
           <Copy
             class="ms-2 inline cursor-pointer not-group-hover:invisible"
             title="Copy name"
@@ -217,10 +219,14 @@ import {
   ContextMenuTrigger,
 } from "reka-ui";
 import { AlertCircle, CaretRight, Clock, Copy, ListPlus, MinusCircle, Play, Plus } from "@boxicons/vue";
+import { isEqual } from "lodash";
+import { useRouter } from "vue-router";
 
 import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
+import PlaylistEditDialog from "@/components/PlaylistEditDialog.vue";
+import PlaylistContextMenu from "@/components/contextMenu/PlaylistContextMenu.vue";
 
-import { formatDuration, formatDurationShort, isAlbum, reloadLibrary, SongContainer, toast } from "@/utils";
+import { formatDuration, formatDurationShort, isAlbum, isPlaylist, reloadLibrary, SongContainer, toast } from "@/utils";
 import {
   libraryCreatePlaylist,
   libraryDoPlaylistAction,
@@ -231,16 +237,15 @@ import {
   playerSetContext,
 } from "@commands";
 import { useAppStore } from "@/state/app";
-import { emitter } from "@/events";
+import { emitter, useEmitterOn } from "@/events";
 import { GlobalItemId, ItemKind, Playlist } from "@/generated/types";
-import { isEqual } from "lodash";
-import PlaylistEditDialog from "@/components/PlaylistEditDialog.vue";
 
 const props = defineProps<{
   id: string;
   kind: ItemKind;
 }>();
 
+const router = useRouter();
 const app = useAppStore();
 
 const defaultAccentColor = [0, 0, 0.2] as [number, number, number];
@@ -575,4 +580,10 @@ const showEditDialog = ref(false);
 async function onEditedPlaylist() {
   await reloadLibrary();
 }
+
+useEmitterOn("deleted", item => {
+  if (isEqual(item.id, container.value?.id)) {
+    router.push("/home");
+  }
+})
 </script>

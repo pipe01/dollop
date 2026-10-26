@@ -2,6 +2,7 @@ import mitt, { Emitter, Handler } from "mitt";
 import { onUnmounted } from "vue";
 import { RouteLocationRaw } from "vue-router";
 import { Playlist } from "./generated/types";
+import { JellyfinItem } from "./utils";
 
 export type Severity = "info" | "error";
 export type Toast = {
@@ -15,6 +16,7 @@ type Events = {
   toast: Toast;
   reload: void;
   newPlaylist: Playlist;
+  deleted: JellyfinItem;
 };
 
 export const emitter: Emitter<Events> = mitt<Events>();
