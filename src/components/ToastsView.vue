@@ -1,11 +1,11 @@
 <template>
-  <div class="pointer-events-none fixed inset-0 flex flex-col items-center justify-end gap-3 pb-24">
+  <div class="pointer-events-none fixed inset-0 z-100 flex flex-col items-center justify-end gap-3 pb-24">
     <TransitionGroup name="toast">
       <component
         v-for="[id, toast] in toasts"
         :is="toast.link ? RouterLink : 'div'"
         :key="id"
-        class="pointer-events-auto z-100 flex max-w-md items-center rounded-md p-3 text-center wrap-anywhere text-black will-change-[opacity_transform] select-text"
+        class="pointer-events-auto flex max-w-md items-center rounded-md p-3 text-center wrap-anywhere text-black will-change-[opacity,transform] select-text"
         :class="[toast.severity == 'info' ? 'bg-white' : toast.severity == 'error' ? 'bg-red-500' : '']"
         :to="toast.link"
       >
@@ -25,16 +25,23 @@ import { RouterLink } from "vue-router";
 
 const toasts = ref<[number, Toast][]>([]);
 
+let nextId = 0;
 emitter.on("toast", (t) => {
-  toasts.value.push([Math.random(), t]);
-  setTimeout(() => toasts.value.shift(), t.duration ?? 4000);
+  const id = nextId++;
+  toasts.value.push([id, t]);
+
+  setTimeout(() => {
+    toasts.value = toasts.value.filter(([tid]) => tid !== id);
+  }, t.duration ?? 4000);
 });
 </script>
 
 <style>
 .toast-enter-active,
 .toast-leave-active {
-  transition: all 0.5s ease;
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
 }
 
 .toast-enter-from {

@@ -353,6 +353,12 @@ struct Args {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    unsafe {
+        // Fix frequent flickering on opacity transitions
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+
     let args = Args::parse();
 
     tracing_subscriber::fmt::init();
