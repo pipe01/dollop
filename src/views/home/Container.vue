@@ -572,7 +572,7 @@ function toClipboard(kind: string) {
 
   navigator.clipboard.writeText(data);
 
-  emitter.emit("toast", { message: `Copied ${providerIdNames[kind] ?? kind} to clipboard`, severity: "info" });
+  emitter.emit("toast", { message: `Copied to clipboard`, severity: "info" });
 }
 
 const showEditDialog = ref(false);
