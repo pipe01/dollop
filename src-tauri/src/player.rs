@@ -4,15 +4,17 @@ use std::{
     time::Duration,
 };
 
+use rodio::Source;
 use serde::{Deserialize, Serialize};
-use stream_download::{
-    StreamDownload, StreamPhase, http::HttpStream, storage::temp::TempStorageProvider,
-};
+use stream_download::{StreamDownload, StreamPhase, http::HttpStream};
 use tokio::sync::{Notify, broadcast};
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, instrument, trace, warn};
 
-use crate::library::{GlobalItemId, Song};
+use crate::{
+    cached_storage::{CacheKey, CachedOrStream, CachedStorage},
+    library::{GlobalItemId, Song},
+};
 
 pub struct PlayQueue {
     context: Vec<Song>,
@@ -103,6 +105,8 @@ struct AudioPlayer {
     linear_volume: RwLock<f32>,
     state: StateContainer,
 
+    cache: CachedStorage,
+
     download_cancel: Arc<Mutex<Option<CancellationToken>>>,
 }
 
@@ -117,6 +121,7 @@ impl AudioPlayer {
             http_client,
             linear_volume: RwLock::new(0.0),
             state,
+            cache: CachedStorage::new(),
             download_cancel: Arc::new(Mutex::new(None)),
         };
         inst.set_volume(0.5);
@@ -127,40 +132,65 @@ impl AudioPlayer {
         self.player.clear();
         self.state.update(|s| s.load_state = LoadState::Prefetching);
 
-        debug!(url, "Creating stream");
-
-        let stream = HttpStream::new(self.http_client.clone(), url.parse().unwrap()).await?;
-
-        debug!("Initiating stream download");
+        let cache_key = CacheKey {
+            song_id: url.to_string(),
+        };
+        let cached_file = self.cache.get_cached(cache_key.clone());
 
         let cancel = CancellationToken::new();
-        *self.download_cancel.lock().unwrap() = Some(cancel.clone());
+        let reader = match cached_file {
+            Some(file) => {
+                debug!(url, "Found cached download");
 
-        let reader = {
-            let state = self.state.clone();
-            let cancel = cancel.clone();
+                self.state.update(|s| s.load_state = LoadState::Loaded);
 
-            debug!("Creating stream reader");
+                CachedOrStream::Cached(file)
+            }
+            None => {
+                debug!(url, "Creating stream");
 
-            StreamDownload::from_stream(
-                stream,
-                TempStorageProvider::new(),
-                stream_download::Settings::default()
-                    .cancellation_token(cancel)
-                    .on_progress(move |_, stream_state, _| {
-                        state.update(|s| {
-                            trace!(phase = ?stream_state.phase, "download");
+                let stream =
+                    HttpStream::new(self.http_client.clone(), url.parse().unwrap()).await?;
 
-                            s.load_state = match stream_state.phase {
-                                StreamPhase::Complete => LoadState::Loaded,
-                                StreamPhase::Downloading { .. } => LoadState::Downloading,
-                                StreamPhase::Prefetching { .. } => LoadState::Prefetching,
-                                _ => unreachable!(),
-                            };
-                        });
-                    }),
-            )
-            .await?
+                debug!("Initiating stream download");
+
+                *self.download_cancel.lock().unwrap() = Some(cancel.clone());
+
+                let state = self.state.clone();
+                let cancel = cancel.clone();
+
+                debug!("Creating stream reader");
+
+                let mut storage = self.cache.get_storage_provider(cache_key);
+
+                let downloader = StreamDownload::from_stream(
+                    stream,
+                    storage.clone(),
+                    stream_download::Settings::default()
+                        .cancellation_token(cancel)
+                        .on_progress(move |_, stream_state, _| {
+                            state.update(|s| {
+                                trace!(phase = ?stream_state.phase, "download");
+
+                                s.load_state = match stream_state.phase {
+                                    StreamPhase::Complete => {
+                                        let _ = storage.commit().inspect_err(|err| {
+                                            error!(?err, "Failed to commit cached song");
+                                        });
+
+                                        LoadState::Loaded
+                                    }
+                                    StreamPhase::Downloading { .. } => LoadState::Downloading,
+                                    StreamPhase::Prefetching { .. } => LoadState::Prefetching,
+                                    _ => unreachable!(),
+                                };
+                            });
+                        }),
+                )
+                .await?;
+
+                CachedOrStream::Stream(downloader)
+            }
         };
 
         let success = {
@@ -175,7 +205,7 @@ impl AudioPlayer {
 
                 match result {
                     Ok(source) => {
-                        player.append(source);
+                        player.append(source.speed(1.0));
                         true
                     }
                     Err(err) => {

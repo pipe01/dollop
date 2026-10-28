@@ -1,4 +1,5 @@
 mod app_state;
+mod cached_storage;
 mod jellyfin;
 mod library;
 mod mpris_player;

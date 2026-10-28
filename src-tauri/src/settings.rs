@@ -19,8 +19,7 @@ pub struct SettingsContainer {
 
 impl SettingsContainer {
     pub fn new() -> Self {
-        let folder = ProjectDirs::from("net.pipe01.Dollop", "pipe01", "Dollop")
-            .unwrap()
+        let folder = get_project_dirs()
             .config_dir()
             .to_str()
             .unwrap()
@@ -60,4 +59,8 @@ impl DerefMut for SettingsContainer {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.current
     }
+}
+
+pub fn get_project_dirs() -> ProjectDirs {
+    ProjectDirs::from("net.pipe01.Dollop", "pipe01", "Dollop").unwrap()
 }
