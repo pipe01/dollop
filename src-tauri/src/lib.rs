@@ -1,5 +1,6 @@
 mod app_state;
 mod cached_storage;
+mod discovery;
 mod jellyfin;
 mod library;
 mod mpris_player;
@@ -342,6 +343,34 @@ async fn player_get_state(state: State<'_, RwLock<AppState>>) -> Result<player::
         .current())
 }
 
+#[tauri::command]
+async fn get_slskd_settings(
+    state: State<'_, RwLock<AppState>>,
+) -> Result<Option<settings::SlskdSettings>, ()> {
+    let state = state.read().await;
+
+    let settings = state.settings.clone();
+    tokio::spawn(async move {
+        let mut slskd =
+            discovery::slskd::Client::new(settings.slskd.as_ref().unwrap().base_url.clone());
+        slskd
+            .log_in("slskd".to_string(), "slskd".to_string())
+            .await
+            .unwrap();
+
+        let agent_settings = settings.agent.clone().unwrap();
+        let agent = discovery::agent::Agent::new(
+            slskd,
+            agent_settings.base_url,
+            agent_settings.api_key,
+            agent_settings.model,
+        );
+        agent.test().await;
+    });
+
+    Ok(state.settings.slskd.clone())
+}
+
 #[derive(Parser, Debug)]
 #[command(version, about)]
 struct Args {
@@ -365,6 +394,7 @@ pub fn run() {
     tracing_subscriber::fmt::init();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
@@ -397,6 +427,7 @@ pub fn run() {
             player_action,
             player_get_state,
             player_set_context,
+            get_slskd_settings,
         ])
         .build(tauri::generate_context!())
         .expect("error building app")

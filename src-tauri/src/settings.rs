@@ -5,10 +5,26 @@ use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use tracing::error;
 
-#[derive(Serialize, Deserialize, PartialEq, Debug, Default)]
+#[derive(Serialize, Deserialize, PartialEq, Debug, Default, Clone)]
+pub struct SlskdSettings {
+    pub base_url: String,
+    pub api_key: String,
+}
+
+#[derive(Serialize, Deserialize, PartialEq, Debug, Default, Clone)]
+pub struct AgentSettings {
+    pub base_url: String,
+    pub api_key: String,
+    pub model: String,
+}
+
+#[derive(Serialize, Deserialize, PartialEq, Debug, Default, Clone)]
 pub struct Settings {
     pub base_url: Option<String>,
     pub api_key: Option<String>,
+
+    pub slskd: Option<SlskdSettings>,
+    pub agent: Option<AgentSettings>,
 }
 
 pub struct SettingsContainer {

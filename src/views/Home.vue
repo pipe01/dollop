@@ -15,7 +15,7 @@
         <HomeSidebar />
       </ResizablePanel>
 
-      <Panel side="center" class="grow overflow-y-auto contain-layout contain-size">
+      <Panel side="center" class="grow overflow-y-auto">
         <router-view v-slot="{ Component, route }">
           <Suspense>
             <component :is="Component" :key="route.path"></component>

@@ -1,0 +1,210 @@
+use reqwest::{StatusCode, header};
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+#[derive(Error, Debug)]
+pub enum Error {
+    #[error("HTTP error: {0}")]
+    Http(#[from] reqwest::Error),
+    #[error("Got HTTP response status {0}")]
+    ErrorStatus(StatusCode),
+}
+
+/// https://github.com/slskd/slskd/blob/2b827344d11e7490b323defa898264cadbdb6089/src/slskd/Search/API/DTO/SearchRequest.cs#L43
+#[derive(Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchRequest {
+    pub id: Option<String>,
+    pub file_limit: Option<u32>,
+    pub filter_responses: Option<bool>,
+    pub maximum_peer_queue_length: Option<u32>,
+    pub minimum_peer_upload_speed: Option<u32>,
+    pub minimum_response_file_count: Option<u32>,
+    pub response_limit: Option<u32>,
+    pub search_text: String,
+    pub search_timeout: Option<u32>,
+}
+
+pub struct SearchResultFile {
+    pub name: String,
+    pub full_path: String,
+}
+
+pub struct SearchResultFolder {
+    pub path: String,
+    pub files: Vec<SearchResultFile>,
+}
+
+pub mod dto {
+    pub mod search {
+        use chrono::{DateTime, Utc};
+        use serde::Deserialize;
+
+        /// https://github.com/jpdillingham/Soulseek.NET/blob/7143b8f86753a923e85a74459ea09e19f1fac1f5/src/SearchStates.cs#L32
+        #[derive(Deserialize)]
+        pub enum SearchStates {
+            None = 0,
+            Requested = 1,
+            InProgress = 2,
+            Completed = 4,
+            Cancelled = 8,
+            TimedOut = 16,
+            ResponseLimitReached = 32,
+            FileLimitReached = 64,
+            Errored = 128,
+            Queued = 256,
+        }
+
+        /// https://github.com/slskd/slskd/blob/2b827344d11e7490b323defa898264cadbdb6089/src/slskd/Search/Types/File.cs#L37
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        pub struct File {
+            pub bit_depth: Option<u32>,
+            pub bit_rate: Option<u32>,
+            pub code: u32,
+            pub extension: String,
+            pub filename: String,
+            pub is_variable_bitrate: Option<bool>,
+            pub length: Option<u32>,
+            pub sample_rate: Option<u32>,
+            pub size: u64,
+            pub is_locked: bool,
+        }
+
+        /// https://github.com/slskd/slskd/blob/2b827344d11e7490b323defa898264cadbdb6089/src/slskd/Search/Types/Response.cs#L38
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        pub struct Response {
+            pub file_count: u32,
+            pub files: Vec<File>,
+            pub has_free_upload_slot: bool,
+            pub locked_file_count: u32,
+            pub locked_files: Vec<File>,
+            pub queue_length: u64,
+            pub token: u32,
+            pub upload_speed: u32,
+            pub username: String,
+        }
+
+        /// https://github.com/slskd/slskd/blob/2b827344d11e7490b323defa898264cadbdb6089/src/slskd/Search/Types/Search.cs#L43
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        pub struct Search {
+            pub ended_at: Option<DateTime<Utc>>,
+            pub file_count: u32,
+            pub id: Option<String>,
+            pub is_complete: bool,
+            pub locked_file_count: u32,
+            pub response_count: u32,
+            pub responses: Vec<Response>,
+            pub search_text: String,
+            pub started_at: DateTime<Utc>,
+            // pub state: SearchStates,
+            pub state: String, // TODO: use SearchStates but split commas for flags
+            pub token: u32,
+        }
+
+        impl Search {}
+    }
+}
+
+#[derive(Clone)]
+pub struct Client {
+    base_url: String,
+    http: reqwest::Client,
+    is_authed: bool,
+}
+
+impl Client {
+    pub fn new(base_url: String) -> Self {
+        Self {
+            base_url,
+            http: reqwest::Client::new(),
+            is_authed: false,
+        }
+    }
+
+    pub async fn log_in(&mut self, username: String, password: String) -> Result<(), Error> {
+        /// https://github.com/slskd/slskd/blob/2b827344d11e7490b323defa898264cadbdb6089/src/slskd/Core/API/DTO/LoginRequest.cs#L35
+        #[derive(Serialize)]
+        struct LoginRequest {
+            username: String,
+            password: String,
+        }
+
+        /// https://github.com/slskd/slskd/blob/2b827344d11e7490b323defa898264cadbdb6089/src/slskd/Core/API/DTO/TokenResponse.cs#L42
+        #[derive(Deserialize)]
+        struct TokenResponse {
+            token: String,
+        }
+
+        let response = self
+            .http
+            .post(self.base_url.clone() + "/api/v0/session")
+            .json(&LoginRequest { username, password })
+            .send()
+            .await?;
+
+        if !response.status().is_success() {
+            return Err(Error::ErrorStatus(response.status()));
+        }
+
+        let token_resp: TokenResponse = response.json().await.unwrap();
+
+        let mut headers = header::HeaderMap::new();
+        let mut auth_value =
+            header::HeaderValue::from_str(&format!("Bearer {}", token_resp.token)).unwrap();
+        auth_value.set_sensitive(true);
+        headers.insert(header::AUTHORIZATION, auth_value);
+
+        self.http = reqwest::Client::builder()
+            .default_headers(headers)
+            .build()
+            .expect("http client with auth");
+        self.is_authed = true;
+
+        Ok(())
+    }
+
+    pub async fn check(&self) -> Result<bool, Error> {
+        let response = self
+            .http
+            .post(self.base_url.clone() + "/api/v0/session")
+            .send()
+            .await?;
+
+        Ok(response.status().is_success())
+    }
+
+    pub async fn start_search(&self, request: SearchRequest) -> Result<dto::search::Search, Error> {
+        let response = self
+            .http
+            .post(self.base_url.clone() + "/api/v0/searches")
+            .json(&request)
+            .send()
+            .await?;
+
+        if !response.status().is_success() {
+            return Err(Error::ErrorStatus(response.status()));
+        }
+
+        Ok(response.json().await.unwrap())
+    }
+
+    pub async fn get_search(&self, id: &str) -> Result<dto::search::Search, Error> {
+        let response = self
+            .http
+            .get(format!(
+                "{}/api/v0/searches/{id}?includeResponses=true",
+                self.base_url.clone()
+            ))
+            .send()
+            .await?;
+
+        if !response.status().is_success() {
+            return Err(Error::ErrorStatus(response.status()));
+        }
+
+        Ok(response.json().await.unwrap())
+    }
+}

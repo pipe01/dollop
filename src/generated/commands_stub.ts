@@ -1,4 +1,4 @@
-import type { Action, Album, GlobalItemId, Playlist, PlaylistAction, Song, State } from "./types";
+import type { Action, Album, GlobalItemId, Playlist, PlaylistAction, SlskdSettings, Song, State } from "./types";
 export function checkSavedAuth(): Promise<string | null> { if ((window as any).stub_checkSavedAuth) {
     return (window as any).stub_checkSavedAuth();
 }
@@ -95,6 +95,11 @@ export function playerGetState(): Promise<State> { if ((window as any).stub_play
 }
 else
     throw "Called missing stub playerGetState"; }
+export function getSlskdSettings(): Promise<SlskdSettings | null> { if ((window as any).stub_getSlskdSettings) {
+    return (window as any).stub_getSlskdSettings();
+}
+else
+    throw "Called missing stub getSlskdSettings"; }
 export type Stubs = {
     checkSavedAuth?: () => Promise<string | null>;
     logIn?: (baseUrl: string, username: string, password: string) => Promise<void>;
@@ -120,5 +125,6 @@ export type Stubs = {
     playerSetContext?: (contextId: GlobalItemId, playIndex: number) => Promise<void>;
     playerAction?: (action: Action) => Promise<void>;
     playerGetState?: () => Promise<State>;
+    getSlskdSettings?: () => Promise<SlskdSettings | null>;
 };
 
