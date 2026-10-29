@@ -1,8 +1,8 @@
 <template>
   <div class="h-full overflow-hidden">
-    <div class="relative w-full transition-[height] duration-300" :class="[isSearching ? 'h-0' : 'h-1/2']">
+    <div class="relative w-full transition-[height] duration-300 delay-100" :class="[isSearching ? 'h-0' : 'h-1/2']">
       <div class="absolute -bottom-12.5 flex w-full flex-col items-center justify-end">
-        <h1 class="text-4xl font-bold tracking-tighter transition-opacity" :class="{ 'opacity-0': isSearching }">
+        <h1 class="text-4xl font-bold tracking-tighter transition-opacity delay-100" :class="{ 'opacity-0': isSearching }">
           Find the missing piece.
         </h1>
 
@@ -12,13 +12,13 @@
             :class="isSearching ? 'w-8/12 rounded-b-4xl border-t-0' : 'w-100 rounded-full'"
             placeholder="Search for an album"
             v-model="searchQuery"
-            @keypress.enter="doSearch"
+            @keypress.enter="submitSearch"
           />
 
           <button
             class="absolute top-1/2 right-0 -translate-y-1/2 cursor-pointer p-3"
             :class="searchQuery ? '' : 'pointer-events-none opacity-30'"
-            @click="doSearch"
+            @click="submitSearch"
           >
             <ChevronRight />
           </button>
@@ -39,7 +39,7 @@
           {{ error }}
         </div>
         <template v-else>
-          <div v-if="!results" v-for="index in 30" class="grid w-6/12 grid-cols-[auto_1fr] gap-3 p-2">
+          <div v-if="!results" v-for="index in 25" class="grid w-6/12 grid-cols-[auto_1fr] gap-3 p-2">
             <div class="size-12 animate-pulse rounded-md bg-white/30"></div>
 
             <div class="flex min-w-0 flex-col justify-center gap-2">
@@ -141,13 +141,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { IReleaseGroupList, MusicBrainzApi } from "musicbrainz-api";
+import { computed, ref, watch } from "vue";
+import { MusicBrainzApi } from "musicbrainz-api";
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from "reka-ui";
 import { ArrowOutUpRightSquare, ChevronRight, InfoCircle } from "@boxicons/vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 import FallbackImage from "@/components/FallbackImage.vue";
+import { useRouter } from "vue-router";
 
 const mbApi = new MusicBrainzApi({
   appName: "dollop",
@@ -172,6 +173,20 @@ const results = ref<Result[] | null>(null);
 const isLoading = ref(false);
 const error = ref<string | null>(null);
 
+const router = useRouter();
+const routeQuery = computed(() =>
+  typeof router.currentRoute.value.query.q == "string" ? router.currentRoute.value.query.q : null,
+);
+watch(
+  routeQuery,
+  (q) => {
+    searchQuery.value = q ?? "";
+    if (q) doSearch();
+    else reset();
+  },
+  { immediate: true },
+);
+
 const expandedResult = ref<Result | null>(null);
 
 const isSearching = computed(() => isLoading.value || results.value || error.value);
@@ -191,9 +206,17 @@ async function retry<T>(fn: () => Promise<T>): Promise<T | false> {
   }
 }
 
-async function doSearch() {
+function reset() {
   results.value = null;
   error.value = null;
+}
+
+function submitSearch() {
+  router.push({ ...router.currentRoute.value, query: { q: searchQuery.value } });
+}
+
+async function doSearch() {
+  reset();
   isLoading.value = true;
 
   (document.activeElement as HTMLElement)?.blur();

@@ -12,7 +12,7 @@ import { useRouter } from "vue-router";
 import ToastsView from "./components/ToastsView.vue";
 
 const router = useRouter();
-const previous = location.pathname != "/" ? location.pathname : undefined;
+const previous = location.pathname != "/" ? location.pathname + location.search : undefined;
 
 router.replace({
   name: "setup",
