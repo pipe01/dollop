@@ -33,6 +33,7 @@
       <div
         class="flex min-h-0 flex-1 flex-col items-center pt-6 pb-10"
         :class="results ? 'overflow-y-auto' : 'overflow-hidden'"
+        ref="resultsScroller"
       >
         <div v-if="error" class="flex items-center gap-2 rounded-sm bg-red-500 p-4 font-semibold text-black">
           <InfoCircle />
@@ -141,14 +142,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
+import { useRouter } from "vue-router";
 import { MusicBrainzApi } from "musicbrainz-api";
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from "reka-ui";
 import { ArrowOutUpRightSquare, ChevronRight, InfoCircle } from "@boxicons/vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 import FallbackImage from "@/components/FallbackImage.vue";
-import { useRouter } from "vue-router";
+import { useResetScroll } from "@/utils";
 
 const mbApi = new MusicBrainzApi({
   appName: "dollop",
@@ -186,6 +188,8 @@ watch(
   },
   { immediate: true },
 );
+
+useResetScroll(useTemplateRef("resultsScroller"));
 
 const expandedResult = ref<Result | null>(null);
 

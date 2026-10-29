@@ -1,7 +1,8 @@
 import { libraryClearCache } from "@commands";
 import { Album, Playlist, Song } from "./generated/types";
 import { emitter, Severity } from "./events";
-import { RouteLocationRaw } from "vue-router";
+import { RouteLocationRaw, useRouter } from "vue-router";
+import { Ref, watch } from "vue";
 
 export type JellyfinItem = Album | Playlist | Song;
 export type SongContainer = Album | Playlist;
@@ -41,4 +42,11 @@ export async function reloadLibrary() {
 
 export function toast(message: string, severity: Severity = "info", link?: RouteLocationRaw) {
   emitter.emit("toast", { message, severity, link });
+}
+
+export function useResetScroll(el: Ref<HTMLElement | undefined>) {
+  const router = useRouter();
+  watch(router.currentRoute, () => {
+    if (el.value) el.value.scrollTop = 0;
+  });
 }
