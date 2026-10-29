@@ -116,6 +116,7 @@
 
                     <button
                       class="ms-auto cursor-pointer rounded-full bg-blue-600 px-5 py-2 not-group-hover:invisible hover:not-active:scale-103 hover:not-active:bg-blue-500"
+                      @click="fetchRelease(release.full)"
                     >
                       Get
                     </button>
@@ -144,7 +145,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { useRouter } from "vue-router";
-import { MusicBrainzApi } from "musicbrainz-api";
+import { IRelease, IReleaseGroupMatch, MusicBrainzApi } from "musicbrainz-api";
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from "reka-ui";
 import { ArrowOutUpRightSquare, ChevronRight, InfoCircle } from "@boxicons/vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -159,11 +160,13 @@ const mbApi = new MusicBrainzApi({
 });
 
 type Result = {
+  full: IReleaseGroupMatch,
   id: string;
   title: string;
   artists: string;
   type: string | null;
   releases: {
+    full: IRelease,
     id: string;
     title: string;
     status: string | null;
@@ -235,12 +238,14 @@ async function doSearch() {
   results.value = result["release-groups"].map(
     (r) =>
       ({
+        full: r,
         id: r.id,
         title: r.title,
         artists: r["artist-credit"]?.map((a) => a.name).join(", ") ?? "Unknown",
         type: r["primary-type"] ?? null,
         releases:
           r.releases?.map((r) => ({
+            full: r,
             id: r.id,
             title: r.title,
             status: r.status ?? null,
@@ -252,6 +257,11 @@ async function doSearch() {
 
 function openBrowserItem(id: string, type: string) {
   openUrl(`https://musicbrainz.org/${type}/${id}`);
+}
+
+async function fetchRelease(release: IRelease) {
+  const full = await retry(() => mbApi.lookup("release", release.id, ["media"]));
+  console.log(full);
 }
 </script>
 
