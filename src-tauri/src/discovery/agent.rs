@@ -8,6 +8,7 @@ use rig::{
     tool::{Tool, ToolContext},
 };
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 use tokio::sync::Mutex;
 use tracing::{debug, error};
 
@@ -44,7 +45,7 @@ fn get_response_folders(
 ) -> Vec<SlskdSearchResponseFolder> {
     let mut folders: HashMap<String, SlskdSearchResponseFolder> = HashMap::new();
 
-    for (index, f) in (&resp.files).into_iter().enumerate() {
+    for f in (&resp.files).into_iter() {
         let filename = PathBuf::from(f.filename.replace('\\', "/"));
         let folder_path = filename.parent().unwrap().to_str().unwrap().to_string();
 
@@ -61,7 +62,7 @@ fn get_response_folders(
         });
 
         folder.files.push(SlskdSearchResponseFile {
-            idx: index,
+            idx: folder.files.len(),
             full_path: f.filename.clone(),
             name: filename.file_name().unwrap().to_str().unwrap().to_string(),
             size: f.size as usize,
@@ -73,6 +74,18 @@ fn get_response_folders(
 }
 
 const PAGE_SIZE: usize = 15;
+
+#[derive(Debug, Error)]
+pub enum SlskdToolError {
+    #[error("slskd error: {0}")]
+    Slskd(#[from] slskd::Error),
+
+    #[error("unknown token {token}; current search has tokens 1..{range}")]
+    UnknownToken { token: usize, range: usize },
+
+    #[error("index {index} out of range; response has 0..{valid}")]
+    BadIndex { index: usize, valid: usize },
+}
 
 #[derive(Serialize)]
 struct SlskdSearchToolOutput {
@@ -100,7 +113,7 @@ impl Tool for SlskdSearchTool {
     const NAME: &'static str = "soulseek_search";
     type Args = SlskdSearchToolArgs;
     type Output = SlskdSearchToolOutput;
-    type Error = slskd::Error;
+    type Error = SlskdToolError;
 
     fn description(&self) -> String {
         "Runs a search in the Soulseek network".to_string()
@@ -133,11 +146,14 @@ impl Tool for SlskdSearchTool {
 
             debug!("Checking search results");
 
-            let search = self.0.get_search(&search_id).await.unwrap();
+            let mut search = self.0.get_search(&search_id).await.unwrap();
             if search.is_complete {
                 debug!(file_count = search.file_count, "Done");
 
                 let mut folder_counter = 0;
+
+                search.responses.sort_by_key(|f| f.queue_length);
+                search.responses.sort_by_key(|f| -(f.upload_speed as i32));
 
                 let folders: Vec<SlskdSearchResponseFolder> = search
                     .responses
@@ -180,7 +196,7 @@ impl Tool for SlskdEnqueueTool {
     const NAME: &'static str = "soulseek_queue";
     type Args = SlskdEnqueueToolArgs;
     type Output = ();
-    type Error = slskd::Error;
+    type Error = SlskdToolError;
 
     fn description(&self) -> String {
         "Queues a batch of items to be downloaded".to_string()
@@ -196,11 +212,26 @@ impl Tool for SlskdEnqueueTool {
         args: Self::Args,
     ) -> Result<Self::Output, Self::Error> {
         let folders = self.1.lock().await;
-        let folders = folders.as_ref().unwrap();
+        let folders = folders.as_ref().expect("Failed to get search data");
 
         debug!(?args, "Queueing downloads");
 
-        let folder = folders.get(args.token - 1).unwrap();
+        let folder = folders
+            .iter()
+            .find(|f| f.token == args.token)
+            .ok_or_else(|| SlskdToolError::UnknownToken {
+                token: args.token,
+                range: folders.len(),
+            })?;
+
+        for i in &args.files {
+            if *i >= folder.files.len() {
+                return Err(SlskdToolError::BadIndex {
+                    index: *i,
+                    valid: folder.files.len() - 1,
+                });
+            }
+        }
 
         self.0
             .enqueue_batch(EnqueueDownloadBatchRequest {
