@@ -1,6 +1,7 @@
 mod app_state;
 mod cached_storage;
 mod discovery;
+mod events;
 mod jellyfin;
 mod library;
 mod mpris_player;
@@ -11,14 +12,24 @@ use std::{sync::Arc, time::Duration};
 
 use clap::Parser;
 use tauri::{Manager, RunEvent, State};
-use tokio::{sync::RwLock, time::timeout};
+use tokio::{
+    sync::{RwLock, broadcast},
+    time::timeout,
+};
 use tracing::{error, info};
 
 use crate::{
     app_state::{AppError, AppState},
+    events::Event,
     library::{Album, GlobalItemId, Playlist, PlaylistAction, Song},
     player::Action,
 };
+
+#[tauri::command]
+/// Used exclusively for the TypeScript generator to generate the Event type
+fn dummy() -> Event {
+    unreachable!()
+}
 
 #[tauri::command]
 async fn check_saved_auth(state: State<'_, RwLock<AppState>>) -> Result<Option<String>, AppError> {
@@ -393,7 +404,8 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
-            let state = AppState::new(app.handle().clone(), !args.no_mpris, !args.no_sessions);
+            let (tx, _) = broadcast::channel(10);
+            let state = AppState::new(app.handle().clone(), tx, !args.no_mpris, !args.no_sessions);
             state.settings.save();
 
             let state = RwLock::new(state);
@@ -404,6 +416,7 @@ pub fn run() {
         })
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
+            dummy,
             check_saved_auth,
             log_in,
             log_out,

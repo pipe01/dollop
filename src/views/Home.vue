@@ -126,14 +126,14 @@ useEventListener(window, "keydown", async (e) => {
 
 const playbackPosition = ref<{ position: number; updatedAt: number }>({ position: 0, updatedAt: performance.now() });
 
-listen("player-state", (s) => (app.playerState = s.payload));
+listen("PlayerStateUpdate", (s) => (app.playerState = s));
 async function refreshState() {
   const state = await playerGetState();
   app.playerState = state;
 }
 refreshState();
 
-listen("playback-position", (e) => (playbackPosition.value = { position: e.payload, updatedAt: performance.now() }));
+listen("PlayerPositionUpdate", (e) => (playbackPosition.value = { position: e, updatedAt: performance.now() }));
 
 const currentPlayingAlbum = computedAsync(async () => {
   if (app.playerState?.current_track) return await libraryGetAlbum(app.playerState.current_track.album_id);

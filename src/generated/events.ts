@@ -1,6 +1,5 @@
-import { State } from "./types"
+import { Event } from "./types"
 
 export type Events = {
-    "player-state": State,
-    "playback-position": number,
+    "event": Event,
 }

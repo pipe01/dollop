@@ -15,7 +15,7 @@ use mpris_server::{
     zbus::{self, fdo},
 };
 
-struct State {
+struct MprisState {
     status: PlaybackStatus,
     loop_status: LoopStatus,
     position: Time,
@@ -25,14 +25,14 @@ struct State {
 
 pub struct MprisWrapper {
     player: Arc<Mutex<QueuePlayer>>,
-    state: Mutex<State>,
+    state: Mutex<MprisState>,
 }
 
 impl MprisWrapper {
     pub fn new(inner: Arc<Mutex<QueuePlayer>>) -> Self {
         Self {
             player: inner,
-            state: Mutex::new(State {
+            state: Mutex::new(MprisState {
                 status: PlaybackStatus::Stopped,
                 loop_status: LoopStatus::None,
                 position: Time::ZERO,

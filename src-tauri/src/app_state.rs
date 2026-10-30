@@ -7,13 +7,15 @@ use jellyfin_api::{PlaybackProgressInfo, PlaybackStartInfo, PlaybackStopInfo};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 use thiserror::Error;
+use tokio::sync::broadcast;
 use tracing::{debug, error};
 
 use crate::{
+    events::Event,
     jellyfin::{Jellyfin, JellyfinError},
     library::{Library, LibraryError},
     mpris_player::{MprisWrapper, f32_to_time},
-    player::{Event, LoadState, QueuePlayer},
+    player::QueuePlayer,
     settings::SettingsContainer,
 };
 
@@ -55,6 +57,7 @@ struct InnerState {
 
 pub struct AppState {
     app: AppHandle,
+    events: broadcast::Sender<Event>,
     enable_mpris: bool,
     enable_sessions: bool,
     inner: Option<InnerState>,
@@ -63,9 +66,15 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(app: AppHandle, enable_mpris: bool, enable_sessions: bool) -> Self {
+    pub fn new(
+        app: AppHandle,
+        events: broadcast::Sender<Event>,
+        enable_mpris: bool,
+        enable_sessions: bool,
+    ) -> Self {
         Self {
             app,
+            events,
             enable_mpris,
             enable_sessions,
             inner: None,
@@ -132,6 +141,7 @@ impl AppState {
         let player = Arc::new(Mutex::new(QueuePlayer::new(
             base_url.clone(),
             client.http_client().clone(),
+            self.events.clone(),
         )));
 
         self.inner = Some(InnerState {
@@ -155,6 +165,7 @@ impl AppState {
             player,
             library,
         } = self.inner.clone().unwrap();
+        let mut events = self.events.subscribe();
 
         tokio::spawn(async move {
             debug!("Starting mpris server");
@@ -163,13 +174,11 @@ impl AppState {
                 .await
                 .expect("failed to run mpris server");
 
-            let mut events = player.lock().unwrap().events();
-
             loop {
                 let event = events.recv().await.unwrap();
 
                 match event {
-                    Event::StateUpdate(state) => {
+                    Event::PlayerStateUpdate(state) => {
                         let album = match &state.current_track {
                             Some(song) => {
                                 let library = library.read().await;
@@ -191,7 +200,7 @@ impl AppState {
 
                         let _ = server.properties_changed(changes).await;
                     }
-                    Event::PositionUpdate(pos) => {
+                    Event::PlayerPositionUpdate(pos) => {
                         server.imp().update_position(pos);
 
                         let _ = server
@@ -206,33 +215,15 @@ impl AppState {
     }
 
     fn start_emit(&self) {
-        let InnerState {
-            jellyfin: _,
-            player,
-            library: _,
-        } = self.inner.clone().unwrap();
         let app = self.app.clone();
+        let mut events = self.events.subscribe();
 
         tokio::spawn(async move {
             debug!("Starting event emit loop");
 
-            let mut events = player.lock().unwrap().events();
-
             loop {
                 let event = events.recv().await.unwrap();
-
-                match event {
-                    Event::StateUpdate(state) => {
-                        app.emit("player-state", &state).unwrap();
-
-                        if let LoadState::Prefetching = state.load_state {
-                            app.emit("playback-position", 0.0).unwrap();
-                        }
-                    }
-                    Event::PositionUpdate(pos) => {
-                        app.emit("playback-position", pos).unwrap();
-                    }
-                }
+                app.emit("event", &event).unwrap();
             }
         });
     }
@@ -243,11 +234,11 @@ impl AppState {
             player,
             library: _,
         } = self.inner.clone().unwrap();
+        let mut events = self.events.subscribe();
 
         tokio::spawn(async move {
             debug!("Starting jellyfin session update loop");
 
-            let mut events = player.lock().unwrap().events();
             let mut last_event_sent: Option<Instant> = None;
             let mut last_song_id: Option<uuid::Uuid> = None;
 

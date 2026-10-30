@@ -69,3 +69,7 @@ export type ItemKind =
   | "Album"
   | "Playlist";
 
+export type Event =
+  | { PlayerStateUpdate: State }
+  | { PlayerPositionUpdate: number };
+

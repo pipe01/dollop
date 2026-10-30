@@ -13,6 +13,7 @@ use tracing::{debug, error, instrument, trace, warn};
 
 use crate::{
     cached_storage::{CacheKey, CachedOrStream, CachedStorage},
+    events::Event,
     library::{GlobalItemId, Song},
 };
 
@@ -336,20 +337,14 @@ impl StateContainer {
 
             let _ = self
                 .notifier
-                .send(Event::StateUpdate(state.clone()))
-                .inspect_err(|err| warn!(?err, "Failed to send state update"));
+                .send(Event::PlayerStateUpdate(state.clone()))
+                .inspect_err(|_err| warn!("Failed to send state update"));
         }
     }
 
     pub fn current(&self) -> State {
         self.current.lock().unwrap().clone()
     }
-}
-
-#[derive(Clone, Debug)]
-pub enum Event {
-    StateUpdate(State),
-    PositionUpdate(f32),
 }
 
 #[derive(Clone)]
@@ -366,14 +361,17 @@ pub struct QueuePlayer {
 }
 
 impl QueuePlayer {
-    pub fn new(base_url: String, http_client: reqwest::Client) -> Self {
+    pub fn new(
+        base_url: String,
+        http_client: reqwest::Client,
+        events: broadcast::Sender<Event>,
+    ) -> Self {
         let queue_notify = Arc::new(Notify::new());
 
-        let (tx, _) = broadcast::channel(10);
-        let state = StateContainer::new(tx.clone());
+        let state = StateContainer::new(events.clone());
 
         let inst = Self {
-            events: tx,
+            events,
             base_url,
             audio: Arc::new(AudioPlayer::new(http_client.clone(), state.clone())),
             queue: Arc::new(std::sync::Mutex::new(PlayQueue::new(queue_notify.clone()))),
@@ -441,10 +439,6 @@ impl QueuePlayer {
         });
     }
 
-    pub fn events(&self) -> broadcast::Receiver<Event> {
-        self.events.subscribe()
-    }
-
     #[instrument(skip(self))]
     pub fn stop(&self) {
         self.queue.lock().unwrap().clear();
@@ -459,7 +453,7 @@ impl QueuePlayer {
     }
 
     fn send_position_update(&self) {
-        let _ = self.events.send(Event::PositionUpdate(
+        let _ = self.events.send(Event::PlayerPositionUpdate(
             self.audio.player.get_pos().as_secs_f32(),
         ));
     }

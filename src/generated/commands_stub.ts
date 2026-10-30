@@ -1,4 +1,9 @@
-import type { Action, Album, GlobalItemId, Playlist, PlaylistAction, Song, State } from "./types";
+import type { Action, Album, Event, GlobalItemId, Playlist, PlaylistAction, Song, State } from "./types";
+export function dummy(): Promise<Event> { if ((window as any).stub_dummy) {
+    return (window as any).stub_dummy();
+}
+else
+    throw "Called missing stub dummy"; }
 export function checkSavedAuth(): Promise<string | null> { if ((window as any).stub_checkSavedAuth) {
     return (window as any).stub_checkSavedAuth();
 }
@@ -101,6 +106,7 @@ export function agentFetch(prompt: string): Promise<string> { if ((window as any
 else
     throw "Called missing stub agentFetch"; }
 export type Stubs = {
+    dummy?: () => Promise<Event>;
     checkSavedAuth?: () => Promise<string | null>;
     logIn?: (baseUrl: string, username: string, password: string) => Promise<void>;
     logOut?: () => Promise<void>;
