@@ -27,27 +27,76 @@ pub struct SearchRequest {
 
 pub mod dto {
     pub mod search {
+        use bitflags::bitflags;
         use chrono::{DateTime, Utc};
-        use serde::Deserialize;
+        use serde::{Deserialize, de::Visitor};
 
-        /// https://github.com/jpdillingham/Soulseek.NET/blob/7143b8f86753a923e85a74459ea09e19f1fac1f5/src/SearchStates.cs#L32
-        #[derive(Deserialize)]
-        pub enum SearchStates {
-            None = 0,
-            Requested = 1,
-            InProgress = 2,
-            Completed = 4,
-            Cancelled = 8,
-            TimedOut = 16,
-            ResponseLimitReached = 32,
-            FileLimitReached = 64,
-            Errored = 128,
-            Queued = 256,
+        bitflags! {
+            /// https://github.com/jpdillingham/Soulseek.NET/blob/7143b8f86753a923e85a74459ea09e19f1fac1f5/src/SearchStates.cs#L32
+            pub struct SearchStates: u32 {
+                const None = 0;
+                const Requested = 1;
+                const InProgress = 2;
+                const Completed = 4;
+                const Cancelled = 8;
+                const TimedOut = 16;
+                const ResponseLimitReached = 32;
+                const FileLimitReached = 64;
+                const Errored = 128;
+                const Queued = 256;
+            }
+        }
+
+        impl<'de> Deserialize<'de> for SearchStates {
+            fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct SearchStatesVisitor;
+
+                impl<'de> Visitor<'de> for SearchStatesVisitor {
+                    type Value = SearchStates;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+                        formatter.write_str("a search state")
+                    }
+
+                    fn visit_str<E>(self, v: &str) -> Result<Self::Value, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        v.split(',')
+                            .map(|p| match p.trim() {
+                                "None" => Some(SearchStates::None),
+                                "Requested" => Some(SearchStates::Requested),
+                                "InProgress" => Some(SearchStates::InProgress),
+                                "Completed" => Some(SearchStates::Completed),
+                                "Cancelled" => Some(SearchStates::Cancelled),
+                                "TimedOut" => Some(SearchStates::TimedOut),
+                                "ResponseLimitReached" => Some(SearchStates::ResponseLimitReached),
+                                "FileLimitReached" => Some(SearchStates::FileLimitReached),
+                                "Errored" => Some(SearchStates::Errored),
+                                "Queued" => Some(SearchStates::Queued),
+                                _ => None,
+                            })
+                            .reduce(|ac, e| match (ac, e) {
+                                (None, _) => None,
+                                (_, None) => None,
+                                (Some(a), Some(b)) => Some(a | b),
+                            })
+                            .flatten()
+                            .ok_or_else(|| E::custom(format!("invalid search state: {}", v)))
+                    }
+                }
+
+                deserializer.deserialize_string(SearchStatesVisitor)
+            }
         }
 
         /// https://github.com/slskd/slskd/blob/2b827344d11e7490b323defa898264cadbdb6089/src/slskd/Search/Types/File.cs#L37
         #[derive(Deserialize)]
         #[serde(rename_all = "camelCase")]
+        #[allow(dead_code)]
         pub struct File {
             pub bit_depth: Option<u32>,
             pub bit_rate: Option<u32>,
@@ -64,6 +113,7 @@ pub mod dto {
         /// https://github.com/slskd/slskd/blob/2b827344d11e7490b323defa898264cadbdb6089/src/slskd/Search/Types/Response.cs#L38
         #[derive(Deserialize)]
         #[serde(rename_all = "camelCase")]
+        #[allow(dead_code)]
         pub struct Response {
             pub file_count: u32,
             pub files: Vec<File>,
@@ -79,6 +129,7 @@ pub mod dto {
         /// https://github.com/slskd/slskd/blob/2b827344d11e7490b323defa898264cadbdb6089/src/slskd/Search/Types/Search.cs#L43
         #[derive(Deserialize)]
         #[serde(rename_all = "camelCase")]
+        #[allow(dead_code)]
         pub struct Search {
             pub ended_at: Option<DateTime<Utc>>,
             pub file_count: u32,
@@ -89,8 +140,7 @@ pub mod dto {
             pub responses: Vec<Response>,
             pub search_text: String,
             pub started_at: DateTime<Utc>,
-            // pub state: SearchStates,
-            pub state: String, // TODO: use SearchStates but split commas for flags
+            pub state: SearchStates,
             pub token: u32,
         }
     }
