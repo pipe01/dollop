@@ -1,7 +1,4 @@
-use std::{
-    path::{Path, PathBuf},
-    time::Duration,
-};
+use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
 
 use rig::{
     AgentBuilder,
@@ -11,71 +8,77 @@ use rig::{
     tool::{Tool, ToolContext},
 };
 use serde::{Deserialize, Serialize};
-use tracing::debug;
+use tokio::sync::Mutex;
+use tracing::{debug, error};
 
-use crate::discovery::slskd::{self, SearchRequest};
+use crate::discovery::slskd::{
+    self, SearchRequest,
+    dto::transfer::{EnqueueDownloadBatchItem, EnqueueDownloadBatchRequest},
+};
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 struct SlskdSearchResponseFile {
     name: String,
     idx: usize,
+
+    #[serde(skip)]
+    size: usize,
+    #[serde(skip)]
+    full_path: String,
 }
 
-#[derive(Serialize)]
-struct SlskdSearchResponse {
-    file_count: usize,
-    queue_length: usize,
-    upload_speed: usize,
+#[derive(Serialize, Clone)]
+struct SlskdSearchResponseFolder {
     token: usize,
-    directory: String,
+    path: String,
+    file_count: usize,
     files: Vec<SlskdSearchResponseFile>,
+
+    #[serde(skip)]
+    username: String,
 }
 
-impl From<slskd::dto::search::Response> for SlskdSearchResponse {
-    fn from(value: slskd::dto::search::Response) -> Self {
-        let filenames: Vec<String> = value
-            .files
-            .iter()
-            .map(|f| f.filename.replace('\\', "/"))
-            .collect();
+fn get_response_folders(
+    resp: &slskd::dto::search::Response,
+    folder_counter: &mut usize,
+) -> Vec<SlskdSearchResponseFolder> {
+    let mut folders: HashMap<String, SlskdSearchResponseFolder> = HashMap::new();
 
-        let mut directory =
-            PathBuf::from(&filenames.first().cloned().unwrap_or_else(|| "".to_string()));
-        directory.pop();
+    for (index, f) in (&resp.files).into_iter().enumerate() {
+        let filename = PathBuf::from(f.filename.replace('\\', "/"));
+        let folder_path = filename.parent().unwrap().to_str().unwrap().to_string();
 
-        Self {
-            file_count: value.file_count as usize,
-            directory: directory.to_str().unwrap().to_string(),
-            files: filenames
-                .into_iter()
-                .enumerate()
-                .map(|(i, f)| SlskdSearchResponseFile {
-                    name: Path::new(&f)
-                        .file_name()
-                        .unwrap()
-                        .to_str()
-                        .unwrap()
-                        .to_string(),
-                    idx: i,
-                })
-                .collect(),
-            queue_length: value.queue_length as usize,
-            token: value.token as usize,
-            upload_speed: value.upload_speed as usize,
-        }
+        let folder = folders.entry(folder_path.clone()).or_insert_with(|| {
+            *folder_counter += 1;
+
+            SlskdSearchResponseFolder {
+                file_count: 0,
+                files: vec![],
+                token: *folder_counter,
+                path: folder_path.clone(),
+                username: resp.username.clone(),
+            }
+        });
+
+        folder.files.push(SlskdSearchResponseFile {
+            idx: index,
+            full_path: f.filename.clone(),
+            name: filename.file_name().unwrap().to_str().unwrap().to_string(),
+            size: f.size as usize,
+        });
+        folder.file_count += 1;
     }
+
+    folders.into_values().collect()
 }
 
 const PAGE_SIZE: usize = 15;
 
 #[derive(Serialize)]
-struct SlskdSearchResults {
+struct SlskdSearchToolOutput {
     total_pages: usize,
-    responses: Vec<SlskdSearchResponse>,
+    folders: Vec<SlskdSearchResponseFolder>,
 }
-
-#[derive(Serialize, Deserialize, Debug, rig::ContextValue)]
-struct SearchID(String);
 
 #[derive(Serialize, Deserialize, Debug, JsonSchema)]
 struct SlskdSearchToolArgs {
@@ -88,12 +91,15 @@ struct SlskdSearchToolArgs {
     page: usize,
 }
 
-struct SlskdSearchTool(slskd::Client);
+struct SlskdSearchTool(
+    slskd::Client,
+    Arc<Mutex<Option<Vec<SlskdSearchResponseFolder>>>>,
+);
 
 impl Tool for SlskdSearchTool {
     const NAME: &'static str = "soulseek_search";
     type Args = SlskdSearchToolArgs;
-    type Output = SlskdSearchResults;
+    type Output = SlskdSearchToolOutput;
     type Error = slskd::Error;
 
     fn description(&self) -> String {
@@ -106,22 +112,20 @@ impl Tool for SlskdSearchTool {
 
     async fn call(
         &self,
-        ctx: &mut ToolContext,
+        _ctx: &mut ToolContext,
         args: Self::Args,
     ) -> Result<Self::Output, Self::Error> {
         debug!(?args, "called slskd tool");
 
-        // let search_start = self
-        //     .0
-        //     .start_search(SearchRequest {
-        //         search_text: args.query,
-        //         ..Default::default()
-        //     })
-        //     .await?;
-        // let search_id = search_start.id.unwrap();
-        let search_id = "f172c92e-e4c0-4213-9efd-141e4e4e60c5".to_string();
-
-        ctx.insert_result(SearchID(search_id.clone())).unwrap();
+        let search_start = self
+            .0
+            .start_search(SearchRequest {
+                search_text: args.query,
+                ..Default::default()
+            })
+            .await?;
+        let search_id = search_start.id.unwrap();
+        // let search_id = "f172c92e-e4c0-4213-9efd-141e4e4e60c5".to_string();
 
         let mut interval = tokio::time::interval(Duration::from_secs(7));
         loop {
@@ -133,14 +137,22 @@ impl Tool for SlskdSearchTool {
             if search.is_complete {
                 debug!(file_count = search.file_count, "Done");
 
-                let page = SlskdSearchResults {
-                    total_pages: search.responses.len().div_ceil(PAGE_SIZE),
-                    responses: search
-                        .responses
+                let mut folder_counter = 0;
+
+                let folders: Vec<SlskdSearchResponseFolder> = search
+                    .responses
+                    .iter()
+                    .flat_map(|r| get_response_folders(r, &mut folder_counter))
+                    .collect();
+
+                *self.1.lock().await = Some(folders.clone());
+
+                let page = SlskdSearchToolOutput {
+                    total_pages: folders.len().div_ceil(PAGE_SIZE),
+                    folders: folders
                         .into_iter()
                         .skip(args.page * PAGE_SIZE)
                         .take(PAGE_SIZE)
-                        .map(Into::into)
                         .collect(),
                 };
 
@@ -159,7 +171,10 @@ struct SlskdEnqueueToolArgs {
     files: Vec<usize>,
 }
 
-struct SlskdEnqueueTool(slskd::Client);
+struct SlskdEnqueueTool(
+    slskd::Client,
+    Arc<Mutex<Option<Vec<SlskdSearchResponseFolder>>>>,
+);
 
 impl Tool for SlskdEnqueueTool {
     const NAME: &'static str = "soulseek_queue";
@@ -177,25 +192,36 @@ impl Tool for SlskdEnqueueTool {
 
     async fn call(
         &self,
-        ctx: &mut ToolContext,
+        _ctx: &mut ToolContext,
         args: Self::Args,
     ) -> Result<Self::Output, Self::Error> {
-        let search_id: SearchID = ctx.result().unwrap().unwrap();
+        let folders = self.1.lock().await;
+        let folders = folders.as_ref().unwrap();
 
-        debug!(?search_id, ?args, "Queueing downloads");
+        debug!(?args, "Queueing downloads");
 
-        let search = self.0.get_search(&search_id.0).await.unwrap();
-        if search.is_complete {
-            return Ok(());
-        }
+        let folder = folders.get(args.token - 1).unwrap();
 
-        todo!()
+        self.0
+            .enqueue_batch(EnqueueDownloadBatchRequest {
+                username: folder.username.clone(),
+                files: args
+                    .files
+                    .iter()
+                    .map(|i| EnqueueDownloadBatchItem {
+                        filename: folder.files[*i].full_path.clone(),
+                        size: folder.files[*i].size,
+                    })
+                    .collect(),
+            })
+            .await
+            .inspect_err(|err| error!(?err, "Failed to enqueue batch"))?;
+
+        Ok(())
     }
 }
 
 pub struct Agent {
-    slskd: slskd::Client,
-
     agent: rig::Agent,
 }
 
@@ -213,24 +239,20 @@ impl Agent {
             ))
             .chat(model);
 
+        let shared = Arc::new(Mutex::new(None));
+
         Self {
-            slskd: slskd.clone(),
             agent: AgentBuilder::new(model)
                 .preamble(include_str!("prompts/get.txt"))
-                .tool(SlskdSearchTool(slskd.clone()))
-                .tool(SlskdEnqueueTool(slskd))
+                .tool(SlskdSearchTool(slskd.clone(), shared.clone()))
+                .tool(SlskdEnqueueTool(slskd, shared))
                 .build(),
         }
     }
 
-    pub async fn test(&self) {
-        let response = self
-            .agent
-            .prompt("get Blanc by Aimer")
-            .max_turns(5)
-            .await
-            .unwrap();
+    pub async fn fetch(&self, prompt: String) -> String {
+        let response = self.agent.prompt(prompt).max_turns(6).await.unwrap();
 
-        println!("{}", response.output());
+        response.output()
     }
 }

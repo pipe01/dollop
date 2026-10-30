@@ -1,8 +1,8 @@
 <template>
   <div class="h-full overflow-hidden">
-    <div class="relative w-full transition-[height] duration-300 delay-100" :class="[isSearching ? 'h-0' : 'h-1/2']">
+    <div class="relative w-full transition-[height] duration-300" :class="[isSearching ? 'h-0' : 'h-1/2']">
       <div class="absolute -bottom-12.5 flex w-full flex-col items-center justify-end">
-        <h1 class="text-4xl font-bold tracking-tighter transition-opacity delay-100" :class="{ 'opacity-0': isSearching }">
+        <h1 class="text-4xl font-bold tracking-tighter transition-opacity" :class="{ 'opacity-0': isSearching }">
           Find the missing piece.
         </h1>
 
@@ -115,10 +115,11 @@
                     </div>
 
                     <button
-                      class="ms-auto cursor-pointer rounded-full bg-blue-600 px-5 py-2 not-group-hover:invisible hover:not-active:scale-103 hover:not-active:bg-blue-500"
-                      @click="fetchRelease(release.full)"
+                      class="ms-auto cursor-pointer rounded-full bg-blue-600 p-2 not-group-hover:invisible hover:not-active:scale-103 hover:not-active:bg-blue-500"
+                      @click="fetchRelease(result.full, release.full)"
+                      title="Fetch"
                     >
-                      Get
+                      <ArrowInDownSquareHalf />
                     </button>
                   </ContextMenuTrigger>
                   <ContextMenuPortal>
@@ -147,11 +148,12 @@ import { computed, ref, useTemplateRef, watch } from "vue";
 import { useRouter } from "vue-router";
 import { IRelease, IReleaseGroupMatch, MusicBrainzApi } from "musicbrainz-api";
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from "reka-ui";
-import { ArrowOutUpRightSquare, ChevronRight, InfoCircle } from "@boxicons/vue";
+import { ArrowInDownSquareHalf, ArrowOutUpRightSquare, ChevronRight, InfoCircle } from "@boxicons/vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 import FallbackImage from "@/components/FallbackImage.vue";
 import { useResetScroll } from "@/utils";
+import { agentFetch } from "@commands";
 
 const mbApi = new MusicBrainzApi({
   appName: "dollop",
@@ -259,9 +261,20 @@ function openBrowserItem(id: string, type: string) {
   openUrl(`https://musicbrainz.org/${type}/${id}`);
 }
 
-async function fetchRelease(release: IRelease) {
+async function fetchRelease(group: IReleaseGroupMatch, release: IRelease) {
   const full = await retry(() => mbApi.lookup("release", release.id, ["media"]));
-  console.log(full);
+  console.log(JSON.stringify(group), JSON.stringify(full));
+
+  const artists = group["artist-credit"]?.map(a => a.name).join(", ");
+  const artistsAliases = group["artist-credit"]?.flatMap(a => a.artist.aliases?.map(l => l.name)).filter(Boolean).join(", ");
+
+  const prompt: string[] = [];
+  prompt.push("Album context (MusicBrainz, cached; facts only):");
+  prompt.push(`${artists} - "${release.title}" (${group["primary-type"]}, first released ${group["first-release-date"]}, ${group.count} releases)`);
+  prompt.push(`Tags: ${group.tags?.map(t => t.name).join(", ")}. Also known as: ${artistsAliases}.`);
+
+  const response = await agentFetch(prompt.join("\n"));
+  alert(response);
 }
 </script>
 

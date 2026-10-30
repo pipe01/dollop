@@ -25,16 +25,6 @@ pub struct SearchRequest {
     pub search_timeout: Option<u32>,
 }
 
-pub struct SearchResultFile {
-    pub name: String,
-    pub full_path: String,
-}
-
-pub struct SearchResultFolder {
-    pub path: String,
-    pub files: Vec<SearchResultFile>,
-}
-
 pub mod dto {
     pub mod search {
         use chrono::{DateTime, Utc};
@@ -103,8 +93,24 @@ pub mod dto {
             pub state: String, // TODO: use SearchStates but split commas for flags
             pub token: u32,
         }
+    }
 
-        impl Search {}
+    pub mod transfer {
+        use serde::Serialize;
+
+        /// https://github.com/slskd/slskd/blob/2b827344d11e7490b323defa898264cadbdb6089/src/slskd/Transfers/API/DTO/EnqueueDownloadBatchRequest.cs#L43
+        #[derive(Serialize)]
+        pub struct EnqueueDownloadBatchRequest {
+            pub username: String,
+            pub files: Vec<EnqueueDownloadBatchItem>,
+        }
+
+        /// https://github.com/slskd/slskd/blob/2b827344d11e7490b323defa898264cadbdb6089/src/slskd/Transfers/API/DTO/EnqueueDownloadBatchRequest.cs#L83
+        #[derive(Serialize)]
+        pub struct EnqueueDownloadBatchItem {
+            pub filename: String,
+            pub size: usize,
+        }
     }
 }
 
@@ -206,5 +212,23 @@ impl Client {
         }
 
         Ok(response.json().await.unwrap())
+    }
+
+    pub async fn enqueue_batch(
+        &self,
+        request: dto::transfer::EnqueueDownloadBatchRequest,
+    ) -> Result<(), Error> {
+        let response = self
+            .http
+            .post(self.base_url.clone() + "/api/v0/transfers/downloads/batches")
+            .json(&request)
+            .send()
+            .await?;
+
+        if !response.status().is_success() {
+            return Err(Error::ErrorStatus(response.status()));
+        }
+
+        Ok(())
     }
 }

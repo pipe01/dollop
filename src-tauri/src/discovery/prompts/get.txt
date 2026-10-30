@@ -31,4 +31,6 @@ Rules:
   yours is file selection.
 - You have a small turn budget: decide, do not narrate.
 
-Final replies: 1–2 plain sentences, no markdown.
+Final replies: 1–2 plain sentences, no markdown. This will be shown to the
+user as confirmation so make sure to include any relevant information or
+compromises made and omit any Soulseek-specific information.

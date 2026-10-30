@@ -344,31 +344,26 @@ async fn player_get_state(state: State<'_, RwLock<AppState>>) -> Result<player::
 }
 
 #[tauri::command]
-async fn get_slskd_settings(
-    state: State<'_, RwLock<AppState>>,
-) -> Result<Option<settings::SlskdSettings>, ()> {
+async fn agent_fetch(state: State<'_, RwLock<AppState>>, prompt: String) -> Result<String, ()> {
     let state = state.read().await;
 
     let settings = state.settings.clone();
-    tokio::spawn(async move {
-        let mut slskd =
-            discovery::slskd::Client::new(settings.slskd.as_ref().unwrap().base_url.clone());
-        slskd
-            .log_in("slskd".to_string(), "slskd".to_string())
-            .await
-            .unwrap();
+    let mut slskd =
+        discovery::slskd::Client::new(settings.slskd.as_ref().unwrap().base_url.clone());
+    slskd
+        .log_in("slskd".to_string(), "slskd".to_string())
+        .await
+        .unwrap();
 
-        let agent_settings = settings.agent.clone().unwrap();
-        let agent = discovery::agent::Agent::new(
-            slskd,
-            agent_settings.base_url,
-            agent_settings.api_key,
-            agent_settings.model,
-        );
-        agent.test().await;
-    });
+    let agent_settings = settings.agent.clone().unwrap();
+    let agent = discovery::agent::Agent::new(
+        slskd,
+        agent_settings.base_url,
+        agent_settings.api_key,
+        agent_settings.model,
+    );
 
-    Ok(state.settings.slskd.clone())
+    Ok(agent.fetch(prompt).await)
 }
 
 #[derive(Parser, Debug)]
@@ -427,7 +422,7 @@ pub fn run() {
             player_action,
             player_get_state,
             player_set_context,
-            get_slskd_settings,
+            agent_fetch,
         ])
         .build(tauri::generate_context!())
         .expect("error building app")
