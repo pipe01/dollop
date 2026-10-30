@@ -8,10 +8,11 @@
 
         <div class="relative mt-7 overflow-hidden transition-[width]" :class="isSearching ? 'w-8/12' : 'w-100'">
           <input
-            class="h-12.25 w-full border border-white/20 bg-[#2a2a2a] px-4 pe-10 text-center outline-0 transition-[border-radius] duration-300 focus:border-white/60"
+            class="h-12.25 w-full border border-white/20 bg-[#1f1f1f] px-4 pe-10 text-center outline-0 transition-[border-radius] duration-300 focus:border-white/60"
             :class="isSearching ? 'w-8/12 rounded-b-4xl border-t-0' : 'w-100 rounded-full'"
             placeholder="Search for an album"
             v-model="searchQuery"
+            ref="queryInput"
             @keypress.enter="submitSearch"
           />
 
@@ -154,6 +155,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import FallbackImage from "@/components/FallbackImage.vue";
 import { useResetScroll } from "@/utils";
 import { agentFetch } from "@commands";
+import { useFocus } from "@vueuse/core";
 
 const mbApi = new MusicBrainzApi({
   appName: "dollop",
@@ -162,13 +164,13 @@ const mbApi = new MusicBrainzApi({
 });
 
 type Result = {
-  full: IReleaseGroupMatch,
+  full: IReleaseGroupMatch;
   id: string;
   title: string;
   artists: string;
   type: string | null;
   releases: {
-    full: IRelease,
+    full: IRelease;
     id: string;
     title: string;
     status: string | null;
@@ -193,6 +195,9 @@ watch(
   },
   { immediate: true },
 );
+
+const queryInputEl = useTemplateRef("queryInput");
+const { focused: focusQuery } = useFocus(queryInputEl, { initialValue: true });
 
 useResetScroll(useTemplateRef("resultsScroller"));
 
@@ -222,6 +227,7 @@ function reset() {
 
 function submitSearch() {
   router.push({ ...router.currentRoute.value, query: { q: searchQuery.value } });
+  focusQuery.value = false;
 }
 
 async function doSearch() {
@@ -265,13 +271,18 @@ async function fetchRelease(group: IReleaseGroupMatch, release: IRelease) {
   const full = await retry(() => mbApi.lookup("release", release.id, ["media"]));
   console.log(JSON.stringify(group), JSON.stringify(full));
 
-  const artists = group["artist-credit"]?.map(a => a.name).join(", ");
-  const artistsAliases = group["artist-credit"]?.flatMap(a => a.artist.aliases?.map(l => l.name)).filter(Boolean).join(", ");
+  const artists = group["artist-credit"]?.map((a) => a.name).join(", ");
+  const artistsAliases = group["artist-credit"]
+    ?.flatMap((a) => a.artist.aliases?.map((l) => l.name))
+    .filter(Boolean)
+    .join(", ");
 
   const prompt: string[] = [];
   prompt.push("Album context (MusicBrainz, cached; facts only):");
-  prompt.push(`${artists} - "${release.title}" (${group["primary-type"]}, first released ${group["first-release-date"]}, ${group.count} releases)`);
-  prompt.push(`Tags: ${group.tags?.map(t => t.name).join(", ")}. Also known as: ${artistsAliases}.`);
+  prompt.push(
+    `${artists} - "${release.title}" (${group["primary-type"]}, first released ${group["first-release-date"]}, ${group.count} releases)`,
+  );
+  prompt.push(`Tags: ${group.tags?.map((t) => t.name).join(", ")}. Also known as: ${artistsAliases}.`);
 
   const response = await agentFetch(prompt.join("\n"));
   alert(response);
