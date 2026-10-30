@@ -363,7 +363,7 @@ async fn agent_fetch(state: State<'_, RwLock<AppState>>, prompt: String) -> Resu
         agent_settings.model,
     );
 
-    Ok(agent.fetch(prompt).await)
+    Ok(agent.fetch(&prompt).await)
 }
 
 #[derive(Parser, Debug)]

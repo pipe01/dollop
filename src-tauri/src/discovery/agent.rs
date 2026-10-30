@@ -252,6 +252,7 @@ impl Tool for SlskdEnqueueTool {
     }
 }
 
+#[derive(Clone)]
 pub struct Agent {
     agent: rig::Agent,
 }
@@ -281,7 +282,7 @@ impl Agent {
         }
     }
 
-    pub async fn fetch(&self, prompt: String) -> String {
+    pub async fn fetch(&self, prompt: &str) -> String {
         let response = self.agent.prompt(prompt).max_turns(6).await.unwrap();
 
         response.output()
