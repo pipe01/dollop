@@ -356,25 +356,26 @@ async fn player_get_state(state: State<'_, RwLock<AppState>>) -> Result<player::
 
 #[tauri::command]
 async fn agent_fetch(state: State<'_, RwLock<AppState>>, prompt: String) -> Result<String, ()> {
-    let state = state.read().await;
+    Err(())
+    // let state = state.read().await;
 
-    let settings = state.settings.clone();
-    let mut slskd =
-        discovery::slskd::Client::new(settings.slskd.as_ref().unwrap().base_url.clone());
-    slskd
-        .log_in("slskd".to_string(), "slskd".to_string())
-        .await
-        .unwrap();
+    // let settings = state.settings.clone();
+    // let mut slskd =
+    //     discovery::slskd::Client::new(settings.slskd.as_ref().unwrap().base_url.clone());
+    // slskd
+    //     .log_in("slskd".to_string(), "slskd".to_string())
+    //     .await
+    //     .unwrap();
 
-    let agent_settings = settings.agent.clone().unwrap();
-    let agent = discovery::agent::Agent::new(
-        slskd,
-        agent_settings.base_url,
-        agent_settings.api_key,
-        agent_settings.model,
-    );
+    // let agent_settings = settings.agent.clone().unwrap();
+    // let agent = discovery::agent::Agent::new(
+    //     slskd,
+    //     agent_settings.base_url,
+    //     agent_settings.api_key,
+    //     agent_settings.model,
+    // );
 
-    Ok(agent.fetch(&prompt).await)
+    // Ok(agent.fetch(&prompt).await)
 }
 
 #[derive(Parser, Debug)]

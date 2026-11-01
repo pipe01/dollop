@@ -7,11 +7,11 @@ use jellyfin_api::{PlaybackProgressInfo, PlaybackStartInfo, PlaybackStopInfo};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 use thiserror::Error;
-use tokio::sync::broadcast;
 use tracing::{debug, error};
 
 use crate::{
-    events::Event,
+    discovery::{agent::Agent, slskd},
+    events::{Event, EventChannel},
     jellyfin::{Jellyfin, JellyfinError},
     library::{Library, LibraryError},
     mpris_player::{MprisWrapper, f32_to_time},
@@ -53,11 +53,12 @@ struct InnerState {
     jellyfin: Arc<Jellyfin>,
     player: Arc<Mutex<QueuePlayer>>,
     library: Arc<tokio::sync::RwLock<Library>>,
+    agent: Option<Arc<Agent>>,
 }
 
 pub struct AppState {
     app: AppHandle,
-    events: broadcast::Sender<Event>,
+    events: EventChannel,
     enable_mpris: bool,
     enable_sessions: bool,
     inner: Option<InnerState>,
@@ -68,7 +69,7 @@ pub struct AppState {
 impl AppState {
     pub fn new(
         app: AppHandle,
-        events: broadcast::Sender<Event>,
+        events: EventChannel,
         enable_mpris: bool,
         enable_sessions: bool,
     ) -> Self {
@@ -148,6 +149,7 @@ impl AppState {
             jellyfin: client,
             player,
             library,
+            agent: None,
         });
 
         if self.enable_mpris {
@@ -164,6 +166,7 @@ impl AppState {
             jellyfin,
             player,
             library,
+            ..
         } = self.inner.clone().unwrap();
         let mut events = self.events.subscribe();
 
@@ -209,6 +212,7 @@ impl AppState {
                             })
                             .await;
                     }
+                    _ => {}
                 }
             }
         });
@@ -230,9 +234,7 @@ impl AppState {
 
     fn start_jellyfin_session_update(&self) {
         let InnerState {
-            jellyfin,
-            player,
-            library: _,
+            jellyfin, player, ..
         } = self.inner.clone().unwrap();
         let mut events = self.events.subscribe();
 
@@ -343,5 +345,13 @@ impl AppState {
         self.settings.save();
 
         self.inner = None;
+    }
+
+    pub async fn get_agent(&mut self) {
+        let agent = if let Some(s) = self.settings.slskd.as_ref() {
+            let mut slskd = slskd::Client::new(s.base_url.clone());
+            slskd.set_auth(&s.api_key).await;
+        } else {
+        };
     }
 }

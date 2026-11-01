@@ -206,23 +206,32 @@ impl Client {
         }
 
         let token_resp: TokenResponse = response.json().await.unwrap();
+        self.set_auth(&token_resp.token).await?;
 
+        Ok(())
+    }
+
+    pub async fn set_auth(&mut self, api_token: &str) -> Result<(), Error> {
         let mut headers = header::HeaderMap::new();
         let mut auth_value =
-            header::HeaderValue::from_str(&format!("Bearer {}", token_resp.token)).unwrap();
+            header::HeaderValue::from_str(&format!("Bearer {}", api_token)).unwrap();
         auth_value.set_sensitive(true);
         headers.insert(header::AUTHORIZATION, auth_value);
 
-        self.http = reqwest::Client::builder()
+        let mut copy = self.clone();
+        copy.http = reqwest::Client::builder()
             .default_headers(headers)
             .build()
             .expect("http client with auth");
+        copy.check().await?;
+
+        *self = copy;
         self.is_authed = true;
 
         Ok(())
     }
 
-    pub async fn check(&self) -> Result<bool, Error> {
+    async fn check(&self) -> Result<bool, Error> {
         let response = self
             .http
             .post(self.base_url.clone() + "/api/v0/session")

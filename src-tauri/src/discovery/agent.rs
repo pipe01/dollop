@@ -1,7 +1,7 @@
 use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
 
 use rig::{
-    AgentBuilder,
+    AgentBuilder, Model,
     providers::openai::OpenAIConfig,
     rig_reqwest,
     schemars::{self, JsonSchema},
@@ -12,9 +12,12 @@ use thiserror::Error;
 use tokio::sync::Mutex;
 use tracing::{debug, error};
 
-use crate::discovery::slskd::{
-    self, SearchRequest,
-    dto::transfer::{EnqueueDownloadBatchItem, EnqueueDownloadBatchRequest},
+use crate::discovery::{
+    queue::ItemStatus,
+    slskd::{
+        self, SearchRequest,
+        dto::transfer::{EnqueueDownloadBatchItem, EnqueueDownloadBatchRequest},
+    },
 };
 
 #[derive(Serialize, Clone)]
@@ -75,6 +78,10 @@ fn get_response_folders(
 
 const PAGE_SIZE: usize = 15;
 
+struct ToolState {
+    results: Option<Vec<SlskdSearchResponseFolder>>,
+}
+
 #[derive(Debug, Error)]
 pub enum SlskdToolError {
     #[error("slskd error: {0}")]
@@ -104,12 +111,13 @@ struct SlskdSearchToolArgs {
     page: usize,
 }
 
-struct SlskdSearchTool(
-    slskd::Client,
-    Arc<Mutex<Option<Vec<SlskdSearchResponseFolder>>>>,
-);
+struct SlskdSearchTool<F: Fn(ItemStatus) -> () + Sync + Send> {
+    slskd: slskd::Client,
+    tool_state: Arc<Mutex<ToolState>>,
+    state_cb: Arc<F>,
+}
 
-impl Tool for SlskdSearchTool {
+impl<F: Fn(ItemStatus) -> () + Sync + Send> Tool for SlskdSearchTool<F> {
     const NAME: &'static str = "soulseek_search";
     type Args = SlskdSearchToolArgs;
     type Output = SlskdSearchToolOutput;
@@ -130,15 +138,18 @@ impl Tool for SlskdSearchTool {
     ) -> Result<Self::Output, Self::Error> {
         debug!(?args, "called slskd tool");
 
+        (self.state_cb)(ItemStatus::SearchingFiles {
+            query: args.query.clone(),
+        });
+
         let search_start = self
-            .0
+            .slskd
             .start_search(SearchRequest {
                 search_text: args.query,
                 ..Default::default()
             })
             .await?;
         let search_id = search_start.id.unwrap();
-        // let search_id = "f172c92e-e4c0-4213-9efd-141e4e4e60c5".to_string();
 
         let mut interval = tokio::time::interval(Duration::from_secs(7));
         loop {
@@ -146,7 +157,7 @@ impl Tool for SlskdSearchTool {
 
             debug!("Checking search results");
 
-            let mut search = self.0.get_search(&search_id).await.unwrap();
+            let mut search = self.slskd.get_search(&search_id).await.unwrap();
             if search.is_complete {
                 debug!(file_count = search.file_count, "Done");
 
@@ -161,7 +172,7 @@ impl Tool for SlskdSearchTool {
                     .flat_map(|r| get_response_folders(r, &mut folder_counter))
                     .collect();
 
-                *self.1.lock().await = Some(folders.clone());
+                self.tool_state.lock().await.results = Some(folders.clone());
 
                 let page = SlskdSearchToolOutput {
                     total_pages: folders.len().div_ceil(PAGE_SIZE),
@@ -187,12 +198,13 @@ struct SlskdEnqueueToolArgs {
     files: Vec<usize>,
 }
 
-struct SlskdEnqueueTool(
-    slskd::Client,
-    Arc<Mutex<Option<Vec<SlskdSearchResponseFolder>>>>,
-);
+struct SlskdEnqueueTool<F: Fn(ItemStatus) -> () + Sync + Send> {
+    slskd: slskd::Client,
+    tool_state: Arc<Mutex<ToolState>>,
+    state_cb: Arc<F>,
+}
 
-impl Tool for SlskdEnqueueTool {
+impl<F: Fn(ItemStatus) -> () + Sync + Send> Tool for SlskdEnqueueTool<F> {
     const NAME: &'static str = "soulseek_queue";
     type Args = SlskdEnqueueToolArgs;
     type Output = ();
@@ -211,10 +223,12 @@ impl Tool for SlskdEnqueueTool {
         _ctx: &mut ToolContext,
         args: Self::Args,
     ) -> Result<Self::Output, Self::Error> {
-        let folders = self.1.lock().await;
-        let folders = folders.as_ref().expect("Failed to get search data");
+        let state = self.tool_state.lock().await;
+        let folders = state.results.as_ref().expect("Failed to get search data");
 
         debug!(?args, "Queueing downloads");
+
+        (self.state_cb)(ItemStatus::QueueingDownload);
 
         let folder = folders
             .iter()
@@ -233,7 +247,7 @@ impl Tool for SlskdEnqueueTool {
             }
         }
 
-        self.0
+        self.slskd
             .enqueue_batch(EnqueueDownloadBatchRequest {
                 username: folder.username.clone(),
                 files: args
@@ -248,13 +262,19 @@ impl Tool for SlskdEnqueueTool {
             .await
             .inspect_err(|err| error!(?err, "Failed to enqueue batch"))?;
 
+        (self.state_cb)(ItemStatus::DownloadingFiles {
+            count: args.files.len(),
+            progress: 0.0,
+        });
+
         Ok(())
     }
 }
 
 #[derive(Clone)]
 pub struct Agent {
-    agent: rig::Agent,
+    slskd: slskd::Client,
+    model: Model<rig::providers::openai::wire::Chat>,
 }
 
 impl Agent {
@@ -271,20 +291,35 @@ impl Agent {
             ))
             .chat(model);
 
-        let shared = Arc::new(Mutex::new(None));
-
-        Self {
-            agent: AgentBuilder::new(model)
-                .preamble(include_str!("prompts/get.txt"))
-                .tool(SlskdSearchTool(slskd.clone(), shared.clone()))
-                .tool(SlskdEnqueueTool(slskd, shared))
-                .build(),
-        }
+        Self { slskd, model }
     }
 
-    pub async fn fetch(&self, prompt: &str) -> String {
-        let response = self.agent.prompt(prompt).max_turns(6).await.unwrap();
+    pub async fn fetch(
+        &self,
+        prompt: &str,
+        cb: impl Fn(ItemStatus) -> () + Send + Sync + 'static,
+    ) -> String {
+        cb(ItemStatus::Thinking);
 
+        let cb = Arc::new(cb);
+
+        let shared = Arc::new(Mutex::new(ToolState { results: None }));
+
+        let agent = AgentBuilder::new(self.model.clone())
+            .preamble(include_str!("prompts/get.txt"))
+            .tool(SlskdSearchTool {
+                slskd: self.slskd.clone(),
+                tool_state: shared.clone(),
+                state_cb: cb.clone(),
+            })
+            .tool(SlskdEnqueueTool {
+                slskd: self.slskd.clone(),
+                tool_state: shared,
+                state_cb: cb.clone(),
+            })
+            .build();
+
+        let response = agent.prompt(prompt).max_turns(6).await.unwrap();
         response.output()
     }
 }

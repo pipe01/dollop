@@ -1,43 +1,57 @@
 use std::sync::Arc;
 
+use serde::Serialize;
 use tokio::{sync::Semaphore, task::JoinHandle};
 
-use crate::discovery::agent::Agent;
-
+use crate::{
+    discovery::agent::Agent,
+    events::{Event, EventChannel},
+};
 struct PendingItem {
     id: String,
     prompt: String,
+    status: ItemStatus,
     handle: Option<JoinHandle<()>>,
-    phase: ItemPhase,
 }
 
 impl PendingItem {
-    fn run_item(&mut self, semaphore: Arc<Semaphore>, agent: Agent) {
+    fn run_item(&mut self, events: EventChannel, semaphore: Arc<Semaphore>, agent: Agent) {
         let prompt = self.prompt.clone();
+        let id = self.id.clone();
 
         self.handle = Some(tokio::spawn(async move {
             let _permit = semaphore.acquire_owned().await.unwrap();
 
-            agent.fetch(&prompt).await;
+            agent
+                .fetch(&prompt, move |status| {
+                    events.send(Event::DownloadItemUpdate(id.clone(), status));
+                })
+                .await;
         }));
     }
 }
 
-enum ItemPhase {
+#[derive(Clone, Serialize, Debug)]
+pub enum ItemStatus {
     Queued,
-    SearchingFiles(String),
-    DownloadingFiles(usize, f32),
+    Thinking,
+    SearchingFiles { query: String },
+    QueueingDownload,
+    DownloadingFiles { count: usize, progress: f32 },
+    Done,
 }
 
 pub struct Queue {
+    events: EventChannel,
     semaphore: Arc<Semaphore>,
     agent: Arc<Agent>,
     pending: Vec<PendingItem>,
 }
 
 impl Queue {
-    pub fn new(max_concurrent: usize, agent: Arc<Agent>) -> Self {
+    pub fn new(max_concurrent: usize, agent: Arc<Agent>, events: EventChannel) -> Self {
         Self {
+            events,
             agent,
             semaphore: Arc::new(Semaphore::new(max_concurrent)),
             pending: vec![],
@@ -46,11 +60,18 @@ impl Queue {
 
     pub fn enqueue(&mut self, id: String, prompt: String) {
         let item = self.pending.push_mut(PendingItem {
-            id,
-            prompt,
+            id: id.clone(),
+            prompt: prompt.clone(),
             handle: None,
-            phase: ItemPhase::Queued,
+            status: ItemStatus::Queued,
         });
-        item.run_item(self.semaphore.clone(), (*self.agent).clone());
+
+        let _ = self.events.send(Event::DownloadQueuedItem { id, prompt });
+
+        item.run_item(
+            self.events.clone(),
+            self.semaphore.clone(),
+            (*self.agent).clone(),
+        );
     }
 }
