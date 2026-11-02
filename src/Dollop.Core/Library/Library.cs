@@ -1,6 +1,6 @@
 using Jellyfin.Sdk;
 
-namespace Dollop.Core.Catalog;
+namespace Dollop.Core.Library;
 
 public interface ILibrary
 {

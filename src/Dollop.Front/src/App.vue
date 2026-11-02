@@ -10,10 +10,6 @@
 import { useRouter } from "vue-router";
 
 import ToastsView from "./components/ToastsView.vue";
-import { call } from "./rpc.ts";
-import { onMounted } from "vue";
-
-onMounted(() => call("JellyfinController", "LogIn", ["user", "password"]))
 
 declare global {
   interface External {

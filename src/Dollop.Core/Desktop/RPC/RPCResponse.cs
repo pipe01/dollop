@@ -1,6 +1,6 @@
 namespace Dollop.Core.Desktop.RPC;
 
-public struct Response
+public struct RPCResponse
 {
     public required int RequestID { get; set; }
     public required bool IsError { get; set; }

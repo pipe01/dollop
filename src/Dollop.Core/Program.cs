@@ -1,16 +1,16 @@
-﻿using System.Net;
+﻿using System.CommandLine;
+using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Schema;
-using System.Text.Json.Serialization.Metadata;
-using Dollop.Core.Catalog;
 using Dollop.Core.Desktop;
 using Dollop.Core.Desktop.RPC;
-using Dollop.Core.Desktop.RPC.Controllers;
+using Dollop.Core.Jellyfin;
 using Jellyfin.Sdk;
 using Jellyfin.Sdk.WebSockets;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Kiota.Abstractions;
@@ -22,14 +22,25 @@ public static class Program
 {
     static void Main(string[] args)
     {
+        var generateTsOption = new Option<FileInfo>("--generate-ts");
+
+        var rootCommand = new RootCommand("Sample app for System.CommandLine");
+        rootCommand.Options.Add(generateTsOption);
+
+        var parsedArgs = rootCommand.Parse(args);
+
         var jsonOpts = new JsonSerializerOptions(JsonSerializerOptions.Default)
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         };
 
         var builder = Host.CreateApplicationBuilder(args);
+        builder.Services
+            .AddSingleton<ISettingsFile, SettingsFile>()
+            .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>));
 
-        builder.Services.AddSingleton<IWindowService, WindowService>()
+        builder.Services
+            .AddSingleton<IWindowService, WindowService>()
             .AddHostedService(sp => sp.GetRequiredService<IWindowService>())
             .AddSingleton(jsonOpts)
             .AddSingleton<IRouter, Router>()
@@ -40,18 +51,28 @@ public static class Program
 
         var host = builder.Build();
 
-        if (args.Contains("--generate-ts"))
+        if (parsedArgs.GetValue(generateTsOption) is FileInfo file)
         {
             var generator = new TypeScriptGenerator(jsonOpts);
             foreach (var controller in host.Services.GetRequiredService<IRouter>().GetControllers())
             {
                 generator.Generate(controller.Value);
             }
-            generator.GenerateObject(typeof(Request));
-            generator.GenerateObject(typeof(Response));
-            Console.WriteLine(generator.ToString());
+            generator.GenerateObject(typeof(RPCRequest));
+            generator.GenerateObject(typeof(RPCResponse));
+
+            using var writer = file.CreateText();
+            writer.Write(generator.ToString());
+
             return;
         }
+
+        host.Services.GetRequiredService<JellyfinSdkSettings>().Initialize(
+            "Dollop",
+            "0.1.0",
+            Environment.MachineName,
+            Environment.MachineName
+        );
 
         host.Run();
     }
