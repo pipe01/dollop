@@ -19,8 +19,10 @@ public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifeti
     {
         new Thread(() =>
         {
+            var app = new PhotinoApplication();
+
             Window = new PhotinoWindow()
-                .LoadRawString("""<html style="background:black"></html>""")
+                .LoadString("""<html style="background:black"></html>""")
                 .SetTitle("My window")
                 .SetUseOsDefaultSize(false)
                 .SetSize(new(1024, 800))
@@ -31,13 +33,13 @@ public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifeti
 
                     Task.Run(async () =>
                     {
-                        var response = await Router.Handle(e);
+                        var response = await Router.Handle(e.Message);
                         SendMessage(response);
                     });
                 })
                 .Load(new Uri("http://localhost:1420"));
 
-            Window.WaitForClose();
+            app.Run(Window);
             Window = null;
 
             AppLifetime.StopApplication();
