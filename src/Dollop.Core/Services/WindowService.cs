@@ -1,22 +1,19 @@
 using System;
+using Dollop.Core.RPC;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Photino.NET;
 
 namespace Dollop.Core.Services;
 
-public class WindowService : IHostedService
+public interface IWindowService : IHostedService
 {
-    private readonly ILogger Logger;
-    private readonly IHostApplicationLifetime AppLifetime;
+    void SendMessage(string message);
+}
 
+public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router) : IWindowService
+{
     private PhotinoWindow? Window;
-
-    public WindowService(ILogger<WindowService> logger, IHostApplicationLifetime lifetime)
-    {
-        Logger = logger;
-        AppLifetime = lifetime;
-    }
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -28,7 +25,16 @@ public class WindowService : IHostedService
                 .SetUseOsDefaultSize(false)
                 .SetSize(new(1024, 800))
                 .Center()
-                // .SetContextMenuEnabled(false)
+                .RegisterWebMessageReceivedHandler((_, e) =>
+                {
+                    Logger.LogTrace("Got message");
+
+                    Task.Run(async () =>
+                    {
+                        var response = await Router.Handle(e);
+                        SendMessage(response);
+                    });
+                })
                 .Load(new Uri("http://localhost:1420"));
 
             Window.WaitForClose();
@@ -45,5 +51,13 @@ public class WindowService : IHostedService
         Window?.Close();
 
         return Task.CompletedTask;
+    }
+
+    public void SendMessage(string message)
+    {
+        if (Window == null)
+            throw new InvalidOperationException("Window not initialized");
+
+        Window.Invoke(() => Window.SendWebMessage(message));
     }
 }
