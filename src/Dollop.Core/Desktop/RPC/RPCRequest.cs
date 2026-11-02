@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Dollop.Core.Desktop.RPC;
 
-public struct Request
+public struct RPCRequest
 {
     public required int RequestID { get; set; }
     public required string Controller { get; set; }

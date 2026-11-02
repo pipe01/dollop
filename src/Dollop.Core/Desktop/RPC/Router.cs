@@ -48,7 +48,7 @@ public class Router : IRouter
 
     public async Task<string> Handle(string message)
     {
-        var request = JsonSerializer.Deserialize<Request>(message, JsonSerializerOptions);
+        var request = JsonSerializer.Deserialize<RPCRequest>(message, JsonSerializerOptions);
 
         try
         {
@@ -66,11 +66,11 @@ public class Router : IRouter
                 .Select(p => JsonSerializer.Deserialize(p.Second, p.First.Type, JsonSerializerOptions))
                 .ToArray();
 
-            var returnValue = method.Method.Invoke(controller.Instance, args);
+            object? returnValue = method.Method.Invoke(controller.Instance, args);
             if (returnValue is Task t)
             {
                 await t;
-                returnValue = method.ReturnType.GetProperty(nameof(Task<>.Result))!.GetValue(returnValue);
+                returnValue = method.ReturnType.GetProperty(nameof(Task<>.Result))?.GetValue(returnValue);
             }
 
             return Response(request.RequestID, returnValue, false);
@@ -84,7 +84,7 @@ public class Router : IRouter
 
         string Response(int requestID, object? data, bool isError)
         {
-            var response = new Response
+            var response = new RPCResponse
             {
                 RequestID = requestID,
                 IsError = isError,

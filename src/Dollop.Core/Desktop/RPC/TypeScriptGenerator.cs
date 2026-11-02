@@ -5,8 +5,10 @@ namespace Dollop.Core.Desktop.RPC;
 
 public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
 {
+    private const string Prelude = """import { call } from "./rpc";""";
+
     private readonly HashSet<Type> GeneratedTypes = [];
-    private readonly StringBuilder Builder = new();
+    private readonly StringBuilder Builder = new(Prelude + "\n");
 
     public override string ToString() => Builder.ToString();
 
@@ -14,30 +16,34 @@ public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
     {
         var builder = new StringBuilder();
 
-        builder.AppendLine($"export interface {controller.Name} {{");
+        builder.AppendLine($"export const {controller.Name} = {{");
         foreach (var method in controller.Methods)
         {
-            Generate(method.Value, builder);
+            Generate(method.Value, controller.Name, builder);
         }
         builder.AppendLine("}");
 
         Builder.Append(builder);
     }
 
-    private void Generate(Router.ControllerMethod method, StringBuilder builder)
+    private void Generate(Router.ControllerMethod method, string controller, StringBuilder builder)
     {
         string returnType = GetTranslatedType(method.ReturnType);
         var name = SerializerOptions.PropertyNamingPolicy?.ConvertName(method.Name) ?? method.Name;
 
-        builder.Append($"{name}(");
+        builder.Append($"  {name}(");
         foreach (var param in method.Parameters)
         {
             string type = GetTranslatedType(param.Type);
 
             builder.Append($"{param.Name}: {type},");
         }
-        builder.AppendLine($"): {returnType};");
+        builder.AppendLine($"): Promise<{returnType}> {{");
 
+        var argNames = string.Join(',', method.Parameters.Select(p => p.Name));
+        builder.AppendLine($"""    return call("{controller}", "{method.Name}", [{argNames}]) as Promise<{returnType}>""");
+
+        builder.AppendLine("  },");
     }
 
     private static readonly Dictionary<Type, string> PredefinedTypes = new()
@@ -60,43 +66,23 @@ public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
     };
     private string GetTranslatedType(Type type)
     {
-        bool isAsync = false, isArray = false;
-
         if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Task<>))
-        {
             type = type.GetGenericArguments()[0];
-            isAsync = true;
-        }
         else if (type == typeof(Task))
-        {
             type = typeof(void);
-            isAsync = true;
-        }
 
         if (type.IsArray)
-        {
-            type = type.GetElementType()!;
-            isArray = true;
-        }
+            return GetTranslatedType(type.GetElementType()!) + "[]";
 
-        string retType;
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>))
+            return $"({GetTranslatedType(type.GetGenericArguments()[0])} | null | undefined)";
 
         if (PredefinedTypes.TryGetValue(type, out var t))
-        {
-            retType = t;
-        }
-        else
-        {
-            GenerateObject(type);
-            retType = type.Name;
-        }
+            return t;
 
-        if (isArray)
-            retType += "[]";
-        if (isAsync)
-            retType = $"Promise<{retType}>";
+        GenerateObject(type);
 
-        return retType;
+        return type.Name;
     }
 
     public void GenerateObject(Type type)

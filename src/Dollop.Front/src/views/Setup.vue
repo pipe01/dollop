@@ -71,9 +71,9 @@ import { AlertCircle, CheckCircle } from "@boxicons/vue";
 
 import AppIcon from "../components/AppIcon.vue";
 
-import { checkSavedAuth, logIn } from "@commands";
 import { useAppStore } from "../state/app.ts";
 import { emitter } from "@/events.ts";
+import { JellyfinController } from "@/rpc.generated.ts";
 
 const router = useRouter();
 const redirect = router.currentRoute.value.query.redirect;
@@ -90,7 +90,7 @@ const urlIsValid = ref<boolean | null>(null);
 
 const appState = useAppStore();
 
-checkSavedAuth()
+JellyfinController.checkSavedAuth()
   .then((baseUrl) => {
     if (baseUrl) {
       appState.baseUrl = baseUrl;
@@ -153,7 +153,7 @@ async function onSubmit() {
   isLoading.value = true;
 
   try {
-    await logIn(baseUrl.value, username.value, password.value);
+    await JellyfinController.logIn(baseUrl.value, username.value, password.value);
     appState.baseUrl = baseUrl.value;
 
     router.replace({ name: "dashboard" });
