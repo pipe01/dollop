@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Dollop.Core/Dollop.Core.csproj" />
+  </Folder>
+</Solution>
