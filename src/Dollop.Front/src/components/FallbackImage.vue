@@ -1,0 +1,28 @@
+<template>
+  <img
+    v-if="!failed"
+    v-bind="$attrs"
+    class="bg-[#282828]"
+    :src="src"
+    :width="width"
+    :height="height"
+    @error="failed = true"
+  />
+  <div v-else v-bind="$attrs" class="grid items-center justify-center bg-[#282828]" :style="{ width: width + 'px', height: height + 'px' }">
+    <Music class="opacity-50" :width="width ? width * iconSize : 64" :height="height ? height * iconSize : 64" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref } from "vue";
+import { Music } from "@boxicons/vue";
+
+const { iconSize = 0.5 } = defineProps<{
+  src: string;
+  width?: number;
+  height?: number;
+  iconSize?: number;
+}>();
+
+const failed = ref(false);
+</script>
