@@ -1,5 +1,4 @@
 ﻿using System.CommandLine;
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Mime;
@@ -10,7 +9,6 @@ using Dollop.Core.Desktop.RPC;
 using Dollop.Core.Jellyfin;
 using Jellyfin.Sdk;
 using Jellyfin.Sdk.WebSockets;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Kiota.Abstractions;
@@ -20,6 +18,25 @@ namespace Dollop.Core;
 
 public static class Program
 {
+    // static void Main()
+    // {
+    //     var thread = new Thread(() =>
+    //     {
+    //         var app = new PhotinoApplication();
+    //         var window = new PhotinoWindow().LoadString("<h1>Hello world</h1>");
+    //         app.Run(window);
+
+    //         Console.WriteLine("App run exited");
+
+    //         app.Shutdown();
+    //     });
+
+    //     thread.Start();
+    //     thread.Join();
+
+    //     Console.WriteLine("Thread exited");
+    // }
+
     static void Main(string[] args)
     {
         var generateTsOption = new Option<FileInfo>("--generate-ts");

@@ -12,17 +12,15 @@ public interface IWindowService : IHostedService
 
 public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router) : IWindowService
 {
+    private readonly PhotinoApplication? App = new();
     private PhotinoWindow? Window;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
         new Thread(() =>
         {
-            var app = new PhotinoApplication();
-
             Window = new PhotinoWindow()
-                .LoadString("""<html style="background:black"></html>""")
-                .SetTitle("My window")
+                .SetTitle("Dollop")
                 .SetUseOsDefaultSize(false)
                 .SetSize(new(1024, 800))
                 .Center()
@@ -36,13 +34,28 @@ public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifeti
                         SendMessage(response);
                     });
                 })
+                .RegisterInitialContentLoadedHandler((_, _) =>
+                {
+                    Logger.LogInformation("Initial content loaded");
+
+                    App.MainWindow = Window;
+                    Window.Show();
+                })
                 .Load(new Uri("http://localhost:1420"));
 
-            app.Run(Window);
+            App.RegisterStartupHandler((_, _) =>
+            {
+                Window.Initialize();
+            });
+
+            App.Run();
             Window = null;
 
             AppLifetime.StopApplication();
-        }).Start();
+        })
+        {
+            IsBackground = true,
+        }.Start();
 
         return Task.CompletedTask;
     }
@@ -50,6 +63,7 @@ public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifeti
     public Task StopAsync(CancellationToken cancellationToken)
     {
         Window?.Close();
+        App?.Shutdown();
 
         return Task.CompletedTask;
     }
