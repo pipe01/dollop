@@ -1,13 +1,23 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\Dollop.Core\Dollop.Core.csproj" />
+    <ProjectReference Include="..\Dollop.Core\Dollop.Core.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Jellyfin.Sdk" Version="2026.10.12" />
   </ItemGroup>
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+
+    <OutputPath>../Dollop.Core/bin/Debug/net10.0/plugins/Jellyfin</OutputPath>
   </PropertyGroup>
 
 </Project>

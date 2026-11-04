@@ -9,7 +9,7 @@ public interface ISettingsFile
     void WriteSection<T>(string name, T value);
 }
 
-public class SettingsFile : ISettingsFile
+class SettingsFile : ISettingsFile
 {
     private static readonly string Path = DollopPaths.SettingsFile;
 

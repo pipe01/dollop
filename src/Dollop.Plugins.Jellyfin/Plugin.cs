@@ -1,4 +1,4 @@
-﻿using Dollop.Core.Library;
+﻿using Dollop.Core.Connection;
 using Dollop.Core.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -6,10 +6,10 @@ namespace Dollop.Plugins.Jellyfin;
 
 public class Plugin : IPlugin
 {
-    public string ID => "net.pipe01.dollop.JellyfinPlugin";
+    public string ID => "Dollop.Plugins.Jellyfin";
 
     public void OnBuild(IServiceCollection services)
     {
-        services.AddSingleton<ILibraryProvider, JellyfinLibraryProvider>();
+        services.AddSingleton<IConnection, JellyfinConnection>();
     }
 }

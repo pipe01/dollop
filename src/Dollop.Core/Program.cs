@@ -1,23 +1,16 @@
 ﻿using System.CommandLine;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Mime;
-using System.Text;
 using System.Text.Json;
+using Dollop.Core.Connection;
 using Dollop.Core.Desktop;
 using Dollop.Core.Desktop.RPC;
-using Dollop.Core.Jellyfin;
 using Dollop.Core.Library;
-using Jellyfin.Sdk;
-using Jellyfin.Sdk.WebSockets;
+using Dollop.Core.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Kiota.Abstractions;
-using Microsoft.Kiota.Abstractions.Authentication;
 
 namespace Dollop.Core;
 
-public static class Program
+static class Program
 {
     // static void Main()
     // {
@@ -42,7 +35,7 @@ public static class Program
     {
         var generateTsOption = new Option<FileInfo>("--generate-ts");
 
-        var rootCommand = new RootCommand("Sample app for System.CommandLine");
+        var rootCommand = new RootCommand();
         rootCommand.Options.Add(generateTsOption);
 
         var parsedArgs = rootCommand.Parse(args);
@@ -57,17 +50,17 @@ public static class Program
             .AddSingleton<ISettingsFile, SettingsFile>()
             .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>));
 
+        PluginLoader.LoadAll(builder.Services);
+
         builder.Services
             .AddSingleton<IWindowService, WindowService>()
             .AddHostedService(sp => sp.GetRequiredService<IWindowService>())
             .AddSingleton(jsonOpts)
             .AddSingleton<IRouter, Router>()
             .AddSingleton<ILibrary, Library.Library>()
-            .AddSingleton<IController, JellyfinController>()
+            .AddSingleton<IController, ConnectionController>()
             .AddSingleton<IController, LibraryController>()
             ;
-
-        AddJellyfinServices(builder.Services);
 
         var host = builder.Build();
 
@@ -87,38 +80,6 @@ public static class Program
             return;
         }
 
-        host.Services.GetRequiredService<JellyfinSdkSettings>().Initialize(
-            "Dollop",
-            "0.1.0",
-            Environment.MachineName,
-            Environment.MachineName
-        );
-
         host.Run();
-    }
-
-    private static void AddJellyfinServices(IServiceCollection services)
-    {
-        services.AddHttpClient("Default", c =>
-        {
-            c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Dollop", "0.1.0"));
-
-            c.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypeNames.Application.Json, 1.0));
-            c.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*", 0.8));
-        })
-        .ConfigurePrimaryHttpMessageHandler(_ => new SocketsHttpHandler
-        {
-            AutomaticDecompression = DecompressionMethods.All,
-            RequestHeaderEncodingSelector = (_, _) => Encoding.UTF8
-        });
-
-        services.AddSingleton<JellyfinSdkSettings>();
-        services.AddSingleton<IAuthenticationProvider, JellyfinAuthenticationProvider>();
-        services.AddScoped<IRequestAdapter, JellyfinRequestAdapter>(s => new JellyfinRequestAdapter(
-            s.GetRequiredService<IAuthenticationProvider>(),
-            s.GetRequiredService<JellyfinSdkSettings>(),
-            s.GetRequiredService<IHttpClientFactory>().CreateClient("Default")));
-        services.AddScoped<JellyfinApiClient>();
-        services.AddSingleton<JellyfinWebSocketClient>();
     }
 }

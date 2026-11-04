@@ -1,10 +1,17 @@
 import { call } from "./rpc";
-export const JellyfinController = {
-  checkSavedAuth(): Promise<string> {
-    return call("JellyfinController", "CheckSavedAuth", []) as Promise<string>
+export type Connection = {
+  id: string;
+  name: string;
+}
+export const ConnectionController = {
+  getAvailableConnections(): Promise<Connection[]> {
+    return call("ConnectionController", "GetAvailableConnections", []) as Promise<Connection[]>
   },
-  logIn(baseUrl: string,username: string,password: string,): Promise<boolean> {
-    return call("JellyfinController", "LogIn", [baseUrl,username,password]) as Promise<boolean>
+  checkSavedAuth(): Promise<string> {
+    return call("ConnectionController", "CheckSavedAuth", []) as Promise<string>
+  },
+  logIn(connectionID: string,baseUrl: string,username: string,password: string,): Promise<boolean> {
+    return call("ConnectionController", "LogIn", [connectionID,baseUrl,username,password]) as Promise<boolean>
   },
 }
 export const LibraryController = {

@@ -1,0 +1,73 @@
+using Dollop.Core.Connection;
+using Dollop.Core.Library;
+using Jellyfin.Sdk;
+using Microsoft.Extensions.Logging;
+
+namespace Dollop.Plugins.Jellyfin;
+
+public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvider LoggerProvider) : IConnection
+{
+    public string ID => "jellyfin";
+    public string Name => "Jellyfin";
+
+    private static JellyfinApiClient GetClient(string url, string? accessToken)
+    {
+        var sdkSettings = new JellyfinSdkSettings();
+        var authProvider = new JellyfinAuthenticationProvider(sdkSettings);
+        var requestAdapter = new JellyfinRequestAdapter(authProvider, sdkSettings);
+        var apiClient = new JellyfinApiClient(requestAdapter);
+
+        sdkSettings.Initialize("Dollop", "0.1.0", Environment.MachineName, Environment.MachineName);
+        sdkSettings.SetServerUrl(url);
+        sdkSettings.SetAccessToken(accessToken);
+
+        return apiClient;
+    }
+
+    public async Task<bool> CheckURLAsync(string url)
+    {
+        Logger.LogDebug("Checking Jellyfin server at {}", url);
+
+        var client = GetClient(url, null);
+
+        try
+        {
+            await client.System.Ping.GetAsync();
+            return true;
+        }
+        catch (Exception e)
+        {
+            Logger.LogDebug(e, "Failed to check URL {}", url);
+            return false;
+        }
+    }
+
+    public async Task<string> GetAuthTokenAsync(string url, string username, string password)
+    {
+        Logger.LogDebug("Logging into Jellyfin server at {}", url);
+
+        var client = GetClient(url, null);
+
+        var result = await client.Users.AuthenticateByName.PostAsync(new()
+        {
+            Username = username,
+            Pw = password,
+        });
+
+        if (result?.AccessToken == null)
+            throw new InvalidOperationException("Response did not contain an access token");
+
+        return result.AccessToken;
+    }
+
+    public async Task<ILibraryProvider> GetProviderAsync(string url, string authToken)
+    {
+        Logger.LogDebug("Getting library for server at {}", url);
+
+        var client = GetClient(url, authToken);
+
+        await client.Users.Me.GetAsync();
+
+        return new JellyfinLibraryProvider(client, LoggerProvider.CreateLogger(nameof(JellyfinLibraryProvider)));
+    }
+}
