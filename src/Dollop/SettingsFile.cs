@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Dollop.Core;
+namespace Dollop;
 
 public interface ISettingsFile
 {

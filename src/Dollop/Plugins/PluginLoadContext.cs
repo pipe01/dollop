@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Runtime.Loader;
 
-namespace Dollop.Core.Plugins;
+namespace Dollop.Plugins;
 
 class PluginLoadContext(string pluginPath) : AssemblyLoadContext
 {

@@ -1,14 +1,14 @@
 ﻿using System.CommandLine;
 using System.Text.Json;
-using Dollop.Core.Connection;
-using Dollop.Core.Desktop;
-using Dollop.Core.Desktop.RPC;
-using Dollop.Core.Library;
-using Dollop.Core.Plugins;
+using Dollop.Connection;
+using Dollop.Desktop;
+using Dollop.Desktop.RPC;
+using Dollop.Library;
+using Dollop.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-namespace Dollop.Core;
+namespace Dollop;
 
 static class Program
 {

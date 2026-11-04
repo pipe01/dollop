@@ -1,5 +1,5 @@
-﻿using Dollop.Core.Connection;
-using Dollop.Core.Plugins;
+﻿using Dollop.Connection;
+using Dollop.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Dollop.Plugins.Jellyfin;

@@ -1,4 +1,4 @@
-namespace Dollop.Core.Desktop.RPC;
+namespace Dollop.Desktop.RPC;
 
 public struct RPCResponse
 {

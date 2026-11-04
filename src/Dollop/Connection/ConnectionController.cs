@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
-using Dollop.Core.Desktop.RPC;
+using Dollop.Desktop.RPC;
 
-namespace Dollop.Core.Connection;
+namespace Dollop.Connection;
 
 public class ConnectionController(IEnumerable<IConnection> Connections, ISettingsSection<ConnectionOptions> Options) : IController
 {

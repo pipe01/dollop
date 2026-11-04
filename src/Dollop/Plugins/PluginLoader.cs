@@ -2,7 +2,7 @@ using System;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Dollop.Core.Plugins;
+namespace Dollop.Plugins;
 
 static class PluginLoader
 {

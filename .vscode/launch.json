@@ -5,12 +5,12 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "C#: Dollop.Core [Dollop.Core]",
+            "name": "C#: Dollop [Dollop]",
             "type": "dotnet",
             "request": "launch",
-            "projectPath": "/var/home/pipe/repos/dollop-cs/src/Dollop.Core/Dollop.Core.csproj",
-            "launchProfileName": "Dollop.Core",
-            "launchConfigurationId": "Dollop.Core"
+            "projectPath": "/var/home/pipe/repos/dollop-cs/src/Dollop/Dollop.csproj",
+            "launchProfileName": "Dollop",
+            "launchConfigurationId": "Dollop"
         }
     ]
 }

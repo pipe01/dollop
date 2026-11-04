@@ -1,6 +1,6 @@
-using Dollop.Core.Library;
+using Dollop.Library;
 
-namespace Dollop.Core.Connection;
+namespace Dollop.Connection;
 
 public interface IConnection
 {

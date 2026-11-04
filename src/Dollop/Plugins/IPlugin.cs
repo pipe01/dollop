@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Dollop.Core.Plugins;
+namespace Dollop.Plugins;
 
 public interface IPlugin
 {

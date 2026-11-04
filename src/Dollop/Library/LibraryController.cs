@@ -1,6 +1,6 @@
-using Dollop.Core.Desktop.RPC;
+using Dollop.Desktop.RPC;
 
-namespace Dollop.Core.Library;
+namespace Dollop.Library;
 
 internal class LibraryController(ILibrary Library) : IController
 {
