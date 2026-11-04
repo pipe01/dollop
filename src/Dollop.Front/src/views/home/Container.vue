@@ -49,8 +49,8 @@
           </template>
           <span class="font-semibold opacity-70">
             <template v-if="isAlbum(container)"> • {{ container.year }} • </template>
-            {{ container.song_count }} song{{ container.song_count === 1 ? "" : "s" }},
-            {{ formatDuration(container.total_seconds) }}
+            {{ container.songCount }} song{{ container.songCount === 1 ? "" : "s" }},
+            {{ formatDuration(container.totalSeconds) }}
           </span>
         </h3>
         <div v-else class="mt-2 h-5 w-50 animate-pulse rounded-md bg-white/40"></div>
@@ -70,7 +70,7 @@
         </div>
       </div>
 
-      <ContextMenuRoot v-for="i in container?.song_count ?? 15" :key="songs?.[i - 1]?.id[1] ?? ''">
+      <ContextMenuRoot v-for="i in container?.songCount ?? 15" :key="songs?.[i - 1]?.id[1] ?? ''">
         <ContextMenuTrigger>
           <div
             class="group grid h-14 grid-cols-[3em_1fr_auto] rounded-sm font-medium hover:bg-white/15 data-selected:bg-white/35"
@@ -86,7 +86,7 @@
             :data-playing="
               songs?.[i - 1] &&
               app.playerState?.current_track?.id[1] == songs[i - 1].id[1] &&
-              isEqual(app.playerState.current_context, container!.id)
+              isEqual(app.playerState.current_context, container!.libraryID)
                 ? true
                 : undefined
             "
@@ -227,20 +227,11 @@ import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
 import PlaylistEditDialog from "@/components/PlaylistEditDialog.vue";
 import PlaylistContextMenu from "@/components/contextMenu/PlaylistContextMenu.vue";
 
-import { formatDuration, formatDurationShort, isAlbum, isPlaylist, reloadLibrary, type SongContainer, toast } from "@/utils";
-import {
-  libraryCreatePlaylist,
-  libraryDoPlaylistAction,
-  libraryGetAlbum,
-  libraryGetPlaylist,
-  libraryGetSongs,
-  playerEnqueueSong,
-  playerSetContext,
-} from "@commands";
+import { formatDuration, formatDurationShort, isAlbum, isPlaylist, ItemKind, reloadLibrary, type SongContainer, toast } from "@/utils";
 import { useAppStore } from "@/state/app";
 import { emitter, useEmitterOn } from "@/events";
-import type { GlobalItemId, ItemKind, Playlist } from "@/generated/types";
 import FallbackImage from "@/components/FallbackImage.vue";
+import { LibraryController } from "@/rpc.generated";
 
 const props = defineProps<{
   id: string;
@@ -272,10 +263,10 @@ const container = computedAsync<SongContainer | null>(
     reloadCounter.value;
 
     switch (props.kind) {
-      case "Album":
-        return libraryGetAlbum(globalId.value);
-      case "Playlist":
-        return libraryGetPlaylist(globalId.value);
+      case ItemKind.Album:
+        return LibraryController.lookupAlbum(props.id);
+      case ItemKind.Playlist:
+        return LibraryController.lookupPlaylist(props.id);
       default:
         throw "Invalid";
     }
@@ -289,7 +280,7 @@ const songs = computedAsync(
   async () => {
     reloadCounter.value;
 
-    return reactive(await libraryGetSongs(globalId.value));
+    return reactive(await librcon(props.id));
   },
   null,
   loadingSongs,
@@ -446,7 +437,7 @@ async function removeFromPlaylist() {
     RemoveSongs: [...selectedSongIndices].map((i) => songs.value![i].playlist_item_id!),
   });
 
-  container.value = { ...container.value, song_count: container.value.song_count - toRemove.length };
+  container.value = { ...container.value, songCount: container.value.songCount - toRemove.length };
   songs.value = songs.value.filter((s) => !toRemove.includes(s.id[1]));
 
   selectedSongIndices.clear();

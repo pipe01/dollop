@@ -6,6 +6,11 @@ import { LibraryController, type Album, type Song, type Playlist } from "./rpc.g
 export type JellyfinItem = Album | Playlist | Song;
 export type SongContainer = Album | Playlist;
 
+export enum ItemKind {
+  Album,
+  Playlist,
+}
+
 export function formatDuration(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);

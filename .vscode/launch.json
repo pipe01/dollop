@@ -11,7 +11,7 @@
             "projectPath": "/var/home/pipe/repos/dollop-cs/src/Dollop/Dollop.csproj",
             "launchProfileName": "Dollop",
             "launchConfigurationId": "Dollop",
-            "args": [ "--generate-ts", "${workspaceFolder}/src/Dollop.Front/src/Dollop.Front/src/rpc.generated.ts" ]
+            // "args": [ "--generate-ts", "${workspaceFolder}/src/Dollop.Front/src/Dollop.Front/src/rpc.generated.ts" ]
         }
     ]
 }

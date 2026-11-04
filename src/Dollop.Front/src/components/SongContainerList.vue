@@ -26,10 +26,9 @@ import { computed, ref, watch } from "vue";
 
 import PlaceholderList from "./PlaceholderList.vue";
 
-import { libraryGetAlbums, libraryGetPlaylists } from "@commands";
 import { useEmitterOn } from "@/events";
-import type { ItemKind } from "@/generated/types";
-import { isAlbum, type SongContainer } from "@/utils";
+import { isAlbum, ItemKind, type SongContainer } from "@/utils";
+import { LibraryController } from "@/rpc.generated.ts";
 
 defineSlots<{
   default(props: { item: SongContainer | null; index: number; searchQuery?: string }): any;
@@ -85,9 +84,9 @@ async function loadMoreItems() {
 
     const itemsPerPage = 25;
     const [items, totalCount] =
-      props.kind == "Album"
-        ? await libraryGetAlbums(allItems.value.length, itemsPerPage)
-        : await libraryGetPlaylists(allItems.value.length, itemsPerPage);
+      props.kind == ItemKind.Album
+        ? await LibraryController.getAlbums(allItems.value.length, itemsPerPage)
+        : await LibraryController.getPlaylists(allItems.value.length, itemsPerPage);
 
     totalItemsCount.value = totalCount;
     lastSeenCount.value = totalCount;
