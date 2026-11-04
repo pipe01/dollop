@@ -14,6 +14,15 @@
       </div>
 
       <form class="flex flex-col" @submit.prevent="onSubmit">
+        <label for="connection" class="mb-1 text-sm font-semibold">Server type</label>
+        <select
+          id="connection"
+          v-model="connectionId"
+          class="appearance-none mb-3 rounded-sm border border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
+        >
+          <option v-for="conn in availableConnections ?? []" :value="conn.id">{{ conn.name }}</option>
+        </select>
+
         <label for="baseUrl" class="mb-1 text-sm font-semibold"> Base URL </label>
         <div class="relative mb-3">
           <input
@@ -73,7 +82,8 @@ import AppIcon from "../components/AppIcon.vue";
 
 import { useAppStore } from "../state/app.ts";
 import { emitter } from "@/events.ts";
-import { JellyfinController } from "@/rpc.generated.ts";
+import { ConnectionController } from "@/rpc.generated.ts";
+import { useAsyncState } from "@vueuse/core";
 
 const router = useRouter();
 const redirect = router.currentRoute.value.query.redirect;
@@ -82,6 +92,7 @@ const isCheckingStored = ref(true);
 const isLoading = ref(false);
 const error = ref<string>();
 
+const connectionId = ref("");
 const baseUrl = ref("");
 const username = ref("");
 const password = ref("");
@@ -90,7 +101,13 @@ const urlIsValid = ref<boolean | null>(null);
 
 const appState = useAppStore();
 
-JellyfinController.checkSavedAuth()
+const { state: availableConnections } = useAsyncState(() => ConnectionController.getAvailableConnections(), null,{
+  onSuccess(data) {
+    connectionId.value = data![0].id;
+  },
+});
+
+ConnectionController.checkSavedAuth()
   .then((baseUrl) => {
     if (baseUrl) {
       appState.baseUrl = baseUrl;
@@ -153,7 +170,7 @@ async function onSubmit() {
   isLoading.value = true;
 
   try {
-    await JellyfinController.logIn(baseUrl.value, username.value, password.value);
+    await ConnectionController.logIn(baseUrl.value, username.value, password.value);
     appState.baseUrl = baseUrl.value;
 
     router.replace({ name: "dashboard" });

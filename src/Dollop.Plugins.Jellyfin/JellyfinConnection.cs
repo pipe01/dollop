@@ -24,7 +24,7 @@ public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvi
         return apiClient;
     }
 
-    public async Task<bool> CheckURLAsync(string url)
+    public async Task<bool> CheckURLAsync(string url, CancellationToken cancellationToken = default)
     {
         Logger.LogDebug("Checking Jellyfin server at {}", url);
 
@@ -32,7 +32,7 @@ public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvi
 
         try
         {
-            await client.System.Ping.GetAsync();
+            await client.System.Ping.GetAsync(cancellationToken: cancellationToken);
             return true;
         }
         catch (Exception e)
@@ -42,7 +42,7 @@ public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvi
         }
     }
 
-    public async Task<string> GetAuthTokenAsync(string url, string username, string password)
+    public async Task<string> GetAuthTokenAsync(string url, string username, string password, CancellationToken cancellationToken = default)
     {
         Logger.LogDebug("Logging into Jellyfin server at {}", url);
 
@@ -52,7 +52,7 @@ public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvi
         {
             Username = username,
             Pw = password,
-        });
+        }, cancellationToken: cancellationToken);
 
         if (result?.AccessToken == null)
             throw new InvalidOperationException("Response did not contain an access token");
@@ -60,13 +60,13 @@ public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvi
         return result.AccessToken;
     }
 
-    public async Task<ILibraryProvider> GetProviderAsync(string url, string authToken)
+    public async Task<ILibraryProvider> GetProviderAsync(string url, string authToken, CancellationToken cancellationToken = default)
     {
         Logger.LogDebug("Getting library for server at {}", url);
 
         var client = GetClient(url, authToken);
 
-        await client.Users.Me.GetAsync();
+        await client.Users.Me.GetAsync(cancellationToken: cancellationToken);
 
         return new JellyfinLibraryProvider(client, LoggerProvider.CreateLogger(nameof(JellyfinLibraryProvider)));
     }

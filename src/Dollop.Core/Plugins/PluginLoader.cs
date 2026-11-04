@@ -22,7 +22,7 @@ static class PluginLoader
     {
         var loadContext = new PluginLoadContext(folder);
 
-        foreach (var file in Directory.EnumerateFiles(folder, "*Plugin*.dll", SearchOption.AllDirectories))
+        foreach (var file in Directory.EnumerateFiles(folder, "*Plugin*.dll"))
         {
             try
             {
@@ -30,7 +30,10 @@ static class PluginLoader
 
                 foreach (var pluginType in assembly.GetExportedTypes().Where(t => t.IsAssignableTo(typeof(IPlugin))))
                 {
-                    services.AddSingleton(typeof(IPlugin), pluginType);
+                    Console.WriteLine($"Found plugin type {pluginType}");
+
+                    var plugin = (IPlugin)Activator.CreateInstance(pluginType)!;
+                    plugin.OnBuild(services);
                 }
             }
             catch (Exception e)
