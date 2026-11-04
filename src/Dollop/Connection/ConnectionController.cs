@@ -6,7 +6,7 @@ namespace Dollop.Connection;
 
 public class ConnectionController(IEnumerable<IConnection> Connections, ISettingsSection<ConnectionOptions> Options, CurrentLibraryProvider CurrentLibraryProvider) : IController
 {
-    public record Connection(string ID, string Name);
+    public record Connection(string? ID, string Name);
     public Connection[] GetAvailableConnections()
     {
         return [.. Connections.Select(c => new Connection(c.ID, c.Name))];

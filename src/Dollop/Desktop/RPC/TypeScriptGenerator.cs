@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 
@@ -76,7 +77,7 @@ public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
             return GetTranslatedType(type.GetElementType()!) + "[]";
 
         if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>))
-            return $"({GetTranslatedType(type.GetGenericArguments()[0])} | null | undefined)";
+            return ToNullable(GetTranslatedType(type.GetGenericArguments()[0]));
 
         if (PredefinedTypes.TryGetValue(type, out var t))
             return t;
@@ -100,11 +101,14 @@ public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
         foreach (var prop in typeInfo.Properties)
         {
             string propType = GetTranslatedType(prop.PropertyType);
-            builder.AppendLine($"  {prop.Name}: {propType};");
+
+            builder.AppendLine($"  {prop.Name}{(prop.IsGetNullable ? "?" : "")}: {propType};");
         }
 
         builder.AppendLine("}");
 
         Builder.Append(builder);
     }
+
+    private static string ToNullable(string type) => $"({type} | null | undefined)";
 }
