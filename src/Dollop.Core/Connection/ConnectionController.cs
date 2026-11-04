@@ -1,0 +1,55 @@
+using System.Diagnostics.CodeAnalysis;
+using Dollop.Core.Desktop.RPC;
+
+namespace Dollop.Core.Connection;
+
+public class ConnectionController(IEnumerable<IConnection> Connections, ISettingsSection<ConnectionOptions> Options) : IController
+{
+    public record Connection(string ID, string Name);
+    public Connection[] GetAvailableConnections()
+    {
+        return [.. Connections.Select(c => new Connection(c.ID, c.Name))];
+    }
+
+    private bool TryFindConnection(string id, [MaybeNullWhen(false)] out IConnection connection)
+    {
+        connection = Connections.FirstOrDefault(c => c.ID == id);
+        return connection != null;
+    }
+
+    public async Task<string?> CheckSavedAuth()
+    {
+        if (Options.Current.ID != null && Options.Current.BaseURL != null && Options.Current.AccessToken != null
+            && TryFindConnection(Options.Current.ID, out var connection))
+        {
+            var library = await connection.GetProviderAsync(Options.Current.BaseURL, Options.Current.AccessToken);
+
+            // TODO: implement
+
+            return Options.Current.BaseURL;
+        }
+
+        return null;
+    }
+
+    public async Task<bool> LogIn(string connectionID, string baseUrl, string username, string password)
+    {
+        if (!TryFindConnection(connectionID, out var connection))
+            throw new ArgumentException($"Unknown connection {connectionID}", nameof(connectionID));
+
+        var token = await connection.GetAuthTokenAsync(baseUrl, username, password);
+
+        if (token != null)
+        {
+            var provider = await connection.GetProviderAsync(baseUrl, token);
+
+            Options.Update(o => o with { ID = connectionID, BaseURL = baseUrl, AccessToken = token });
+
+            // TODO: implement
+
+            return true;
+        }
+
+        return false;
+    }
+}

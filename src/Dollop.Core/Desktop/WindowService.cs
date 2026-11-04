@@ -12,7 +12,7 @@ public interface IWindowService : IHostedService
 
 public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router) : IWindowService
 {
-    private readonly PhotinoApplication? App = new();
+    private readonly PhotinoApplication App = new();
     private PhotinoWindow? Window;
 
     public Task StartAsync(CancellationToken cancellationToken)
@@ -39,7 +39,7 @@ public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifeti
                     Logger.LogInformation("Initial content loaded");
 
                     App.MainWindow = Window;
-                    Window.Show();
+                    Window!.Show();
                 })
                 .Load(new Uri("http://localhost:1420"));
 
