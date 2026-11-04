@@ -1,5 +1,5 @@
-using Dollop.Core.Connection;
-using Dollop.Core.Library;
+using Dollop.Connection;
+using Dollop.Library;
 using Jellyfin.Sdk;
 using Microsoft.Extensions.Logging;
 

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Dollop.Core.Desktop.RPC;
+namespace Dollop.Desktop.RPC;
 
 public struct RPCRequest
 {

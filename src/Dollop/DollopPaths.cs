@@ -1,4 +1,4 @@
-namespace Dollop.Core;
+namespace Dollop;
 
 public static class DollopPaths
 {

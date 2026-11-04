@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
-namespace Dollop.Core.Desktop.RPC;
+namespace Dollop.Desktop.RPC;
 
 public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
 {

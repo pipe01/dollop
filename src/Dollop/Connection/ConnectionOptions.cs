@@ -1,4 +1,4 @@
-namespace Dollop.Core.Connection;
+namespace Dollop.Connection;
 
 public record ConnectionOptions(string? ID, string? BaseURL, string? AccessToken)
 {

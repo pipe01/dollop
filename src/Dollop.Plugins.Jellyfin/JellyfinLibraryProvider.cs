@@ -1,4 +1,4 @@
-using Dollop.Core.Library;
+using Dollop.Library;
 using Jellyfin.Sdk;
 using Jellyfin.Sdk.Generated.Models;
 using Microsoft.Extensions.Logging;
