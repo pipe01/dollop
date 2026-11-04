@@ -8,4 +8,5 @@ internal class LibraryController(ILibrary Library) : IController
 
     public Album? LookupAlbum(string id) => Library.LookupAlbum(id);
     public Song? LookupSong(string id) => Library.LookupSong(id);
+    public Playlist? LookupPlaylist(string id) => Library.LookupPlaylist(id);
 }

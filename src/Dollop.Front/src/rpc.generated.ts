@@ -1,6 +1,6 @@
 import { call } from "./rpc";
 export type Connection = {
-  id: string;
+  id?: string;
   name: string;
 }
 export const ConnectionController = {
@@ -33,7 +33,14 @@ export type Song = {
   artists: string[];
   albumID: string;
   duration: number;
-  playlistItemID: string;
+  playlistItemID?: string;
+}
+export type Playlist = {
+  libraryID: string;
+  title: string;
+  totalSeconds: number;
+  songCount: number;
+  overview?: string;
 }
 export const LibraryController = {
   refresh(): Promise<void> {
@@ -45,6 +52,9 @@ export const LibraryController = {
   lookupSong(id: string,): Promise<Song> {
     return call("LibraryController", "LookupSong", [id]) as Promise<Song>
   },
+  lookupPlaylist(id: string,): Promise<Playlist> {
+    return call("LibraryController", "LookupPlaylist", [id]) as Promise<Playlist>
+  },
 }
 export type RPCRequest = {
   requestID: number;
@@ -55,5 +65,5 @@ export type RPCRequest = {
 export type RPCResponse = {
   requestID: number;
   isError: boolean;
-  data: any;
+  data?: any;
 }

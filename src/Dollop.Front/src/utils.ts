@@ -1,7 +1,7 @@
 import { emitter, type Severity } from "./events";
 import { type RouteLocationRaw, useRouter } from "vue-router";
 import { type Ref, watch } from "vue";
-import { LibraryController, type Album, type Song } from "./rpc.generated";
+import { LibraryController, type Album, type Song, type Playlist } from "./rpc.generated";
 
 export type JellyfinItem = Album | Playlist | Song;
 export type SongContainer = Album | Playlist;
