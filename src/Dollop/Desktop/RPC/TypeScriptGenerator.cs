@@ -76,8 +76,17 @@ public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
         if (type.IsArray)
             return GetTranslatedType(type.GetElementType()!) + "[]";
 
-        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>))
-            return ToNullable(GetTranslatedType(type.GetGenericArguments()[0]));
+        if (type.IsGenericType)
+        {
+            var def = type.GetGenericTypeDefinition();
+
+            if (def == typeof(IEnumerable<>))
+                return GetTranslatedType(type.GetGenericArguments()[0]) + "[]";
+            if (def == typeof(Nullable<>))
+                return ToNullable(GetTranslatedType(type.GetGenericArguments()[0]));
+            if (def.FullName!.StartsWith("System.ValueTuple"))
+                return "[" + string.Join(",", type.GetGenericArguments().Select(GetTranslatedType)) + "]";
+        }
 
         if (PredefinedTypes.TryGetValue(type, out var t))
             return t;

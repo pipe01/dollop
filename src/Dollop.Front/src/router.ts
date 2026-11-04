@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
-import type { ItemKind } from "./generated/types";
+import { ItemKind } from "./utils";
 
 const routes: RouteRecordRaw[] = [
   { path: "/", name: "setup", component: () => import("@/views/Setup.vue") },
@@ -14,13 +14,13 @@ const routes: RouteRecordRaw[] = [
         path: "Album/:id",
         name: "album",
         component: () => import("@/views/home/Container.vue"),
-        props: (r) => ({ id: r.params.id, kind: "Album" satisfies ItemKind }),
+        props: (r) => ({ id: r.params.id, kind: ItemKind.Album }),
       },
       {
         path: "Playlist/:id",
         name: "playlist",
         component: () => import("@/views/home/Container.vue"),
-        props: (r) => ({ id: r.params.id, kind: "Playlist" satisfies ItemKind }),
+        props: (r) => ({ id: r.params.id, kind: ItemKind.Playlist }),
       },
     ],
   },

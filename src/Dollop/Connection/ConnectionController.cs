@@ -61,4 +61,10 @@ public class ConnectionController(IEnumerable<IConnection> Connections, ISetting
 
         return false;
     }
+
+    public void LogOut()
+    {
+        Options.Update(o => o with { ID = null, BaseURL = null, AccessToken = null });
+        CurrentLibraryProvider.Current = null;
+    }
 }

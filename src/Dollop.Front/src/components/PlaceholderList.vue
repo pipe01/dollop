@@ -5,7 +5,7 @@
     <template
       v-else
       v-for="i in filteredItems.length + placeholderCount"
-      :key="JSON.stringify(filteredItems[i - 1]?.id)"
+      :key="JSON.stringify(filteredItems[i - 1]?.libraryID)"
     >
       <div v-if="i - 1 >= filteredItems.length || filter(filteredItems[i - 1], query)">
         <slot name="item" :item="i - 1 < filteredItems.length ? filteredItems[i - 1] : null" :index="i - 1" />
@@ -14,7 +14,7 @@
   </div>
 </template>
 
-<script setup lang="ts" generic="T extends { id: any }, TQuery">
+<script setup lang="ts" generic="T extends { libraryID: string }, TQuery">
 import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { useScroll } from "@vueuse/core";
 

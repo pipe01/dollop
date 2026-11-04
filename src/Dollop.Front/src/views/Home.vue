@@ -63,10 +63,10 @@
         :current-position="playbackPosition.position"
         :state-update-time="playbackPosition.updatedAt"
         :load-state="app.playerState.load_state"
-        @pause="playerAction('Pause')"
-        @play="playerAction('Play')"
-        @next="playerAction('Next')"
-        @previous="playerAction('Previous')"
+        @pause="'TODO:'"
+        @play="'TODO:'"
+        @next="'TODO:'"
+        @previous="'TODO:'"
         @seek="onSeek"
         :can-play="!!app.playerState.current_track"
         :can-shuffle="!!app.playerState.current_track"
@@ -104,7 +104,6 @@ import PlayerControlBar from "@/components/PlayerControlBar.vue";
 import Slider from "@/components/Slider.vue";
 import HomeSidebar from "@/components/HomeSidebar.vue";
 
-import { playerGetState, playerAction } from "@commands";
 import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
 import { listen } from "@/listen";
@@ -114,6 +113,8 @@ import { LibraryController } from "@/rpc.generated";
 const app = useAppStore();
 
 const showRightPanel = ref(false);
+
+LibraryController.refresh();
 
 useEventListener(window, "keydown", async (e) => {
   if (e.key == "F5") {
@@ -128,11 +129,11 @@ useEventListener(window, "keydown", async (e) => {
 const playbackPosition = ref<{ position: number; updatedAt: number }>({ position: 0, updatedAt: performance.now() });
 
 listen("PlayerStateUpdate", (s) => (app.playerState = s));
-async function refreshState() {
-  const state = await playerGetState();
-  app.playerState = state;
-}
-refreshState();
+// async function refreshState() {
+//   const state = await playerGetState();
+//   app.playerState = state;
+// }
+// refreshState();
 
 listen("PlayerPositionUpdate", (e) => (playbackPosition.value = { position: e, updatedAt: performance.now() }));
 
@@ -143,15 +144,15 @@ const currentPlayingAlbum = computedAsync(async () => {
 
 async function onSeek(pos: number) {
   playbackPosition.value = { position: pos, updatedAt: performance.now() };
-  await playerAction({ SetPosition: pos });
+  // await playerAction({ SetPosition: pos });
 }
 
 async function setVolume(volume: number) {
   app.playerState!.volume = volume;
-  await playerAction({ SetVolume: volume });
+  // await playerAction({ SetVolume: volume });
 }
 
 async function setLooping(loop: boolean) {
-  await playerAction({ SetLoop: loop });
+  // await playerAction({ SetLoop: loop });
 }
 </script>

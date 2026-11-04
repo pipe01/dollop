@@ -16,6 +16,9 @@ export const ConnectionController = {
   logIn(connectionID: string,baseUrl: string,username: string,password: string,): Promise<boolean> {
     return call("ConnectionController", "LogIn", [connectionID,baseUrl,username,password]) as Promise<boolean>
   },
+  logOut(): Promise<void> {
+    return call("ConnectionController", "LogOut", []) as Promise<void>
+  },
 }
 export type Album = {
   libraryID: string;
@@ -54,6 +57,18 @@ export const LibraryController = {
   },
   lookupPlaylist(id: string,): Promise<Playlist> {
     return call("LibraryController", "LookupPlaylist", [id]) as Promise<Playlist>
+  },
+  deletePlaylists(ids: string[],): Promise<void> {
+    return call("LibraryController", "DeletePlaylists", [ids]) as Promise<void>
+  },
+  getAlbums(start: number,limit: number,): Promise<[Album[],number]> {
+    return call("LibraryController", "GetAlbums", [start,limit]) as Promise<[Album[],number]>
+  },
+  getSongs(start: number,limit: number,): Promise<[Song[],number]> {
+    return call("LibraryController", "GetSongs", [start,limit]) as Promise<[Song[],number]>
+  },
+  getPlaylists(start: number,limit: number,): Promise<[Playlist[],number]> {
+    return call("LibraryController", "GetPlaylists", [start,limit]) as Promise<[Playlist[],number]>
   },
 }
 export type RPCRequest = {

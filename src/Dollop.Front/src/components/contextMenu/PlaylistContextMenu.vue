@@ -64,10 +64,9 @@ import {
 } from "reka-ui";
 import { MinusCircle } from "@boxicons/vue";
 
-import type { Playlist } from "@/generated/types";
-import { libraryDeleteItems } from "@commands";
 import { reloadLibrary } from "@/utils";
 import { emitter } from "@/events";
+import { LibraryController, type Playlist } from "@/rpc.generated";
 
 const props = defineProps<{
   playlist: Playlist;
@@ -76,7 +75,7 @@ const props = defineProps<{
 const showDeleteDialog = ref(false);
 
 async function deletePlaylist() {
-  await libraryDeleteItems([props.playlist.id]);
+  await LibraryController.deletePlaylists([props.playlist.libraryID]);
   emitter.emit("deleted", props.playlist);
 
   await reloadLibrary();

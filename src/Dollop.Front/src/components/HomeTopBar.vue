@@ -54,14 +54,13 @@ import {
   DropdownMenuTrigger,
 } from "reka-ui";
 
-import { logOut } from "@commands";
-
 import AppIcon from "./AppIcon.vue";
+import { ConnectionController } from "@/rpc.generated.ts";
 
 const router = useRouter();
 
 async function onLogOut() {
-  await logOut();
+  await ConnectionController.logOut();
 
   router.push("/");
 }
