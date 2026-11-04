@@ -104,11 +104,12 @@ import PlayerControlBar from "@/components/PlayerControlBar.vue";
 import Slider from "@/components/Slider.vue";
 import HomeSidebar from "@/components/HomeSidebar.vue";
 
-import { playerGetState, playerAction, libraryGetAlbum } from "@commands";
+import { playerGetState, playerAction } from "@commands";
 import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
 import { listen } from "@/listen";
 import { reloadLibrary } from "@/utils";
+import { LibraryController } from "@/rpc.generated";
 
 const app = useAppStore();
 
@@ -136,7 +137,7 @@ refreshState();
 listen("PlayerPositionUpdate", (e) => (playbackPosition.value = { position: e, updatedAt: performance.now() }));
 
 const currentPlayingAlbum = computedAsync(async () => {
-  if (app.playerState?.current_track) return await libraryGetAlbum(app.playerState.current_track.album_id);
+  if (app.playerState?.current_track) return await LibraryController.lookupAlbum(app.playerState.current_track.album_id);
   return null;
 });
 

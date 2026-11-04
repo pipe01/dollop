@@ -17,9 +17,33 @@ export const ConnectionController = {
     return call("ConnectionController", "LogIn", [connectionID,baseUrl,username,password]) as Promise<boolean>
   },
 }
+export type Album = {
+  libraryID: string;
+  mbReleaseGroupID: string;
+  title: string;
+  artists: string[];
+  year: number;
+  totalSeconds: number;
+  songCount: number;
+}
+export type Song = {
+  libraryID: string;
+  mbTrackID: string;
+  title: string;
+  artists: string[];
+  albumID: string;
+  duration: number;
+  playlistItemID: string;
+}
 export const LibraryController = {
   refresh(): Promise<void> {
     return call("LibraryController", "Refresh", []) as Promise<void>
+  },
+  lookupAlbum(id: string,): Promise<Album> {
+    return call("LibraryController", "LookupAlbum", [id]) as Promise<Album>
+  },
+  lookupSong(id: string,): Promise<Song> {
+    return call("LibraryController", "LookupSong", [id]) as Promise<Song>
   },
 }
 export type RPCRequest = {

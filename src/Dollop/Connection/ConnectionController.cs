@@ -1,9 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using Dollop.Desktop.RPC;
+using Dollop.Library;
 
 namespace Dollop.Connection;
 
-public class ConnectionController(IEnumerable<IConnection> Connections, ISettingsSection<ConnectionOptions> Options) : IController
+public class ConnectionController(IEnumerable<IConnection> Connections, ISettingsSection<ConnectionOptions> Options, CurrentLibraryProvider CurrentLibraryProvider) : IController
 {
     public record Connection(string ID, string Name);
     public Connection[] GetAvailableConnections()
@@ -32,9 +33,8 @@ public class ConnectionController(IEnumerable<IConnection> Connections, ISetting
         if (Options.Current.ID != null && Options.Current.BaseURL != null && Options.Current.AccessToken != null
             && TryFindConnection(Options.Current.ID, out var connection))
         {
-            var library = await connection.GetProviderAsync(Options.Current.BaseURL, Options.Current.AccessToken);
-
-            // TODO: implement
+            var provider = await connection.GetProviderAsync(Options.Current.BaseURL, Options.Current.AccessToken);
+            CurrentLibraryProvider.Current = provider;
 
             return Options.Current.BaseURL;
         }
@@ -52,10 +52,9 @@ public class ConnectionController(IEnumerable<IConnection> Connections, ISetting
         if (token != null)
         {
             var provider = await connection.GetProviderAsync(baseUrl, token);
+            CurrentLibraryProvider.Current = provider;
 
             Options.Update(o => o with { ID = connectionID, BaseURL = baseUrl, AccessToken = token });
-
-            // TODO: implement
 
             return true;
         }

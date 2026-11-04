@@ -31,12 +31,10 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger
             foreach (var item in results.Items)
             {
                 if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzReleaseGroup", out var mbID))
-                {
                     continue;
-                }
 
                 yield return new(
-                    LibraryID: item.Id!.Value,
+                    LibraryID: item.Id!.Value.ToString(),
                     MBReleaseGroupID: (Guid)mbID,
                     Title: item.Name!,
                     Artists: [.. item.Artists!],

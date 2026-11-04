@@ -1,8 +1,7 @@
-import { libraryClearCache } from "@commands";
-import type { Album, Playlist, Song } from "./generated/types";
 import { emitter, type Severity } from "./events";
 import { type RouteLocationRaw, useRouter } from "vue-router";
 import { type Ref, watch } from "vue";
+import { LibraryController, type Album, type Song } from "./rpc.generated";
 
 export type JellyfinItem = Album | Playlist | Song;
 export type SongContainer = Album | Playlist;
@@ -35,7 +34,7 @@ export function isPlaylist(item: JellyfinItem): item is Playlist {
 }
 
 export async function reloadLibrary() {
-  await libraryClearCache();
+  await LibraryController.refresh();
 
   emitter.emit("reload");
 }
