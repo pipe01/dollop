@@ -125,7 +125,6 @@ ConnectionController.checkSavedAuth()
     isCheckingStored.value = false;
   });
 
-let currentAbort: AbortController | null = null;
 async function checkUrl() {
   const url = baseUrl.value;
   urlIsValid.value = null;
@@ -136,27 +135,11 @@ async function checkUrl() {
     return;
   }
 
-  currentAbort = new AbortController();
-
-  const timeout = setTimeout(currentAbort.abort.bind(currentAbort), 5000);
-
-  try {
-    const resp = await fetch(`${url.replace(/\/*$/, "")}/System/Ping`, {
-      signal: currentAbort.signal,
-    });
-    clearTimeout(timeout);
-
-    urlIsValid.value = (await resp.json()) == "Jellyfin Server";
-  } catch (e) {
-    urlIsValid.value = false;
-  }
+  urlIsValid.value = (await ConnectionController.pingURL(connectionId.value, url)) && baseUrl.value == url;
 }
 const checkUrlThrottled = debounce(checkUrl, 500);
 
-watch(baseUrl, (baseUrl) => {
-  currentAbort?.abort();
-  currentAbort = null;
-
+watch([baseUrl, connectionId], ([baseUrl, _]) => {
   if (!baseUrl) {
     checkUrlThrottled.cancel();
     urlIsValid.value = null;
@@ -170,12 +153,12 @@ async function onSubmit() {
   isLoading.value = true;
 
   try {
-    await ConnectionController.logIn(baseUrl.value, username.value, password.value);
+    await ConnectionController.logIn(connectionId.value, baseUrl.value, username.value, password.value);
     appState.baseUrl = baseUrl.value;
 
     router.replace({ name: "dashboard" });
-  } catch (e) {
-    error.value = String(e);
+  } catch (e: any) {
+    error.value = e.message;
   } finally {
     isLoading.value = false;
   }

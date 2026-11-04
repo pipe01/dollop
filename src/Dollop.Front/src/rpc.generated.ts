@@ -7,6 +7,9 @@ export const ConnectionController = {
   getAvailableConnections(): Promise<Connection[]> {
     return call("ConnectionController", "GetAvailableConnections", []) as Promise<Connection[]>
   },
+  pingURL(connectionID: string,url: string,): Promise<boolean> {
+    return call("ConnectionController", "PingURL", [connectionID,url]) as Promise<boolean>
+  },
   checkSavedAuth(): Promise<string> {
     return call("ConnectionController", "CheckSavedAuth", []) as Promise<string>
   },

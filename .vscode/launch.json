@@ -10,7 +10,7 @@
             "request": "launch",
             "projectPath": "/var/home/pipe/repos/dollop-cs/src/Dollop/Dollop.csproj",
             "launchProfileName": "Dollop",
-            "launchConfigurationId": "Dollop"
+            "launchConfigurationId": "Dollop",
         }
     ]
 }

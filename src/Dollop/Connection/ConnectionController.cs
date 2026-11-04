@@ -17,6 +17,16 @@ public class ConnectionController(IEnumerable<IConnection> Connections, ISetting
         return connection != null;
     }
 
+    public async Task<bool> PingURL(string connectionID, string url)
+    {
+        if (!TryFindConnection(connectionID, out var connection))
+            throw new ArgumentException($"Unknown connection {connectionID}", nameof(connectionID));
+
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
+        return await connection.CheckURLAsync(url, cts.Token);
+    }
+
     public async Task<string?> CheckSavedAuth()
     {
         if (Options.Current.ID != null && Options.Current.BaseURL != null && Options.Current.AccessToken != null

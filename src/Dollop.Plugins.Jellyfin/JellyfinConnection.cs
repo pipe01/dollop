@@ -1,7 +1,9 @@
 using Dollop.Connection;
 using Dollop.Library;
 using Jellyfin.Sdk;
+using Jellyfin.Sdk.Generated.Models;
 using Microsoft.Extensions.Logging;
+using Microsoft.Kiota.Abstractions;
 
 namespace Dollop.Plugins.Jellyfin;
 
@@ -48,11 +50,23 @@ public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvi
 
         var client = GetClient(url, null);
 
-        var result = await client.Users.AuthenticateByName.PostAsync(new()
+        AuthenticationResult? result;
+
+        try
         {
-            Username = username,
-            Pw = password,
-        }, cancellationToken: cancellationToken);
+            result = await client.Users.AuthenticateByName.PostAsync(new()
+            {
+                Username = username,
+                Pw = password,
+            }, cancellationToken: cancellationToken);
+        }
+        catch (ApiException e)
+        {
+            if (e.ResponseStatusCode == 401)
+                throw new InvalidCredentialsException();
+            else
+                throw new UnsuccessfulHTTPResponseException(e.ResponseStatusCode);
+        }
 
         if (result?.AccessToken == null)
             throw new InvalidOperationException("Response did not contain an access token");
@@ -66,7 +80,17 @@ public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvi
 
         var client = GetClient(url, authToken);
 
-        await client.Users.Me.GetAsync(cancellationToken: cancellationToken);
+        try
+        {
+            await client.Users.Me.GetAsync(cancellationToken: cancellationToken);
+        }
+        catch (ApiException e)
+        {
+            if (e.ResponseStatusCode == 401)
+                throw new InvalidCredentialsException();
+            else
+                throw new UnsuccessfulHTTPResponseException(e.ResponseStatusCode);
+        }
 
         return new JellyfinLibraryProvider(client, LoggerProvider.CreateLogger(nameof(JellyfinLibraryProvider)));
     }
