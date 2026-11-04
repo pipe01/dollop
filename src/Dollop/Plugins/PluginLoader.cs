@@ -20,13 +20,14 @@ static class PluginLoader
 
     private static void LoadFolder(IServiceCollection services, string folder)
     {
-        var loadContext = new PluginLoadContext(folder);
 
         foreach (var file in Directory.EnumerateFiles(folder, "*Plugin*.dll"))
         {
+            var loadContext = new PluginLoadContext(file);
+
             try
             {
-                var assembly = loadContext.LoadFromAssemblyPath(file);
+                var assembly = loadContext.LoadFromAssemblyName(new(Path.GetFileNameWithoutExtension(file)!));
 
                 foreach (var pluginType in assembly.GetExportedTypes().Where(t => t.IsAssignableTo(typeof(IPlugin))))
                 {
