@@ -16,8 +16,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-
-    <OutputPath>../Dollop.Core/bin/Debug/net10.0/plugins/Jellyfin</OutputPath>
   </PropertyGroup>
 
 </Project>
