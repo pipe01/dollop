@@ -60,6 +60,7 @@ static class Program
             .AddSingleton<ILibrary, Library.Library>()
             .AddSingleton<IController, ConnectionController>()
             .AddSingleton<IController, LibraryController>()
+            .AddSingleton<CurrentLibraryProvider>()
             ;
 
         var host = builder.Build();

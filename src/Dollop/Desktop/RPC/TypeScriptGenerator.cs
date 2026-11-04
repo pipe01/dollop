@@ -63,6 +63,7 @@ public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
         [typeof(float)] = "number",
         [typeof(double)] = "number",
         [typeof(bool)] = "boolean",
+        [typeof(Guid)] = "string",
     };
     private string GetTranslatedType(Type type)
     {

@@ -4,8 +4,8 @@ namespace Dollop.Library;
 
 internal class LibraryController(ILibrary Library) : IController
 {
-    public async Task Refresh()
-    {
-        await Library.Refresh();
-    }
+    public Task Refresh() => Library.Refresh();
+
+    public Album? LookupAlbum(string id) => Library.LookupAlbum(id);
+    public Song? LookupSong(string id) => Library.LookupSong(id);
 }
