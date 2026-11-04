@@ -7,6 +7,11 @@ export const JellyfinController = {
     return call("JellyfinController", "LogIn", [baseUrl,username,password]) as Promise<boolean>
   },
 }
+export const LibraryController = {
+  refresh(): Promise<void> {
+    return call("LibraryController", "Refresh", []) as Promise<void>
+  },
+}
 export type RPCRequest = {
   requestID: number;
   controller: string;

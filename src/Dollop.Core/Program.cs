@@ -7,6 +7,7 @@ using System.Text.Json;
 using Dollop.Core.Desktop;
 using Dollop.Core.Desktop.RPC;
 using Dollop.Core.Jellyfin;
+using Dollop.Core.Library;
 using Jellyfin.Sdk;
 using Jellyfin.Sdk.WebSockets;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,7 +62,9 @@ public static class Program
             .AddHostedService(sp => sp.GetRequiredService<IWindowService>())
             .AddSingleton(jsonOpts)
             .AddSingleton<IRouter, Router>()
+            .AddSingleton<ILibrary, Library.Library>()
             .AddSingleton<IController, JellyfinController>()
+            .AddSingleton<IController, LibraryController>()
             ;
 
         AddJellyfinServices(builder.Services);

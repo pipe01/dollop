@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Dollop.Core/Dollop.Core.csproj" />
+    <Project Path="src/Dollop.Plugins.Jellyfin/Dollop.Plugins.Jellyfin.csproj" />
   </Folder>
 </Solution>
