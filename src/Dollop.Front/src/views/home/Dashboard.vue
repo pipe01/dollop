@@ -1,7 +1,3 @@
-<script setup lang="ts">
-// import { playerAction } from "@commands";
-</script>
-
 <template>
   <div>
     <h1>Dashboard</h1>
@@ -10,3 +6,7 @@
     <button @click="playerAction('Stop')">Stop</button>
   </div>
 </template>
+
+<script setup lang="ts">
+// import { playerAction } from "@commands";
+</script>

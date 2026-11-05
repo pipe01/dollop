@@ -4,23 +4,34 @@ namespace Dollop.Library;
 
 internal class LibraryController(ILibrary Library) : IController
 {
-    private readonly TaskCompletionSource RefreshCompletion = new();
-
-    public Task Refresh()
+    public Task Reload(CancellationToken cancellationToken = default)
     {
-        return Library.Refresh();
+        return Library.Reload(cancellationToken);
     }
 
     public Album? LookupAlbum(string id) => Library.LookupAlbum(id);
     public Song? LookupSong(string id) => Library.LookupSong(id);
     public Playlist? LookupPlaylist(string id) => Library.LookupPlaylist(id);
 
-    public Task DeletePlaylists(string[] ids) => Library.DeletePlaylists(ids);
+    public Task DeletePlaylists(string[] ids, CancellationToken cancellationToken = default) => Library.DeletePlaylists(ids, cancellationToken);
 
     public record PageWithTotal<T>(IEnumerable<T> Page, int Total);
-    public PageWithTotal<Album> GetAlbums(int start, int limit) => new(Library.AllAlbums.Skip(start).Take(limit), Library.AllAlbums.Count);
-    public PageWithTotal<Song> GetSongs(int start, int limit) => new(Library.AllSongs.Skip(start).Take(limit), Library.AllSongs.Count);
-    public PageWithTotal<Playlist> GetPlaylists(int start, int limit) => new(Library.AllPlaylists.Skip(start).Take(limit), Library.AllPlaylists.Count);
+    public async Task<PageWithTotal<Album>> GetAlbums(int start, int limit, CancellationToken cancellationToken = default)
+    {
+        await Library.WaitForLoad(cancellationToken);
+        return new(Library.AllAlbums.Skip(start).Take(limit), Library.AllAlbums.Count);
+    }
+    public async Task<PageWithTotal<Song>> GetSongs(int start, int limit, CancellationToken cancellationToken = default)
+    {
+        await Library.WaitForLoad(cancellationToken);
+        return new(Library.AllSongs.Skip(start).Take(limit), Library.AllSongs.Count);
+    }
+    public async Task<PageWithTotal<Playlist>> GetPlaylists(int start, int limit, CancellationToken cancellationToken = default)
+    {
+        await Library.WaitForLoad(cancellationToken);
+        return new(Library.AllPlaylists.Skip(start).Take(limit), Library.AllPlaylists.Count);
+    }
 
-    public Task<IReadOnlyList<Song>> GetContainerSongs(string containerID) => Library.GetContainerSongs(containerID);
+    public Task<IReadOnlyList<Song>> GetContainerSongs(string containerID, CancellationToken cancellationToken = default)
+        => Library.GetContainerSongs(containerID, cancellationToken);
 }

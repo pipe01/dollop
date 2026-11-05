@@ -68,12 +68,7 @@ static class Program
         if (parsedArgs.GetValue(generateTsOption) is FileInfo file)
         {
             var generator = new TypeScriptGenerator(jsonOpts);
-            foreach (var controller in host.Services.GetRequiredService<IRouter>().GetControllers())
-            {
-                generator.Generate(controller.Value);
-            }
-            generator.GenerateObject(typeof(RPCRequest));
-            generator.GenerateObject(typeof(RPCResponse));
+            host.Services.GetRequiredService<IRouter>().GenerateTypes(generator);
 
             using var writer = file.CreateText();
             writer.Write(generator.ToString());

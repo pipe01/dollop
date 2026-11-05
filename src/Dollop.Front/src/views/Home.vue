@@ -114,7 +114,7 @@ const app = useAppStore();
 
 const showRightPanel = ref(false);
 
-LibraryController.refresh();
+LibraryController.reload();
 
 useEventListener(window, "keydown", async (e) => {
   if (e.key == "F5") {

@@ -2,14 +2,14 @@ namespace Dollop.Library;
 
 public interface ILibraryProvider
 {
-    IAsyncEnumerable<Album> GetAllAlbums();
-    IAsyncEnumerable<Song> GetAllSongs();
-    IAsyncEnumerable<Playlist> GetAllPlaylists();
+    IAsyncEnumerable<Album> GetAllAlbums(CancellationToken cancellationToken = default);
+    IAsyncEnumerable<Song> GetAllSongs(CancellationToken cancellationToken = default);
+    IAsyncEnumerable<Playlist> GetAllPlaylists(CancellationToken cancellationToken = default);
 
-    IAsyncEnumerable<Song> GetContainerSongs(string containerID);
-    IAsyncEnumerable<PlaylistItem> GetPlaylistItems(string playlistID);
+    IAsyncEnumerable<Song> GetContainerSongs(string containerID, CancellationToken cancellationToken = default);
+    IAsyncEnumerable<PlaylistItem> GetPlaylistItems(string playlistID, CancellationToken cancellationToken = default);
 
-    Task DeletePlaylists(IEnumerable<string> ids);
+    Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default);
 
-    Task<Stream> GetAudioStream(string songID);
+    Task<Stream> GetAudioStream(string songID, CancellationToken cancellationToken = default);
 }

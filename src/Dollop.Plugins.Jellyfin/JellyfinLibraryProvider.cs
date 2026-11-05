@@ -1,15 +1,15 @@
+using System.Runtime.CompilerServices;
 using Dollop.Library;
 using Jellyfin.Sdk;
 using Jellyfin.Sdk.Generated.Items;
 using Jellyfin.Sdk.Generated.Models;
 using Microsoft.Extensions.Logging;
-using Microsoft.Kiota.Abstractions;
 
 namespace Dollop.Plugins.Jellyfin;
 
 internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger Logger) : ILibraryProvider
 {
-    private async IAsyncEnumerable<BaseItemDto> GetPagedAsync(Action<ItemsRequestBuilder.ItemsRequestBuilderGetQueryParameters> cfg)
+    private async IAsyncEnumerable<BaseItemDto> GetPagedAsync(Action<ItemsRequestBuilder.ItemsRequestBuilderGetQueryParameters> cfg, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         int cursor = 0;
         while (true)
@@ -20,7 +20,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger
             {
                 cfg(r.QueryParameters);
                 r.QueryParameters.StartIndex = cursor;
-            });
+            }, cancellationToken);
 
             if (results?.Items == null || results.Items.Count == 0)
                 break;
@@ -33,13 +33,13 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger
         }
     }
 
-    public async IAsyncEnumerable<Album> GetAllAlbums()
+    public async IAsyncEnumerable<Album> GetAllAlbums([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         await foreach (var item in GetPagedAsync(c =>
         {
             c.IncludeItemTypes = [BaseItemKind.MusicAlbum];
             c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
-        }))
+        }, cancellationToken))
         {
             if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzReleaseGroup", out var mbID))
                 continue;
@@ -56,13 +56,13 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger
         }
     }
 
-    public async IAsyncEnumerable<Song> GetAllSongs()
+    public async IAsyncEnumerable<Song> GetAllSongs([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         await foreach (var item in GetPagedAsync(c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Audio];
             c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
-        }))
+        }, cancellationToken))
         {
             if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzTrack", out var mbID))
                 continue;
@@ -71,13 +71,13 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger
         }
     }
 
-    public async IAsyncEnumerable<Playlist> GetAllPlaylists()
+    public async IAsyncEnumerable<Playlist> GetAllPlaylists([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         await foreach (var item in GetPagedAsync(c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Playlist];
             c.Fields = [ItemFields.ChildCount];
-        }))
+        }, cancellationToken))
         {
             yield return new(
                 LibraryID: item.Id!.Value.ToString(),
@@ -89,14 +89,14 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger
         }
     }
 
-    public async IAsyncEnumerable<Song> GetContainerSongs(string containerID)
+    public async IAsyncEnumerable<Song> GetContainerSongs(string containerID, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         await foreach (var item in GetPagedAsync(c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Audio];
             c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
             c.ParentId = Guid.Parse(containerID);
-        }))
+        }, cancellationToken))
         {
             if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzTrack", out var mbID))
                 continue;
@@ -105,14 +105,14 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger
         }
     }
 
-    public async IAsyncEnumerable<PlaylistItem> GetPlaylistItems(string playlistID)
+    public async IAsyncEnumerable<PlaylistItem> GetPlaylistItems(string playlistID, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         await foreach (var item in GetPagedAsync(c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Audio];
             c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
             c.ParentId = Guid.Parse(playlistID);
-        }))
+        }, cancellationToken))
         {
             if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzTrack", out var mbID))
                 continue;
@@ -136,15 +136,15 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger
             );
     }
 
-    private Task DeleteItems(IEnumerable<string> ids)
+    private Task DeleteItems(IEnumerable<string> ids, CancellationToken cancellationToken = default)
     {
-        return JellyfinClient.Items.DeleteAsync(r => r.QueryParameters.Ids = [.. ids.Select(i => new Guid?(Guid.Parse(i)))]);
+        return JellyfinClient.Items.DeleteAsync(r => r.QueryParameters.Ids = [.. ids.Select(i => new Guid?(Guid.Parse(i)))], cancellationToken);
     }
 
-    public Task DeletePlaylists(IEnumerable<string> ids) => DeleteItems(ids);
+    public Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default) => DeleteItems(ids, cancellationToken);
 
-    public Task<Stream> GetAudioStream(string songID)
+    public Task<Stream> GetAudioStream(string songID, CancellationToken cancellationToken = default)
     {
-        return JellyfinClient.Audio[Guid.Parse(songID)].Stream.GetAsync()!;
+        return JellyfinClient.Audio[Guid.Parse(songID)].Stream.GetAsync(cancellationToken: cancellationToken)!;
     }
 }

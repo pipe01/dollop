@@ -6,16 +6,17 @@ public interface ILibrary
     IReadOnlyCollection<Song> AllSongs { get; }
     IReadOnlyCollection<Playlist> AllPlaylists { get; }
 
-    Task Refresh();
+    Task Reload(CancellationToken cancellationToken = default);
+    Task WaitForLoad(CancellationToken cancellationToken = default);
 
     Album? LookupAlbum(string id);
     Song? LookupSong(string id);
     Playlist? LookupPlaylist(string id);
 
-    Task<IReadOnlyList<Song>> GetContainerSongs(string containerID);
-    Task<IReadOnlyList<PlaylistItem>> GetPlaylistItems(string playlistID);
+    Task<IReadOnlyList<Song>> GetContainerSongs(string containerID, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PlaylistItem>> GetPlaylistItems(string playlistID, CancellationToken cancellationToken = default);
 
-    Task DeletePlaylists(IEnumerable<string> ids);
+    Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default);
 }
 
 internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
@@ -30,14 +31,30 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
     public IReadOnlyCollection<Song> AllSongs => Songs.Values;
     public IReadOnlyCollection<Playlist> AllPlaylists => Playlists.Values;
 
-    public async Task Refresh()
+    private event Action? Loaded;
+    private bool IsLoaded = false;
+    private readonly SemaphoreSlim ReloadLock = new(1, 1);
+    public async Task Reload(CancellationToken cancellationToken = default)
     {
-        await Task.WhenAll(ReloadAlbums(), ReloadSongs(), ReloadPlaylists());
+        IsLoaded = false;
+
+        await ReloadLock.WaitAsync(cancellationToken);
+        try
+        {
+            await Task.WhenAll(ReloadAlbums(), ReloadSongs(), ReloadPlaylists());
+            IsLoaded = true;
+        }
+        finally
+        {
+            ReloadLock.Release();
+        }
+
+        Loaded?.Invoke();
 
         async Task ReloadAlbums()
         {
             Albums.Clear();
-            await foreach (var album in CurrentProvider.Current!.GetAllAlbums())
+            await foreach (var album in CurrentProvider.Current!.GetAllAlbums(cancellationToken))
             {
                 Albums.Add(album.LibraryID, album);
             }
@@ -45,7 +62,7 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
         async Task ReloadSongs()
         {
             Songs.Clear();
-            await foreach (var song in CurrentProvider.Current!.GetAllSongs())
+            await foreach (var song in CurrentProvider.Current!.GetAllSongs(cancellationToken))
             {
                 Songs.Add(song.LibraryID, song);
             }
@@ -53,10 +70,29 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
         async Task ReloadPlaylists()
         {
             Playlists.Clear();
-            await foreach (var playlist in CurrentProvider.Current!.GetAllPlaylists())
+            await foreach (var playlist in CurrentProvider.Current!.GetAllPlaylists(cancellationToken))
             {
                 Playlists.Add(playlist.LibraryID, playlist);
             }
+        }
+    }
+
+    public async Task WaitForLoad(CancellationToken cancellationToken = default)
+    {
+        if (IsLoaded)
+            return;
+
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnLoaded() => tcs.TrySetResult();
+        Loaded += OnLoaded;
+
+        try
+        {
+            await tcs.Task.WaitAsync(cancellationToken);
+        }
+        finally
+        {
+            Loaded -= OnLoaded;
         }
     }
 
@@ -64,18 +100,19 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
     public Song? LookupSong(string id) => Songs.GetValueOrDefault(id);
     public Playlist? LookupPlaylist(string id) => Playlists.GetValueOrDefault(id);
 
-    public async Task<IReadOnlyList<Song>> GetContainerSongs(string containerID)
+    public async Task<IReadOnlyList<Song>> GetContainerSongs(string containerID, CancellationToken cancellationToken = default)
     {
         if (!ContainerSongs.TryGetValue(containerID, out var songs))
-            ContainerSongs[containerID] = songs = await CurrentProvider.Current!.GetContainerSongs(containerID).ToArrayAsync();
+            ContainerSongs[containerID] = songs = await CurrentProvider.Current!.GetContainerSongs(containerID, cancellationToken).ToArrayAsync(cancellationToken);
 
         return songs;
     }
 
-    public Task<IReadOnlyList<PlaylistItem>> GetPlaylistItems(string playlistID)
+    public Task<IReadOnlyList<PlaylistItem>> GetPlaylistItems(string playlistID, CancellationToken cancellationToken = default)
     {
         throw new NotImplementedException();
     }
 
-    public Task DeletePlaylists(IEnumerable<string> ids) => CurrentProvider.Current!.DeletePlaylists(ids);
+    public Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default)
+        => CurrentProvider.Current!.DeletePlaylists(ids, cancellationToken);
 }

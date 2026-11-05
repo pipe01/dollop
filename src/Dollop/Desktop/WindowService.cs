@@ -31,7 +31,9 @@ public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifeti
                     Task.Run(async () =>
                     {
                         var response = await Router.Handle(e.Message);
-                        SendMessage(response);
+
+                        if (response != null)
+                            SendMessage(response);
                     });
                 })
                 .RegisterInitialContentLoadedHandler((_, _) =>
