@@ -6,17 +6,20 @@ namespace Dollop.Desktop.RPC;
 
 public interface IRouter
 {
-    void GenerateTypes(TypeScriptGenerator generator);
+    event Action<string>? EventMessage;
 
+    void GenerateTypes(TypeScriptGenerator generator);
 
     Task<string?> Handle(string message);
 }
 
 public class Router : IRouter
 {
-    public readonly record struct Controller(string Name, IController Instance, Dictionary<string, ControllerMethod> Methods);
+    public readonly record struct Controller(string Name, IController Instance, Dictionary<string, ControllerMethod> Methods, EventInfo[] Events);
     public readonly record struct ControllerMethod(string Name, MethodInfo Method, MethodParameter[] Parameters, Type ReturnType, bool IsCancellable);
     public readonly record struct MethodParameter(string Name, Type Type);
+
+    public event Action<string>? EventMessage;
 
     private readonly ILogger<Router> Logger;
     private readonly Dictionary<string, Controller> Controllers;
@@ -35,23 +38,53 @@ public class Router : IRouter
             {
                 Name = c.Name,
                 Instance = c,
-                Methods = c.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).ToDictionary(
-                    m => m.Name,
-                    m => new ControllerMethod
-                    {
-                        Name = m.Name,
-                        Method = m,
-                        Parameters = [..
-                            m.GetParameters()
-                            .Where(p => p.ParameterType != typeof(CancellationToken))
-                            .Select(p => new MethodParameter(p.Name!, p.ParameterType))
-                        ],
-                        ReturnType = m.ReturnType,
-                        IsCancellable = m.GetParameters().LastOrDefault()?.ParameterType == typeof(CancellationToken),
-                    }
-                )
+                Methods = c.GetType()
+                    .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                    .Where(m => !m.IsSpecialName)
+                    .ToDictionary(
+                        m => m.Name,
+                        m => new ControllerMethod
+                        {
+                            Name = m.Name,
+                            Method = m,
+                            Parameters = [..
+                                m.GetParameters()
+                                .Where(p => p.ParameterType != typeof(CancellationToken))
+                                .Select(p => new MethodParameter(p.Name!, p.ParameterType))
+                            ],
+                            ReturnType = m.ReturnType,
+                            IsCancellable = m.GetParameters().LastOrDefault()?.ParameterType == typeof(CancellationToken),
+                        }
+                ),
+                Events = c.GetType().GetEvents(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             }
         );
+
+        foreach (var (name, controller) in Controllers)
+        {
+            foreach (var ev in controller.Events)
+            {
+                if (ev.EventHandlerType == typeof(Action))
+                {
+                    ev.AddEventHandler(controller.Instance, () => HandleEvent(null, controller.Name, ev.Name));
+                }
+                else if (ev.EventHandlerType!.IsGenericType && ev.EventHandlerType.GetGenericTypeDefinition() == typeof(Action<>))
+                {
+                    Action<object?> innerHandler = (o) => HandleEvent(o, controller.Name, ev.Name);
+
+                    var resultType = ev.EventHandlerType!.GetGenericArguments()[0];
+
+                    var getterType = typeof(EventHandlerGetter<>).MakeGenericType(resultType);
+                    var handler = getterType.GetMethod(nameof(EventHandlerGetter<>.GetHandler))!.Invoke(null, [innerHandler]) as Delegate;
+
+                    ev.AddEventHandler(controller.Instance, handler);
+                }
+                else
+                {
+                    throw new ArgumentException($"Unsupported event handler type: {ev.EventHandlerType}");
+                }
+            }
+        }
     }
 
     public void GenerateTypes(TypeScriptGenerator generator)
@@ -63,8 +96,19 @@ public class Router : IRouter
 
         generator.GenerateObject(typeof(RPCRequest));
         generator.GenerateObject(typeof(RPCResponse));
+        generator.GenerateObject(typeof(ServerEvent));
         generator.GenerateEnum(typeof(ClientMessageKind));
         generator.GenerateEnum(typeof(ServerMessageKind));
+
+        generator.GenerateControllersMap(Controllers.Values);
+    }
+
+    private void HandleEvent(object? data, string controller, string eventName)
+    {
+        var serverEvent = new ServerEvent(controller, eventName, data);
+        var message = (int)ServerMessageKind.Event + JsonSerializer.Serialize(serverEvent, JsonSerializerOptions);
+
+        EventMessage?.Invoke(message);
     }
 
     public async Task<string?> Handle(string message)
@@ -142,7 +186,12 @@ public class Router : IRouter
             var response = new RPCResponse(requestID, isError, data);
             var responseMessage = JsonSerializer.Serialize(response, JsonSerializerOptions);
 
-            return responseMessage;
+            return (int)ServerMessageKind.Response + responseMessage;
         }
+    }
+
+    private class EventHandlerGetter<T>
+    {
+        public static Action<T> GetHandler(Action<object?> InnerHandler) => o => InnerHandler(o);
     }
 }
