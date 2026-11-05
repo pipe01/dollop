@@ -10,4 +10,6 @@ public interface ILibraryProvider
     IAsyncEnumerable<PlaylistItem> GetPlaylistItems(string playlistID);
 
     Task DeletePlaylists(IEnumerable<string> ids);
+
+    Task<Stream> GetAudioStream(string songID);
 }

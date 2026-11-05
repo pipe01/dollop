@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="LibVLCSharp" Version="3.10.2" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.14" />
     <PackageReference Include="PhotinoX" Version="5.3.5" />
@@ -16,9 +17,7 @@
   </ItemGroup>
 
   <Target Name="BuildPlugins" AfterTargets="Build" Condition="'$(BuildingPlugin)' != 'true'">
-    <MSBuild Projects="..\Dollop.Plugins.Jellyfin\Dollop.Plugins.Jellyfin.csproj"
-            Targets="Publish"
-            Properties="BuildingPlugin=true;Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.Jellyfin\" />
+    <MSBuild Projects="..\Dollop.Plugins.Jellyfin\Dollop.Plugins.Jellyfin.csproj" Targets="Publish" Properties="BuildingPlugin=true;Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.Jellyfin\" />
   </Target>
 
 </Project>

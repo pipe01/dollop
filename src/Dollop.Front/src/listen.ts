@@ -19,9 +19,9 @@ type PayloadOf<K extends EventName> = Extract<
 > extends { [P in K]: infer V } ? V : never;
 
 export async function listen<E extends EventName>(event: E, cb: (data: PayloadOf<E>) => void) {
-  await listenTauri("event", e => {
-    if ((typeof e.payload === "string" && e.payload == event) || event in (e.payload as any)) {
-      cb(typeof e.payload === "string" ? undefined : (e.payload as any)[event]);
-    }
-  });
+  // await listenTauri("event", e => {
+  //   if ((typeof e.payload === "string" && e.payload == event) || event in (e.payload as any)) {
+  //     cb(typeof e.payload === "string" ? undefined : (e.payload as any)[event]);
+  //   }
+  // });
 }

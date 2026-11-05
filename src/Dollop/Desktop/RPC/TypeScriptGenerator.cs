@@ -80,32 +80,34 @@ public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
         {
             var def = type.GetGenericTypeDefinition();
 
-            if (def == typeof(IEnumerable<>))
+            if (def == typeof(IEnumerable<>) || def == typeof(IReadOnlyList<>))
                 return GetTranslatedType(type.GetGenericArguments()[0]) + "[]";
             if (def == typeof(Nullable<>))
                 return ToNullable(GetTranslatedType(type.GetGenericArguments()[0]));
             if (def.FullName!.StartsWith("System.ValueTuple"))
-                return "[" + string.Join(",", type.GetGenericArguments().Select(GetTranslatedType)) + "]";
+                throw new Exception($"Tuples are not supported; on type {type}");
         }
 
         if (PredefinedTypes.TryGetValue(type, out var t))
             return t;
 
-        GenerateObject(type);
-
-        return type.Name;
+        return GenerateObject(type);
     }
 
-    public void GenerateObject(Type type)
+    public string GenerateObject(Type type)
     {
+        string name = type.Name;
+        if (type.IsGenericType)
+            name = name.Replace("`" + type.GenericTypeArguments.Length, "") + "_" + string.Join("", type.GenericTypeArguments.Select(t => t.Name));
+
         if (GeneratedTypes.Contains(type))
-            return;
+            return name;
         GeneratedTypes.Add(type);
 
         var builder = new StringBuilder();
         var typeInfo = SerializerOptions.GetTypeInfo(type);
 
-        builder.AppendLine($"export type {type.Name} = {{");
+        builder.AppendLine($"export type {name} = {{");
 
         foreach (var prop in typeInfo.Properties)
         {
@@ -117,6 +119,8 @@ public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
         builder.AppendLine("}");
 
         Builder.Append(builder);
+
+        return name;
     }
 
     private static string ToNullable(string type) => $"({type} | null | undefined)";

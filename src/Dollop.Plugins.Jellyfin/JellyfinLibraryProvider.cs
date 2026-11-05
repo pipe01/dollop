@@ -142,4 +142,9 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger
     }
 
     public Task DeletePlaylists(IEnumerable<string> ids) => DeleteItems(ids);
+
+    public Task<Stream> GetAudioStream(string songID)
+    {
+        return JellyfinClient.Audio[Guid.Parse(songID)].Stream.GetAsync()!;
+    }
 }

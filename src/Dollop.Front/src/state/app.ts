@@ -1,4 +1,3 @@
-import type { GlobalItemId, State } from "@/generated/types";
 import { defineStore } from "pinia";
 
 export const useAppStore = defineStore("app", {
@@ -9,7 +8,7 @@ export const useAppStore = defineStore("app", {
     };
   },
   actions: {
-    getItemArtUrl(item: { id: GlobalItemId; image_tag?: string | null }, maxSize?: number) {
+    getItemArtUrl(item: { libraryID: string; image_tag?: string | null }, maxSize?: number) {
       const query = new URLSearchParams();
       if (item.image_tag) query.set("tag", item.image_tag);
 
@@ -18,7 +17,7 @@ export const useAppStore = defineStore("app", {
         query.set("maxHeight", String(maxSize));
       }
 
-      return `${this.baseUrl}/Items/${item.id[1]}/Images/Primary?${query}`;
+      return `${this.baseUrl}/Items/${item.libraryID}/Images/Primary?${query}`;
     },
   },
 });

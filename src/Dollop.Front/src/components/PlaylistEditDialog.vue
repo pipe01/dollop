@@ -69,11 +69,10 @@ import { readFile } from "@tauri-apps/plugin-fs";
 
 import FallbackImage from "./FallbackImage.vue";
 
-import { libraryEditPlaylist } from "@commands";
-import type { Playlist } from "@/generated/types.ts";
 import { useAppStore } from "@/state/app.ts";
 import { InfoCircle, Pencil, X } from "@boxicons/vue";
 import { emitter } from "@/events.ts";
+import type { Playlist } from "@/rpc.generated.ts";
 
 defineOptions({
   inheritAttrs: false,
@@ -105,7 +104,7 @@ watch(isOpen, (isOpen) => {
   if (isOpen) {
     showSaveWarning.value = false;
     pickedTitle.value = props.playlist.title;
-    pickedOverview.value = props.playlist.overview;
+    pickedOverview.value = props.playlist.overview ?? "";
     pickedImage.value = undefined;
   }
 });
@@ -164,7 +163,7 @@ async function save() {
   }
 
   try {
-    await libraryEditPlaylist(props.playlist.id, pickedTitle.value, pickedOverview.value);
+    // await libraryEditPlaylist(props.playlist.id, pickedTitle.value, pickedOverview.value);
   } catch (e) {
     console.error(e);
 

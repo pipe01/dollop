@@ -36,7 +36,6 @@ export type Song = {
   artists: string[];
   albumID: string;
   duration: number;
-  playlistItemID?: string;
 }
 export type Playlist = {
   libraryID: string;
@@ -44,6 +43,18 @@ export type Playlist = {
   totalSeconds: number;
   songCount: number;
   overview?: string;
+}
+export type PageWithTotal_Album = {
+  page: Album[];
+  total: number;
+}
+export type PageWithTotal_Song = {
+  page: Song[];
+  total: number;
+}
+export type PageWithTotal_Playlist = {
+  page: Playlist[];
+  total: number;
 }
 export const LibraryController = {
   refresh(): Promise<void> {
@@ -61,14 +72,17 @@ export const LibraryController = {
   deletePlaylists(ids: string[],): Promise<void> {
     return call("LibraryController", "DeletePlaylists", [ids]) as Promise<void>
   },
-  getAlbums(start: number,limit: number,): Promise<[Album[],number]> {
-    return call("LibraryController", "GetAlbums", [start,limit]) as Promise<[Album[],number]>
+  getAlbums(start: number,limit: number,): Promise<PageWithTotal_Album> {
+    return call("LibraryController", "GetAlbums", [start,limit]) as Promise<PageWithTotal_Album>
   },
-  getSongs(start: number,limit: number,): Promise<[Song[],number]> {
-    return call("LibraryController", "GetSongs", [start,limit]) as Promise<[Song[],number]>
+  getSongs(start: number,limit: number,): Promise<PageWithTotal_Song> {
+    return call("LibraryController", "GetSongs", [start,limit]) as Promise<PageWithTotal_Song>
   },
-  getPlaylists(start: number,limit: number,): Promise<[Playlist[],number]> {
-    return call("LibraryController", "GetPlaylists", [start,limit]) as Promise<[Playlist[],number]>
+  getPlaylists(start: number,limit: number,): Promise<PageWithTotal_Playlist> {
+    return call("LibraryController", "GetPlaylists", [start,limit]) as Promise<PageWithTotal_Playlist>
+  },
+  getContainerSongs(containerID: string,): Promise<Song[]> {
+    return call("LibraryController", "GetContainerSongs", [containerID]) as Promise<Song[]>
   },
 }
 export type RPCRequest = {
