@@ -1,3 +1,4 @@
+using Dollop.API;
 using Dollop.Desktop.RPC;
 
 namespace Dollop.Library;

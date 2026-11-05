@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Dollop.Library;
+using Dollop.API;
 using Jellyfin.Sdk;
 using Jellyfin.Sdk.Generated.Items;
 using Jellyfin.Sdk.Generated.Models;

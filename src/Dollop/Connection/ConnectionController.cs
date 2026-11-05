@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Dollop.API;
 using Dollop.Desktop.RPC;
 using Dollop.Library;
 
