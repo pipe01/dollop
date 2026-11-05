@@ -1,4 +1,4 @@
-namespace Dollop.Library;
+namespace Dollop.API;
 
 public interface ILibraryProvider
 {

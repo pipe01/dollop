@@ -1,4 +1,4 @@
-namespace Dollop.Connection;
+namespace Dollop.API;
 
 public class InvalidCredentialsException : Exception
 {

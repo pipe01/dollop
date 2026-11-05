@@ -10,14 +10,17 @@
 
   <ItemGroup>
     <PackageReference Include="LibVLCSharp" Version="3.10.2" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.14" />
     <PackageReference Include="PhotinoX" Version="5.3.5" />
     <PackageReference Include="System.CommandLine" Version="2.0.14" />
   </ItemGroup>
 
-  <Target Name="BuildPlugins" AfterTargets="Build" Condition="'$(BuildingPlugin)' != 'true'">
-    <MSBuild Projects="..\Dollop.Plugins.Jellyfin\Dollop.Plugins.Jellyfin.csproj" Targets="Publish" Properties="BuildingPlugin=true;Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.Jellyfin\" />
+  <ItemGroup>
+    <ProjectReference Include="..\Dollop.API\Dollop.API.csproj" />
+  </ItemGroup>
+
+  <Target Name="BuildPlugins" AfterTargets="Build">
+    <MSBuild Projects="..\Dollop.Plugins.Jellyfin\Dollop.Plugins.Jellyfin.csproj" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.Jellyfin\" />
   </Target>
 
 </Project>

@@ -1,5 +1,5 @@
-using System;
 using System.Reflection;
+using Dollop.API;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Dollop.Plugins;

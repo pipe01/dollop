@@ -1,3 +1,5 @@
+using Dollop.API;
+
 namespace Dollop.Library;
 
 public interface ILibrary

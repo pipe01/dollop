@@ -1,4 +1,4 @@
-﻿using Dollop.Connection;
+﻿using Dollop.API;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Dollop.Plugins.Jellyfin;
