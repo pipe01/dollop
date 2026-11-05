@@ -9,9 +9,9 @@ public interface ILibrary
     Task Reload(CancellationToken cancellationToken = default);
     Task WaitForLoad(CancellationToken cancellationToken = default);
 
-    Album? LookupAlbum(string id);
-    Song? LookupSong(string id);
-    Playlist? LookupPlaylist(string id);
+    Task<Album?> LookupAlbum(string id, CancellationToken cancellationToken = default);
+    Task<Song?> LookupSong(string id, CancellationToken cancellationToken = default);
+    Task<Playlist?> LookupPlaylist(string id, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Song>> GetContainerSongs(string containerID, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<PlaylistItem>> GetPlaylistItems(string playlistID, CancellationToken cancellationToken = default);
@@ -36,11 +36,10 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
     private readonly SemaphoreSlim ReloadLock = new(1, 1);
     public async Task Reload(CancellationToken cancellationToken = default)
     {
-        IsLoaded = false;
-
         await ReloadLock.WaitAsync(cancellationToken);
         try
         {
+            IsLoaded = false;
             await Task.WhenAll(ReloadAlbums(), ReloadSongs(), ReloadPlaylists());
             IsLoaded = true;
         }
@@ -79,12 +78,20 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
 
     public async Task WaitForLoad(CancellationToken cancellationToken = default)
     {
-        if (IsLoaded)
-            return;
-
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         void OnLoaded() => tcs.TrySetResult();
-        Loaded += OnLoaded;
+
+        await ReloadLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (IsLoaded)
+                return;
+            Loaded += OnLoaded;
+        }
+        finally
+        {
+            ReloadLock.Release();
+        }
 
         try
         {
@@ -96,9 +103,21 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
         }
     }
 
-    public Album? LookupAlbum(string id) => Albums.GetValueOrDefault(id);
-    public Song? LookupSong(string id) => Songs.GetValueOrDefault(id);
-    public Playlist? LookupPlaylist(string id) => Playlists.GetValueOrDefault(id);
+    public async Task<Album?> LookupAlbum(string id, CancellationToken cancellationToken = default)
+    {
+        await WaitForLoad(cancellationToken);
+        return Albums.GetValueOrDefault(id);
+    }
+    public async Task<Song?> LookupSong(string id, CancellationToken cancellationToken = default)
+    {
+        await WaitForLoad(cancellationToken);
+        return Songs.GetValueOrDefault(id);
+    }
+    public async Task<Playlist?> LookupPlaylist(string id, CancellationToken cancellationToken = default)
+    {
+        await WaitForLoad(cancellationToken);
+        return Playlists.GetValueOrDefault(id);
+    }
 
     public async Task<IReadOnlyList<Song>> GetContainerSongs(string containerID, CancellationToken cancellationToken = default)
     {

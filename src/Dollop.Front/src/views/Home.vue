@@ -109,6 +109,7 @@ import { emitter } from "@/events";
 import { listen } from "@/listen";
 import { reloadLibrary } from "@/utils";
 import { LibraryController } from "@/rpc.generated";
+import { throttle } from "lodash";
 
 const app = useAppStore();
 
@@ -116,13 +117,16 @@ const showRightPanel = ref(false);
 
 LibraryController.reload();
 
+const throttledReload = throttle(() => {
+  reloadLibrary();
+
+  emitter.emit("toast", { message: "Reloaded library", severity: "info", duration: 1500 });
+}, 2500);
 useEventListener(window, "keydown", async (e) => {
   if (e.key == "F5") {
     if (e.ctrlKey) location.reload();
 
-    await reloadLibrary();
-
-    emitter.emit("toast", { message: "Reloaded library", severity: "info", duration: 1500 });
+    throttledReload();
   }
 });
 
