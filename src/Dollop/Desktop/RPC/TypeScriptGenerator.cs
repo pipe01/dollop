@@ -39,10 +39,12 @@ public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
 
             builder.Append($"{param.Name}: {type},");
         }
+        if (method.IsCancellable)
+            builder.Append("abort?: AbortSignal");
         builder.AppendLine($"): Promise<{returnType}> {{");
 
         var argNames = string.Join(',', method.Parameters.Select(p => p.Name));
-        builder.AppendLine($"""    return call("{controller}", "{method.Name}", [{argNames}]) as Promise<{returnType}>""");
+        builder.AppendLine($"""    return call("{controller}", "{method.Name}", [{argNames}]{(method.IsCancellable ? ", abort" : "")}) as Promise<{returnType}>""");
 
         builder.AppendLine("  },");
     }
@@ -91,6 +93,9 @@ public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
         if (PredefinedTypes.TryGetValue(type, out var t))
             return t;
 
+        if (type.IsEnum)
+            return GenerateEnum(type);
+
         return GenerateObject(type);
     }
 
@@ -121,6 +126,23 @@ public class TypeScriptGenerator(JsonSerializerOptions SerializerOptions)
         Builder.Append(builder);
 
         return name;
+    }
+
+    public string GenerateEnum(Type type)
+    {
+        if (GeneratedTypes.Contains(type))
+            return type.Name;
+
+        Builder.AppendLine($"export enum {type.Name} {{");
+
+        foreach (var field in type.GetFields().Where(f => !f.IsSpecialName))
+        {
+            Builder.AppendLine($"  {field.Name} = {(int)field.GetValue(null)!},");
+        }
+
+        Builder.AppendLine("}");
+
+        return type.Name;
     }
 
     private static string ToNullable(string type) => $"({type} | null | undefined)";

@@ -38,8 +38,8 @@ export function isPlaylist(item: JellyfinItem): item is Playlist {
   return "overview" in item;
 }
 
-export async function reloadLibrary() {
-  await LibraryController.refresh();
+export function reloadLibrary() {
+  LibraryController.reload();
 
   emitter.emit("reload");
 }

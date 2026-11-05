@@ -57,8 +57,8 @@ export type PageWithTotal_Playlist = {
   total: number;
 }
 export const LibraryController = {
-  refresh(): Promise<void> {
-    return call("LibraryController", "Refresh", []) as Promise<void>
+  reload(abort?: AbortSignal): Promise<void> {
+    return call("LibraryController", "Reload", [], abort) as Promise<void>
   },
   lookupAlbum(id: string,): Promise<Album> {
     return call("LibraryController", "LookupAlbum", [id]) as Promise<Album>
@@ -69,8 +69,8 @@ export const LibraryController = {
   lookupPlaylist(id: string,): Promise<Playlist> {
     return call("LibraryController", "LookupPlaylist", [id]) as Promise<Playlist>
   },
-  deletePlaylists(ids: string[],): Promise<void> {
-    return call("LibraryController", "DeletePlaylists", [ids]) as Promise<void>
+  deletePlaylists(ids: string[],abort?: AbortSignal): Promise<void> {
+    return call("LibraryController", "DeletePlaylists", [ids], abort) as Promise<void>
   },
   getAlbums(start: number,limit: number,): Promise<PageWithTotal_Album> {
     return call("LibraryController", "GetAlbums", [start,limit]) as Promise<PageWithTotal_Album>
@@ -81,8 +81,8 @@ export const LibraryController = {
   getPlaylists(start: number,limit: number,): Promise<PageWithTotal_Playlist> {
     return call("LibraryController", "GetPlaylists", [start,limit]) as Promise<PageWithTotal_Playlist>
   },
-  getContainerSongs(containerID: string,): Promise<Song[]> {
-    return call("LibraryController", "GetContainerSongs", [containerID]) as Promise<Song[]>
+  getContainerSongs(containerID: string,abort?: AbortSignal): Promise<Song[]> {
+    return call("LibraryController", "GetContainerSongs", [containerID], abort) as Promise<Song[]>
   },
 }
 export type RPCRequest = {
@@ -95,4 +95,12 @@ export type RPCResponse = {
   requestID: number;
   isError: boolean;
   data?: any;
+}
+export enum ClientMessageKind {
+  Request = 0,
+  Cancel = 1,
+}
+export enum ServerMessageKind {
+  Response = 9,
+  Event = 8,
 }
