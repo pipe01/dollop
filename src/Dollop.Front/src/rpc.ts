@@ -1,10 +1,9 @@
-import { ClientMessageKind, type RPCRequest, type RPCResponse } from "./rpc.generated";
+import type { Emitter } from "mitt";
+import { ClientMessageKind, Controllers, ServerMessageKind, type RPCRequest, type RPCResponse, type ServerEvent } from "./rpc.generated";
 
 let requestCounter = 0;
 
 const pendingCalls = new Map<number, (r: RPCResponse) => void>();
-
-
 
 export class RPCError extends Error {
     constructor(message: string) {
@@ -13,16 +12,32 @@ export class RPCError extends Error {
     }
 }
 
+const asciiZero = "0".charCodeAt(0);
+
 window.external.receiveMessage(msg => {
-    const response = JSON.parse(msg) as RPCResponse;
+    const messageKind = (msg.charCodeAt(0) - asciiZero) as ServerMessageKind;
 
-    const handler = pendingCalls.get(response.requestID);
-    if (handler) {
-        pendingCalls.delete(response.requestID);
+    switch (messageKind) {
+        case ServerMessageKind.Response:
+            const response = JSON.parse(msg.slice(1)) as RPCResponse;
 
-        handler(response);
-    } else {
-        console.warn(`Got response for unknown request ID ${response.requestID}`);
+            const handler = pendingCalls.get(response.requestID);
+            if (handler) {
+                pendingCalls.delete(response.requestID);
+
+                handler(response);
+            } else {
+                console.warn(`Got response for unknown request ID ${response.requestID}`);
+            }
+            break;
+
+        case ServerMessageKind.Event:
+            const event = JSON.parse(msg.slice(1)) as ServerEvent;
+            const controller = Controllers[event.controller as keyof typeof Controllers];
+
+            if ("events" in controller)
+                (controller.events as Emitter<any>).emit(event.event, event.data);
+            break;
     }
 });
 

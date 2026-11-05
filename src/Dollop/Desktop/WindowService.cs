@@ -50,6 +50,8 @@ public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifeti
                 Window.Initialize();
             });
 
+            Router.EventMessage += msg => Window.SendWebMessage(msg);
+
             App.Run();
             Window = null;
 
