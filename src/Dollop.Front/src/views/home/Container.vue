@@ -231,14 +231,12 @@ import { formatDuration, formatDurationShort, isAlbum, isPlaylist, ItemKind, rel
 import { useAppStore } from "@/state/app";
 import { emitter, useEmitterOn } from "@/events";
 import FallbackImage from "@/components/FallbackImage.vue";
-import { LibraryController, type Playlist } from "@/rpc.generated";
+import { LibraryController, PlayerController, type Playlist } from "@/rpc.generated";
 
 const props = defineProps<{
   id: string;
   kind: ItemKind;
 }>();
-
-console.log(props.id, ItemKind[props.kind]);
 
 const router = useRouter();
 const app = useAppStore();
@@ -326,6 +324,7 @@ async function startPlaySong(index: number) {
   const song = songs.value?.[index];
 
   if (song) {
+    PlayerController.playSong(song.libraryID);
     // TODO: play song
     // await playerSetContext(
     //   globalId.value,
