@@ -27,7 +27,7 @@ window.external.receiveMessage(msg => {
 
                 handler(response);
             } else {
-                console.warn(`Got response for unknown request ID ${response.requestID}`);
+                console.warn(`Got response for unknown request ID ${response.requestID}`, response.data);
             }
             break;
 

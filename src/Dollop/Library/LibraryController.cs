@@ -9,9 +9,9 @@ internal class LibraryController(ILibrary Library) : IController
         return Library.Reload(cancellationToken);
     }
 
-    public Album? LookupAlbum(string id) => Library.LookupAlbum(id);
-    public Song? LookupSong(string id) => Library.LookupSong(id);
-    public Playlist? LookupPlaylist(string id) => Library.LookupPlaylist(id);
+    public Task<Album?> LookupAlbum(string id, CancellationToken cancellationToken = default) => Library.LookupAlbum(id, cancellationToken);
+    public Task<Song?> LookupSong(string id, CancellationToken cancellationToken = default) => Library.LookupSong(id, cancellationToken);
+    public Task<Playlist?> LookupPlaylist(string id, CancellationToken cancellationToken = default) => Library.LookupPlaylist(id, cancellationToken);
 
     public Task DeletePlaylists(string[] ids, CancellationToken cancellationToken = default) => Library.DeletePlaylists(ids, cancellationToken);
 
