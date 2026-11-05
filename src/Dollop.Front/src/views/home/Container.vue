@@ -1,7 +1,7 @@
 <template>
   <div v-if="!loadingContainer && !container" class="flex h-full flex-col items-center justify-center">
     <AlertCircle size="xl" />
-    <h1 class="mt-6 text-3xl font-bold">Couldn't find that {{ kind.toLocaleLowerCase() }}</h1>
+    <h1 class="mt-6 text-3xl font-bold">Couldn't find that {{ ItemKind[props.kind].toLocaleLowerCase() }}</h1>
     <h2 class="mt-2">Search for something else?</h2>
   </div>
   <div v-else class="min-h-0 overflow-auto pb-50">
@@ -70,7 +70,7 @@
         </div>
       </div>
 
-      <ContextMenuRoot v-for="i in container?.songCount ?? 15" :key="songs?.[i - 1]?.id[1] ?? ''">
+      <ContextMenuRoot v-for="i in container?.songCount ?? 15" :key="songs?.[i - 1]?.libraryID ?? ''">
         <ContextMenuTrigger>
           <div
             class="group grid h-14 grid-cols-[3em_1fr_auto] rounded-sm font-medium hover:bg-white/15 data-selected:bg-white/35"
@@ -85,7 +85,7 @@
             :data-selected="!loadingSongs && selectedSongIndices.has(i - 1) ? true : undefined"
             :data-playing="
               songs?.[i - 1] &&
-              app.playerState?.current_track?.id[1] == songs[i - 1].id[1] &&
+              app.playerState?.current_track?.id[1] == songs[i - 1].libraryID &&
               isEqual(app.playerState.current_context, container!.libraryID)
                 ? true
                 : undefined
@@ -170,7 +170,7 @@
               Add to queue
             </ContextMenuItem>
 
-            <ContextMenuSeparator class="my-2 border-b border-white/20" />
+            <!-- <ContextMenuSeparator class="my-2 border-b border-white/20" />
 
             <ContextMenuSub>
               <ContextMenuSubTrigger class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10">
@@ -189,7 +189,7 @@
                   </ContextMenuItem>
                 </ContextMenuSubContent>
               </ContextMenuPortal>
-            </ContextMenuSub>
+            </ContextMenuSub> -->
           </ContextMenuContent>
         </ContextMenuPortal>
       </ContextMenuRoot>
@@ -231,12 +231,14 @@ import { formatDuration, formatDurationShort, isAlbum, isPlaylist, ItemKind, rel
 import { useAppStore } from "@/state/app";
 import { emitter, useEmitterOn } from "@/events";
 import FallbackImage from "@/components/FallbackImage.vue";
-import { LibraryController } from "@/rpc.generated";
+import { LibraryController, type Playlist } from "@/rpc.generated";
 
 const props = defineProps<{
   id: string;
   kind: ItemKind;
 }>();
+
+console.log(props.id, ItemKind[props.kind]);
 
 const router = useRouter();
 const app = useAppStore();
@@ -248,8 +250,6 @@ const coverUrl = ref<string>();
 onUnmounted(() => {
   if (coverUrl.value) URL.revokeObjectURL(coverUrl.value);
 });
-
-const globalId = computed<GlobalItemId>(() => [props.kind, props.id]);
 
 const reloadCounter = ref(0);
 emitter.on("reload", () => {
@@ -280,7 +280,7 @@ const songs = computedAsync(
   async () => {
     reloadCounter.value;
 
-    return reactive(await librcon(props.id));
+    return reactive(await LibraryController.getContainerSongs(props.id));
   },
   null,
   loadingSongs,
@@ -326,23 +326,24 @@ async function startPlaySong(index: number) {
   const song = songs.value?.[index];
 
   if (song) {
-    await playerSetContext(
-      globalId.value,
-      songs.value!.findIndex((s) => s.id[1] == song.id[1]),
-    );
+    // TODO: play song
+    // await playerSetContext(
+    //   globalId.value,
+    //   songs.value!.findIndex((s) => s.id[1] == song.id[1]),
+    // );
   }
 }
 
 const itemsContainerEl = useTemplateRef("itemsContainer");
 const selectedSongIndices = reactive(new Set<number>());
-const selectedSongIds = computed(() => [...selectedSongIndices].map((i) => songs.value![i].id[1]));
+const selectedSongIds = computed(() => [...selectedSongIndices].map((i) => songs.value![i].libraryID));
 const selectedSongs = computed(() => [...selectedSongIndices].map((i) => songs.value![i]));
 
 function selectIds(ids: string[]) {
   if (!songs.value) return;
 
   for (const id of ids) {
-    const index = songs.value.findIndex((s) => s.id[1] == id);
+    const index = songs.value.findIndex((s) => s.libraryID == id);
     if (index >= 0) selectedSongIndices.add(index);
   }
 }
@@ -399,7 +400,8 @@ async function addToQueue() {
   for (const songIndex of [...selectedSongIndices].sort((a, b) => a - b)) {
     const song = songs.value[songIndex];
 
-    await playerEnqueueSong(song.id);
+    // TODO: play song
+    // await playerEnqueueSong(song.id);
   }
 
   emitter.emit("toast", { message: "Added to queue", severity: "info" });
@@ -408,7 +410,8 @@ async function addToQueue() {
 async function addToPlaylist(playlist: Playlist) {
   if (!songs.value) return;
 
-  await libraryDoPlaylistAction(playlist.id, { AddSongs: selectedSongIds.value });
+  // TODO: add songs to playlist
+  // await libraryDoPlaylistAction(playlist.id, { AddSongs: selectedSongIds.value });
 
   emitter.emit("toast", { message: `Added to ${playlist.title}`, severity: "info" });
 }
@@ -417,28 +420,30 @@ async function createPlaylist() {
   if (!songs.value || selectedSongs.value.length == 0) return;
 
   const title = selectedSongs.value[0].title;
-  const playlist = await libraryCreatePlaylist(
-    title,
-    selectedSongs.value.map((s) => s.id),
-  );
+  // TODO: create playlist
+  // const playlist = await libraryCreatePlaylist(
+  //   title,
+  //   selectedSongs.value.map((s) => s.id),
+  // );
 
   // Emit reload event without clearing cache, which will only reload the playlists since the
   // backend clears that cache when creating a playlist
   emitter.emit("reload");
 
-  toast(`Created ${title}`, "info", { name: "playlist", params: { id: playlist.id[1] } });
+  // toast(`Created ${title}`, "info", { name: "playlist", params: { id: playlist.id[1] } });
 }
 
 async function removeFromPlaylist() {
   if (!songs.value || !container.value || isAlbum(container.value)) return;
 
   const toRemove = selectedSongIds.value;
-  await libraryDoPlaylistAction(container.value.id, {
-    RemoveSongs: [...selectedSongIndices].map((i) => songs.value![i].playlist_item_id!),
-  });
+  // TODO: remove songs from playlist
+  // await libraryDoPlaylistAction(container.value.id, {
+  //   RemoveSongs: [...selectedSongIndices].map((i) => songs.value![i].playlist_item_id!),
+  // });
 
   container.value = { ...container.value, songCount: container.value.songCount - toRemove.length };
-  songs.value = songs.value.filter((s) => !toRemove.includes(s.id[1]));
+  // songs.value = songs.value.filter((s) => !toRemove.includes(s.id[1]));
 
   selectedSongIndices.clear();
 }
@@ -521,9 +526,10 @@ async function onDragEnd(_e: DragEvent, _index: number) {
 
     const song = songs.value[index];
 
-    await libraryDoPlaylistAction(container.value!.id, {
-      MoveSong: [song.playlist_item_id!, newIndex],
-    });
+    // TODO: move playlist song
+    // await libraryDoPlaylistAction(container.value!.id, {
+    //   MoveSong: [song.playlist_item_id!, newIndex],
+    // });
 
     for (let j = 0; j < selectedIndices.length; j++) {
       if (selectedIndices[j] > index && selectedIndices[j] < newIndex) {
@@ -560,12 +566,13 @@ const providerIdNames: Record<string, string> = {
 };
 
 function toClipboard(kind: string) {
-  const ids = selectedSongs.value.map((s) => s.provider_ids[kind]).filter(Boolean);
-  const data = ids.join("\n");
+  // TODO: copy external IDs to clipboard
+  // const ids = selectedSongs.value.map((s) => s.provider_ids[kind]).filter(Boolean);
+  // const data = ids.join("\n");
 
-  navigator.clipboard.writeText(data);
+  // navigator.clipboard.writeText(data);
 
-  emitter.emit("toast", { message: `Copied to clipboard`, severity: "info" });
+  // emitter.emit("toast", { message: `Copied to clipboard`, severity: "info" });
 }
 
 const showEditDialog = ref(false);
@@ -575,7 +582,7 @@ async function onEditedPlaylist() {
 }
 
 useEmitterOn("deleted", item => {
-  if (isEqual(item.id, container.value?.id)) {
+  if (item.libraryID == container.value?.libraryID) {
     router.push("/home");
   }
 })

@@ -12,6 +12,9 @@ public interface ILibrary
     Song? LookupSong(string id);
     Playlist? LookupPlaylist(string id);
 
+    Task<IReadOnlyList<Song>> GetContainerSongs(string containerID);
+    Task<IReadOnlyList<PlaylistItem>> GetPlaylistItems(string playlistID);
+
     Task DeletePlaylists(IEnumerable<string> ids);
 }
 
@@ -60,6 +63,19 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
     public Album? LookupAlbum(string id) => Albums.GetValueOrDefault(id);
     public Song? LookupSong(string id) => Songs.GetValueOrDefault(id);
     public Playlist? LookupPlaylist(string id) => Playlists.GetValueOrDefault(id);
+
+    public async Task<IReadOnlyList<Song>> GetContainerSongs(string containerID)
+    {
+        if (!ContainerSongs.TryGetValue(containerID, out var songs))
+            ContainerSongs[containerID] = songs = await CurrentProvider.Current!.GetContainerSongs(containerID).ToArrayAsync();
+
+        return songs;
+    }
+
+    public Task<IReadOnlyList<PlaylistItem>> GetPlaylistItems(string playlistID)
+    {
+        throw new NotImplementedException();
+    }
 
     public Task DeletePlaylists(IEnumerable<string> ids) => CurrentProvider.Current!.DeletePlaylists(ids);
 }

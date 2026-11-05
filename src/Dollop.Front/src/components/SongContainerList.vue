@@ -83,18 +83,18 @@ async function loadMoreItems() {
     console.log(`Loading more items, currently have ${allItems.value.length} out of ${totalItemsCount.value}`);
 
     const itemsPerPage = 25;
-    const [items, totalCount] =
+    const { page, total } =
       props.kind == ItemKind.Album
         ? await LibraryController.getAlbums(allItems.value.length, itemsPerPage)
         : await LibraryController.getPlaylists(allItems.value.length, itemsPerPage);
 
-    totalItemsCount.value = totalCount;
-    lastSeenCount.value = totalCount;
+    totalItemsCount.value = total;
+    lastSeenCount.value = total;
 
-    console.log(`Got ${items.length}, total is ${totalCount}`);
+    console.log(`Got ${page.length}, total is ${total}`);
 
-    allItems.value.push(...items);
-    doneLoading.value = allItems.value.length >= totalCount;
+    allItems.value.push(...page);
+    doneLoading.value = allItems.value.length >= total;
   } finally {
     isLoading = false;
   }

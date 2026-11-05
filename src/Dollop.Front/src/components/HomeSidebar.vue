@@ -38,8 +38,8 @@
       >
         <router-link
           class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6 active:hover:bg-black"
-          :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.id[1] } }"
-          :data-playing="isEqual(app.playerState?.current_context, item.id) ? true : undefined"
+          :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.libraryID } }"
+          :data-playing="isEqual(app.playerState?.current_context, item.libraryID) ? true : undefined"
           active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30!"
           data-testid="sidebar-album"
         >
@@ -93,11 +93,10 @@ import { Play } from "@boxicons/vue";
 import SongContainerList from "./SongContainerList.vue";
 import SmallSearchBox from "@/components/SmallSearchBox.vue";
 
-import { isAlbum, isPlaylist } from "@/utils";
+import { isAlbum, isPlaylist, ItemKind } from "@/utils";
 import MatchHighlighter from "./MatchHighlighter.ts";
 import { useAppStore } from "@/state/app.ts";
 
-import type { ItemKind } from "@/generated/types";
 import PlaylistContextMenu from "./contextMenu/PlaylistContextMenu.vue";
 import FallbackImage from "./FallbackImage.vue";
 
@@ -108,8 +107,8 @@ const app = useAppStore();
 const currentTab = ref<Tab>("Albums");
 
 const tabToKind: Record<Tab, ItemKind> = {
-  Albums: "Album",
-  Playlists: "Playlist",
+  Albums: ItemKind.Album,
+  Playlists: ItemKind.Playlist,
 };
 
 const searchQuery = ref<string>();
