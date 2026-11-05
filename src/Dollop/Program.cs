@@ -1,5 +1,6 @@
 ﻿using System.CommandLine;
 using System.Text.Json;
+using Dollop.Audio;
 using Dollop.Connection;
 using Dollop.Desktop;
 using Dollop.Desktop.RPC;
@@ -60,6 +61,7 @@ static class Program
             .AddSingleton<ILibrary, Library.Library>()
             .AddSingleton<IController, ConnectionController>()
             .AddSingleton<IController, LibraryController>()
+            .AddSingleton<IController, PlayerController>()
             .AddSingleton<CurrentLibraryProvider>()
             ;
 

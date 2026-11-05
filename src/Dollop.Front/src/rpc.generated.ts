@@ -90,6 +90,11 @@ export const LibraryController = {
     Loaded: boolean,
   }>(),
 }
+export const PlayerController = {
+  playSong(id: string,): Promise<void> {
+    return call("PlayerController", "PlaySong", [id]) as Promise<void>
+  },
+}
 export type RPCRequest = {
   requestID: number;
   controller: string;
@@ -117,4 +122,5 @@ export enum ServerMessageKind {
 export const Controllers = {
   "ConnectionController": ConnectionController,
   "LibraryController": LibraryController,
+  "PlayerController": PlayerController,
 }
