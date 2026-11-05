@@ -4,9 +4,15 @@ namespace Dollop.Library;
 
 internal class LibraryController(ILibrary Library) : IController
 {
-    public Task Reload(CancellationToken cancellationToken = default)
+    public event Action<bool>? Loaded;
+    private bool IsFirstLoad = true;
+
+    public async Task Reload(CancellationToken cancellationToken = default)
     {
-        return Library.Reload(cancellationToken);
+        await Library.Reload(cancellationToken);
+
+        Loaded?.Invoke(IsFirstLoad);
+        IsFirstLoad = false;
     }
 
     public Task<Album?> LookupAlbum(string id, CancellationToken cancellationToken = default) => Library.LookupAlbum(id, cancellationToken);

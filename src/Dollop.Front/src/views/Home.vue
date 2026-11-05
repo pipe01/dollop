@@ -116,17 +116,16 @@ const app = useAppStore();
 const showRightPanel = ref(false);
 
 LibraryController.reload();
+LibraryController.events.on("Loaded", isFirst => {
+  if (!isFirst)
+    emitter.emit("toast", { message: "Reloaded library", severity: "info", duration: 1500 });
+});
 
-const throttledReload = throttle(() => {
-  reloadLibrary();
-
-  emitter.emit("toast", { message: "Reloaded library", severity: "info", duration: 1500 });
-}, 2500);
+const throttledReload = throttle(reloadLibrary, 2500);
 useEventListener(window, "keydown", async (e) => {
   if (e.key == "F5") {
     if (e.ctrlKey) location.reload();
-
-    throttledReload();
+    else throttledReload();
   }
 });
 

@@ -62,14 +62,14 @@ export const LibraryController = {
   reload({abort}: {abort?: AbortSignal} = {}): Promise<void> {
     return call("LibraryController", "Reload", [], abort) as Promise<void>
   },
-  lookupAlbum(id: string,): Promise<Album> {
-    return call("LibraryController", "LookupAlbum", [id]) as Promise<Album>
+  lookupAlbum(id: string,{abort}: {abort?: AbortSignal} = {}): Promise<Album> {
+    return call("LibraryController", "LookupAlbum", [id], abort) as Promise<Album>
   },
-  lookupSong(id: string,): Promise<Song> {
-    return call("LibraryController", "LookupSong", [id]) as Promise<Song>
+  lookupSong(id: string,{abort}: {abort?: AbortSignal} = {}): Promise<Song> {
+    return call("LibraryController", "LookupSong", [id], abort) as Promise<Song>
   },
-  lookupPlaylist(id: string,): Promise<Playlist> {
-    return call("LibraryController", "LookupPlaylist", [id]) as Promise<Playlist>
+  lookupPlaylist(id: string,{abort}: {abort?: AbortSignal} = {}): Promise<Playlist> {
+    return call("LibraryController", "LookupPlaylist", [id], abort) as Promise<Playlist>
   },
   deletePlaylists(ids: string[],{abort}: {abort?: AbortSignal} = {}): Promise<void> {
     return call("LibraryController", "DeletePlaylists", [ids], abort) as Promise<void>
@@ -86,6 +86,9 @@ export const LibraryController = {
   getContainerSongs(containerID: string,{abort}: {abort?: AbortSignal} = {}): Promise<Song[]> {
     return call("LibraryController", "GetContainerSongs", [containerID], abort) as Promise<Song[]>
   },
+  events: mitt<{
+    Loaded: boolean,
+  }>(),
 }
 export type RPCRequest = {
   requestID: number;
