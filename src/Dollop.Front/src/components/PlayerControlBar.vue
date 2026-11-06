@@ -42,7 +42,6 @@ import PlayPauseButton from "../components/PlayPauseButton.vue";
 import TimeBar from "../components/TimeBar.vue";
 
 import ControlBarAction from "./ControlBarAction.vue";
-import type { LoadState } from "@/generated/types.ts";
 import { Repeat, Shuffle, SkipNext, SkipPrevious } from "@boxicons/vue";
 
 defineEmits<{
@@ -55,7 +54,7 @@ defineEmits<{
 
 const props = defineProps<{
   playing: boolean;
-  loadState: LoadState;
+  loadState: string;
   stateUpdateTime: number;
   currentDuration?: number;
   currentPosition?: number;

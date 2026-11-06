@@ -57,24 +57,23 @@
       </div>
 
       <PlayerControlBar
-        v-if="app.playerState"
-        :playing="app.playerState.playing"
-        :current-duration="app.playerState.current_track?.duration"
-        :current-position="playbackPosition.position"
-        :state-update-time="playbackPosition.updatedAt"
-        :load-state="app.playerState.load_state"
-        @pause="'TODO:'"
-        @play="'TODO:'"
+        :playing="playing"
+        :current-duration="400"
+        :current-position="0"
+        :state-update-time="123123"
+        :load-state="''"
+        @pause="PlayerController.setPaused(true), playing = false"
+        @play="PlayerController.setPaused(false), playing = true"
         @next="'TODO:'"
         @previous="'TODO:'"
         @seek="onSeek"
-        :can-play="!!app.playerState.current_track"
-        :can-shuffle="!!app.playerState.current_track"
-        :can-previous="!!app.playerState.current_track"
-        :can-next="!!app.playerState.current_track"
-        :can-repeat="!!app.playerState.current_track"
-        :can-seek="app.playerState.load_state == 'Loaded'"
-        :is-repeat="app.playerState.is_looping"
+        :can-play="true"
+        :can-shuffle="false"
+        :can-previous="false"
+        :can-next="false"
+        :can-repeat="false"
+        :can-seek="true"
+        :is-repeat="false"
         v-on:update:is-repeat="setLooping"
       />
 
@@ -108,12 +107,14 @@ import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
 import { listen } from "@/listen";
 import { reloadLibrary } from "@/utils";
-import { LibraryController } from "@/rpc.generated";
+import { LibraryController, PlayerController } from "@/rpc.generated";
 import { throttle } from "lodash";
 
 const app = useAppStore();
 
 const showRightPanel = ref(false);
+
+const playing = ref(true);
 
 LibraryController.reload();
 LibraryController.events.on("Loaded", isFirst => {
