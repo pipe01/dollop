@@ -145,6 +145,6 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger
 
     public Task<Stream> GetAudioStream(string songID, CancellationToken cancellationToken = default)
     {
-        return JellyfinClient.Audio[Guid.Parse(songID)].StreamWithContainer("mp3").GetAsync(cancellationToken: cancellationToken)!;
+        return JellyfinClient.Audio[Guid.Parse(songID)].StreamWithContainer("opus").GetAsync(cancellationToken: cancellationToken)!;
     }
 }

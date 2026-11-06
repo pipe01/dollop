@@ -10,6 +10,6 @@ public class PlayerController(IPlayer Player, CurrentLibraryProvider Library) : 
     {
         var stream = await Library.Current!.GetAudioStream(id);
 
-        Player.Play(stream);
+        Player.Play(new BufferingStream(stream));
     }
 }
