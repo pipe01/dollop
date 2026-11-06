@@ -41,9 +41,12 @@ class BufferingStream(Stream Inner) : Stream
     {
         ReadUntil(Position + count);
 
-        int read = Inner.Read(buffer, offset, count);
-        _position += read;
-        return read;
+        // int read = Inner.Read(buffer, offset, count);
+        ReadOnlySpan<byte> data = Buffer.WrittenSpan[(int)_position..((int)_position + count)];
+        data.CopyTo(buffer.AsSpan()[offset..(offset + count)]);
+
+        _position += count;
+        return count;
     }
 
     public override long Seek(long offset, SeekOrigin origin)

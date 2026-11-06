@@ -37,12 +37,10 @@
 import { computed } from "vue";
 import { LoaderDots, Pause, Play } from "@boxicons/vue";
 
-import type { LoadState } from "@/generated/types";
-
 const props = defineProps<{
   disabled: boolean;
   playing: boolean;
-  loadState: LoadState;
+  loadState: string;
 }>();
 
 const radius = 90;

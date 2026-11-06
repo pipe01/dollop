@@ -94,6 +94,9 @@ export const PlayerController = {
   playSong(id: string,): Promise<void> {
     return call("PlayerController", "PlaySong", [id]) as Promise<void>
   },
+  setPaused(paused: boolean,): Promise<void> {
+    return call("PlayerController", "SetPaused", [paused]) as Promise<void>
+  },
 }
 export type RPCRequest = {
   requestID: number;

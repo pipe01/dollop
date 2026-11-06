@@ -12,4 +12,8 @@ public class PlayerController(IPlayer Player, CurrentLibraryProvider Library) : 
 
         Player.Play(new BufferingStream(stream));
     }
+
+    public void SetPaused(bool paused) => Player.IsPaused = paused;
+
+    public void SetVolume(float volume) => Player.Volume = volume;
 }
