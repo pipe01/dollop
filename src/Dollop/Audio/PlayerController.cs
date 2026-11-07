@@ -8,7 +8,7 @@ public class PlayerController(IPlayer Player, CurrentLibraryProvider Library) : 
 {
     public async Task PlaySong(string id)
     {
-        var stream = await Library.Current!.GetAudioStream(id);
+        var stream = await Library.Current!.GetAudioStream(id, Player.SupportedFormats);
 
         Player.Play(new BufferingStream(stream));
     }

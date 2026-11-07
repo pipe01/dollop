@@ -11,7 +11,7 @@ public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvi
     public string ID => "jellyfin";
     public string Name => "Jellyfin";
 
-    private static JellyfinApiClient GetClient(string url, string? accessToken)
+    private static (JellyfinApiClient, IRequestAdapter) GetClient(string url, string? accessToken)
     {
         var sdkSettings = new JellyfinSdkSettings();
         var authProvider = new JellyfinAuthenticationProvider(sdkSettings);
@@ -22,14 +22,14 @@ public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvi
         sdkSettings.SetServerUrl(url);
         sdkSettings.SetAccessToken(accessToken);
 
-        return apiClient;
+        return (apiClient, requestAdapter);
     }
 
     public async Task<bool> CheckURLAsync(string url, CancellationToken cancellationToken = default)
     {
         Logger.LogDebug("Checking Jellyfin server at {}", url);
 
-        var client = GetClient(url, null);
+        var (client, _) = GetClient(url, null);
 
         try
         {
@@ -47,7 +47,7 @@ public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvi
     {
         Logger.LogDebug("Logging into Jellyfin server at {}", url);
 
-        var client = GetClient(url, null);
+        var (client, _) = GetClient(url, null);
 
         AuthenticationResult? result;
 
@@ -77,7 +77,7 @@ public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvi
     {
         Logger.LogDebug("Getting library for server at {}", url);
 
-        var client = GetClient(url, authToken);
+        var (client, requestAdapter) = GetClient(url, authToken);
 
         try
         {
@@ -91,6 +91,6 @@ public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvi
                 throw new UnsuccessfulHTTPResponseException(e.ResponseStatusCode);
         }
 
-        return new JellyfinLibraryProvider(client, LoggerProvider.CreateLogger(nameof(JellyfinLibraryProvider)));
+        return new JellyfinLibraryProvider(client, requestAdapter, LoggerProvider.CreateLogger(nameof(JellyfinLibraryProvider)));
     }
 }

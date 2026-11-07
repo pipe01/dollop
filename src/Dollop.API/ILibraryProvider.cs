@@ -11,5 +11,5 @@ public interface ILibraryProvider
 
     Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default);
 
-    Task<Stream> GetAudioStream(string songID, CancellationToken cancellationToken = default);
+    Task<Stream> GetAudioStream(string songID, AudioFormat[]? supportedFormats, CancellationToken cancellationToken = default);
 }
