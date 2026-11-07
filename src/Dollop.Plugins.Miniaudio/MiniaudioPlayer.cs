@@ -1,81 +1,68 @@
-using System.Diagnostics;
 using Dollop.API;
-using MiniAudioEx.Core.AdvancedAPI;
-using MiniAudioEx.Native;
-using NLayer;
+using Microsoft.Extensions.Logging;
+using NVorbis;
 
 namespace Dollop.Plugins.Miniaudio;
 
-class MiniaudioPlayer : IPlayer
+class MiniaudioPlayer(ILogger<MiniaudioPlayer> Logger) : IPlayer
 {
-    private record Context(Stream Stream, MpegFile MP3);
+    public AudioFormat[]? SupportedFormats => [new(AudioContainer.OGG, AudioCodec.Vorbis, 48000)];
 
-    public bool IsPaused { get; set; }
+    public bool IsPaused
+    {
+        get => Current?.IsPaused ?? true;
+        set => Current?.IsPaused = value;
+    }
+
     public float Volume
     {
-        get
+        get;
+        set
         {
-            Device.GetMasterVolume(out var vol);
-            return vol;
+            Current?.Volume = value;
+            field = value;
         }
-        set => Device.SetMasterVolume(value);
-    }
+    } = 0.1f;
 
     public TimeSpan Position
     {
-        get => Current?.MP3.Time ?? TimeSpan.MinValue;
-        set => Current?.MP3.Time = value;
+        get => Current?.Position ?? TimeSpan.Zero;
+        set => Current?.Position = value;
     }
 
-    private readonly MaDevice Device;
-    private Context? Current;
-
-    public MiniaudioPlayer()
-    {
-        Device = new MaDevice();
-    }
+    private PlayerInstance? Current;
 
     public void Play(Stream stream)
     {
-        Device.Stop();
+        var reader = new VorbisReader(stream);
 
-        var mp3 = new MpegFile(stream);
-
-        void ma_device_data_proc(ma_device_ptr pDevice, IntPtr pOutput, IntPtr pInput, uint frameCount)
+        if (Current != null && !Current.IsCompatibleWith(reader))
         {
-            Span<float> span;
-            unsafe
-            {
-                span = new Span<float>((void*)pOutput, (int)frameCount * mp3.Channels);
-            }
+            Logger.LogDebug("Current player is incompatible with new stream, disposing");
 
-            if (IsPaused)
-                span.Clear();
-            else
-                mp3.ReadSamples(span);
+            Current.Dispose();
+            Current = null;
         }
 
-        var deviceConfig = Device.GetConfig(ma_device_type.playback);
+        if (Current == null)
+        {
+            Logger.LogDebug("Starting new player");
 
-        deviceConfig.playback.format = ma_format.f32;
-        deviceConfig.playback.channels = (uint)mp3.Channels;
-        deviceConfig.sampleRate = (uint)mp3.SampleRate;
-        deviceConfig.SetDataCallback(ma_device_data_proc);
+            Current = new(reader)
+            {
+                Volume = Volume
+            };
+            Current.Start();
+        }
+        else
+        {
+            lock (Current.File)
+            {
+                Current.File.Dispose();
+            }
+            Current.File = reader;
+        }
 
-        var result = Device.Initialize(deviceConfig);
-        if (result != ma_result.success)
-            goto failed;
-
-        Device.SetMasterVolume(0.1f);
-
-        result = Device.Start();
-        if (result != ma_result.success)
-            goto failed;
-
-        Current = new(stream, mp3);
-        return;
-
-    failed:
-        stream.Dispose();
+        IsPaused = false;
     }
 }

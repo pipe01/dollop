@@ -4,10 +4,11 @@ using Jellyfin.Sdk;
 using Jellyfin.Sdk.Generated.Items;
 using Jellyfin.Sdk.Generated.Models;
 using Microsoft.Extensions.Logging;
+using Microsoft.Kiota.Abstractions;
 
 namespace Dollop.Plugins.Jellyfin;
 
-internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger Logger) : ILibraryProvider
+internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, IRequestAdapter RequestAdapter, ILogger Logger) : ILibraryProvider
 {
     private async IAsyncEnumerable<BaseItemDto> GetPagedAsync(Action<ItemsRequestBuilder.ItemsRequestBuilderGetQueryParameters> cfg, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
@@ -143,8 +144,24 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, ILogger
 
     public Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default) => DeleteItems(ids, cancellationToken);
 
-    public Task<Stream> GetAudioStream(string songID, CancellationToken cancellationToken = default)
+    public Task<Stream> GetAudioStream(string songID, AudioFormat[]? supportedFormats, CancellationToken cancellationToken = default)
     {
-        return JellyfinClient.Audio[Guid.Parse(songID)].StreamWithContainer("mp3").GetAsync(cancellationToken: cancellationToken)!;
+        if (supportedFormats == null)
+        {
+            Logger.LogInformation("Requesting audio stream with no format preference");
+
+            return JellyfinClient.Audio[Guid.Parse(songID)].Stream.GetAsync(cancellationToken: cancellationToken)!;
+        }
+
+        var format = supportedFormats[0];
+        Logger.LogInformation("Requesting audio stream with container {}, codec {}, sample rate {}", format.Container, format.Codec, format.MaxSampleRate);
+
+        var request = JellyfinClient.Audio[Guid.Parse(songID)].Universal.ToGetRequestInformation(r =>
+        {
+            r.QueryParameters.Container = [format.Container.ToString()];
+            r.QueryParameters.AudioCodec = format.Codec.ToString();
+            r.QueryParameters.MaxAudioSampleRate = format.MaxSampleRate;
+        });
+        return RequestAdapter.SendPrimitiveAsync<Stream>(request, cancellationToken: cancellationToken)!;
     }
 }

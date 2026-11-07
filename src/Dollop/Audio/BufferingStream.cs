@@ -2,7 +2,7 @@ using System.Buffers;
 
 namespace Dollop.Audio;
 
-class BufferingStream(Stream Inner) : Stream
+class BufferingStream : Stream
 {
     public override bool CanRead => true;
 
@@ -15,35 +15,77 @@ class BufferingStream(Stream Inner) : Stream
     private long _position;
     public override long Position { get => _position; set => Seek(value, SeekOrigin.Begin); }
 
+    private bool DoneDownloading;
+
     private readonly ArrayBufferWriter<byte> Buffer = new();
+    private readonly Stream Inner;
+
+    public BufferingStream(Stream inner)
+    {
+        Inner = inner;
+
+        new Thread(Download) { IsBackground = true }.Start();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        Inner.Dispose();
+
+        base.Dispose(disposing);
+    }
+
+    private void Download()
+    {
+        byte[] readBuffer = new byte[32 * 1024];
+        while (true)
+        {
+            int read = Inner.Read(readBuffer);
+            if (read == 0)
+            {
+                Console.WriteLine("Done reading stream");
+                DoneDownloading = true;
+                break;
+            }
+
+            lock (Buffer)
+            {
+                var span = Buffer.GetSpan(read);
+                readBuffer.AsSpan()[..read].CopyTo(span);
+
+                Buffer.Advance(read);
+            }
+        }
+    }
 
     public override void Flush()
     {
         Inner.Flush();
     }
 
-    private void ReadUntil(long position)
+    private long ReadUntil(long position)
     {
-        long difference = position - Buffer.WrittenCount + 1;
-
-        while (difference > 0)
+        while (Buffer.WrittenCount < position + 1)
         {
-            Span<byte> span = Buffer.GetSpan(32 * 1024);
+            if (DoneDownloading)
+                return Buffer.WrittenCount - 1;
 
-            int read = Inner.Read(span);
-
-            difference -= read;
-            Buffer.Advance(read);
+            Thread.Sleep(10);
         }
+
+        return position;
     }
 
     public override int Read(byte[] buffer, int offset, int count)
     {
-        ReadUntil(Position + count);
+        long target = Position + count;
+        long actual = ReadUntil(target);
+        count = (int)(actual - Position);
 
-        // int read = Inner.Read(buffer, offset, count);
-        ReadOnlySpan<byte> data = Buffer.WrittenSpan[(int)_position..((int)_position + count)];
-        data.CopyTo(buffer.AsSpan()[offset..(offset + count)]);
+        lock (Buffer)
+        {
+            ReadOnlySpan<byte> data = Buffer.WrittenSpan[(int)_position..((int)_position + count)];
+            data.CopyTo(buffer.AsSpan()[offset..(offset + count)]);
+        }
 
         _position += count;
         return count;
@@ -64,10 +106,7 @@ class BufferingStream(Stream Inner) : Stream
         return newPosition;
     }
 
-    public override void SetLength(long value)
-    {
-        Inner.SetLength(value);
-    }
+    public override void SetLength(long value) => throw new NotSupportedException();
 
     public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 }

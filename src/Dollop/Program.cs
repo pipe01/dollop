@@ -8,6 +8,7 @@ using Dollop.Library;
 using Dollop.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Dollop;
 
@@ -47,6 +48,8 @@ static class Program
         };
 
         var builder = Host.CreateApplicationBuilder(args);
+        builder.Logging.SetMinimumLevel(LogLevel.Debug);
+
         builder.Services
             .AddSingleton<ISettingsFile, SettingsFile>()
             .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>));
