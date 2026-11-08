@@ -4,9 +4,13 @@ public interface IPlayer
 {
     AudioFormat[]? SupportedFormats { get; }
 
-    bool IsPaused { get; set; }
+    IObservable<PlaybackStatus> Status { get; }
+
     float Volume { get; set; }
-    TimeSpan Position { get; set; }
+    IObservable<TimeSpan> Position { get; }
 
     void Play(Stream stream);
+    void Stop();
+
+    void SetPaused(bool paused);
 }

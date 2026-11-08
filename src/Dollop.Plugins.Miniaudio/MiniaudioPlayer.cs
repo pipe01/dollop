@@ -1,18 +1,14 @@
+using System.Reactive.Linq;
+using System.Reactive.Subjects;
 using Dollop.API;
 using Microsoft.Extensions.Logging;
 using NVorbis;
 
 namespace Dollop.Plugins.Miniaudio;
 
-class MiniaudioPlayer(ILogger<MiniaudioPlayer> Logger) : IPlayer
+class MiniaudioPlayer : IPlayer
 {
     public AudioFormat[]? SupportedFormats => [new(AudioContainer.OGG, AudioCodec.Vorbis, 48000)];
-
-    public bool IsPaused
-    {
-        get => Current?.IsPaused ?? true;
-        set => Current?.IsPaused = value;
-    }
 
     public float Volume
     {
@@ -22,47 +18,83 @@ class MiniaudioPlayer(ILogger<MiniaudioPlayer> Logger) : IPlayer
             Current?.Volume = value;
             field = value;
         }
-    } = 0.1f;
+    } = 0.04f;
 
-    public TimeSpan Position
+    public IObservable<TimeSpan> Position => CurrentSubject.Where(s => s != null).SelectMany(s => s!.Position);
+
+    private readonly BehaviorSubject<PlaybackStatus> StatusSubject = new(PlaybackStatus.Stopped);
+    public IObservable<PlaybackStatus> Status => StatusSubject;
+
+    private readonly BehaviorSubject<PlayerInstance?> CurrentSubject = new(null);
+    private PlayerInstance? Current => CurrentSubject.Value;
+
+    private readonly Lock Lock = new();
+    private readonly ILogger<MiniaudioPlayer> Logger;
+
+    public MiniaudioPlayer(ILogger<MiniaudioPlayer> logger)
     {
-        get => Current?.Position ?? TimeSpan.Zero;
-        set => Current?.Position = value;
+        Logger = logger;
     }
-
-    private PlayerInstance? Current;
 
     public void Play(Stream stream)
     {
-        var reader = new VorbisReader(stream);
+        stream.ReadTimeout = 100;
 
-        if (Current != null && !Current.IsCompatibleWith(reader))
+        lock (Lock)
         {
-            Logger.LogDebug("Current player is incompatible with new stream, disposing");
+            StatusSubject.OnNext(PlaybackStatus.Loading);
 
-            Current.Dispose();
-            Current = null;
-        }
+            var reader = new VorbisReader(stream);
 
-        if (Current == null)
-        {
-            Logger.LogDebug("Starting new player");
-
-            Current = new(reader)
+            if (Current != null && !Current.IsCompatibleWith(reader))
             {
-                Volume = Volume
-            };
-            Current.Start();
-        }
-        else
-        {
-            lock (Current.File)
-            {
-                Current.File.Dispose();
+                Logger.LogDebug("Current player is incompatible with new stream, disposing");
+
+                Current.Dispose();
+                CurrentSubject.OnNext(null);
             }
-            Current.File = reader;
-        }
 
-        IsPaused = false;
+            if (Current == null)
+            {
+                Logger.LogDebug("Starting new player");
+
+                var instance = new PlayerInstance(reader)
+                {
+                    Volume = Volume
+                };
+                CurrentSubject.OnNext(instance);
+            }
+            else
+            {
+                Current.ReplaceFile(reader);
+            }
+
+            SetPaused(false);
+        }
+    }
+
+    public void Stop()
+    {
+        lock (Lock)
+        {
+            if (Current != null)
+            {
+                Current.Dispose();
+                CurrentSubject.OnNext(null);
+                StatusSubject.OnNext(PlaybackStatus.Stopped);
+            }
+        }
+    }
+
+    public void SetPaused(bool paused)
+    {
+        lock (Lock)
+        {
+            if (Current != null)
+            {
+                StatusSubject.OnNext(paused ? PlaybackStatus.Paused : PlaybackStatus.Playing);
+                Current.IsPaused = paused;
+            }
+        }
     }
 }

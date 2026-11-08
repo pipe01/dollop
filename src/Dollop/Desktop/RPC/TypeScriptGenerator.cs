@@ -31,7 +31,10 @@ import mitt from 'mitt';";
             builder.AppendLine("  events: mitt<{");
             foreach (var ev in controller.Events)
             {
-                builder.AppendLine($"    {ev.Name}: {GetEventHandlerResult(ev.EventHandlerType!)},");
+                var ctx = new NullabilityInfoContext();
+                var info = ctx.Create(ev);
+
+                builder.AppendLine($"    {ev.Name}: {GetEventHandlerResult(ev.EventHandlerType!, info)},");
             }
             builder.AppendLine("  }>(),");
         }
@@ -41,14 +44,25 @@ import mitt from 'mitt';";
         Builder.Append(builder);
     }
 
-    private string GetEventHandlerResult(Type eventHandlerType)
+    private string GetEventHandlerResult(Type eventHandlerType, NullabilityInfo info)
     {
-        if (eventHandlerType == typeof(Action))
-            return "void";
-        if (eventHandlerType.IsGenericType && eventHandlerType.GetGenericTypeDefinition() == typeof(Action<>))
-            return GetTranslatedType(eventHandlerType.GetGenericArguments()[0]);
+        var invokeMethod = eventHandlerType.GetMethod("Invoke") ?? throw new Exception($"Event handler type {eventHandlerType} does not have an Invoke method");
+        var @params = invokeMethod.GetParameters();
 
-        throw new ArgumentException($"Unsupported event handler type: {eventHandlerType}");
+        if (@params.Length == 0)
+            return "void";
+        if (@params.Length == 1)
+        {
+            var paramType = @params[0].ParameterType;
+            var isNullable = info.GenericTypeArguments.Length > 0
+                && info.GenericTypeArguments[0].Type == paramType
+                && info.GenericTypeArguments[0].ReadState == NullabilityState.Nullable;
+
+            var translatedType = GetTranslatedType(paramType);
+            return isNullable ? ToNullable(translatedType) : translatedType;
+        }
+
+        throw new Exception($"Event handler type {eventHandlerType} has more than one parameter");
     }
 
     private void Generate(Router.ControllerMethod method, string controller, StringBuilder builder)
@@ -181,5 +195,5 @@ import mitt from 'mitt';";
         Builder.AppendLine("}");
     }
 
-    private static string ToNullable(string type) => $"({type} | null | undefined)";
+    private static string ToNullable(string type) => $"({type} | null)";
 }

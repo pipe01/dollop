@@ -90,6 +90,12 @@ export const LibraryController = {
     Loaded: boolean,
   }>(),
 }
+export enum PlaybackStatus {
+  Stopped = 0,
+  Loading = 1,
+  Playing = 2,
+  Paused = 3,
+}
 export const PlayerController = {
   playSong(id: string,): Promise<void> {
     return call("PlayerController", "PlaySong", [id]) as Promise<void>
@@ -97,6 +103,13 @@ export const PlayerController = {
   setPaused(paused: boolean,): Promise<void> {
     return call("PlayerController", "SetPaused", [paused]) as Promise<void>
   },
+  setVolume(volume: number,): Promise<void> {
+    return call("PlayerController", "SetVolume", [volume]) as Promise<void>
+  },
+  events: mitt<{
+    SongChanged: (Song | null),
+    StatusChanged: PlaybackStatus,
+  }>(),
 }
 export type RPCRequest = {
   requestID: number;
