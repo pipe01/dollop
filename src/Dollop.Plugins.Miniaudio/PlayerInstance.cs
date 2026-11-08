@@ -1,3 +1,6 @@
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
+using System.Reactive.Subjects;
 using MiniAudioEx.Core.AdvancedAPI;
 using MiniAudioEx.Native;
 using NLayer;
@@ -12,6 +15,9 @@ class PlayerInstance : IDisposable
     public int Channels { get; }
     public int SampleRate { get; }
 
+    private const int PositionReportIntervalMillis = 1000;
+    private readonly int PositionReportInterval;
+
     public float Volume
     {
         get
@@ -22,14 +28,13 @@ class PlayerInstance : IDisposable
         set => Device.SetMasterVolume(value);
     }
 
-    public TimeSpan Position
-    {
-        get => File.TimePosition;
-        set => File.TimePosition = value;
-    }
+    private readonly BehaviorSubject<TimeSpan> position = new(TimeSpan.Zero);
+    public IObservable<TimeSpan> Position => position;
 
     public bool IsPaused { get; set; }
-    public VorbisReader File { get; set; }
+
+    private VorbisReader File;
+    private readonly Lock FileLock = new();
 
     private readonly MaDevice Device;
     private readonly ma_device_data_proc DataCallbackDelegate; // Field needed to keep delegate alive after getting its pointer
@@ -40,6 +45,7 @@ class PlayerInstance : IDisposable
         SampleRate = file.SampleRate;
         File = file;
         DataCallbackDelegate = DataCallback;
+        PositionReportInterval = file.SampleRate / 1000 * PositionReportIntervalMillis;
 
         Device = new();
 
@@ -55,13 +61,13 @@ class PlayerInstance : IDisposable
             Device.Dispose();
             throw new MiniaudioException("initializing device", result);
         }
-    }
 
-    public void Start()
-    {
-        var result = Device.Start();
+        result = Device.Start();
         if (result != ma_result.success)
+        {
+            Device.Dispose();
             throw new MiniaudioException("starting device", result);
+        }
     }
 
     public void Dispose()
@@ -72,6 +78,7 @@ class PlayerInstance : IDisposable
 
     public bool IsCompatibleWith(VorbisReader file) => file.SampleRate == SampleRate && file.Channels == Channels;
 
+    private uint positionFrameCounter;
     private void DataCallback(ma_device_ptr _pDevice, nint pOutput, nint _pInput, uint frameCount)
     {
         Span<float> span;
@@ -84,16 +91,49 @@ class PlayerInstance : IDisposable
         }
 
         int read;
-        lock (File)
+        lock (FileLock)
         {
-            read = File.ReadSamples(span);
-        }
-        if (read < span.Length)
-        {
-            span[read..].Clear();
+            try
+            {
+                read = File.ReadSamples(span);
+            }
+            catch (TimeoutException)
+            {
+                // If the read takes too long we leave early to not take the lock for too long
+                read = 0;
+            }
 
-            if (read == 0)
-                IsPaused = true;
+            if (read < span.Length)
+            {
+                span[read..].Clear();
+
+                if (File.IsEndOfStream)
+                    IsPaused = true;
+            }
+        }
+
+        positionFrameCounter += frameCount;
+        if (positionFrameCounter >= PositionReportInterval)
+        {
+            position.OnNext(File.TimePosition);
+            positionFrameCounter = 0;
+        }
+    }
+
+    public void ReplaceFile(VorbisReader file)
+    {
+        lock (FileLock)
+        {
+            File.Dispose();
+            File = file;
+        }
+    }
+
+    public void Seek(TimeSpan time)
+    {
+        lock (FileLock)
+        {
+            File.SeekTo(time);
         }
     }
 }

@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Diagnostics;
 
 namespace Dollop.Audio;
 
@@ -12,8 +13,13 @@ class BufferingStream : Stream
 
     public override long Length => throw new NotSupportedException();
 
+    public override bool CanTimeout => true;
+    public override int ReadTimeout { get; set; }
+
     private long _position;
     public override long Position { get => _position; set => Seek(value, SeekOrigin.Begin); }
+
+    public bool IsCaughtUp => _position >= Buffer.WrittenCount - 1;
 
     private bool DoneDownloading;
 
@@ -36,24 +42,30 @@ class BufferingStream : Stream
 
     private void Download()
     {
-        byte[] readBuffer = new byte[32 * 1024];
-        while (true)
+        try
         {
-            int read = Inner.Read(readBuffer);
-            if (read == 0)
+            byte[] readBuffer = new byte[32 * 1024];
+            while (true)
             {
-                Console.WriteLine("Done reading stream");
-                DoneDownloading = true;
-                break;
-            }
+                int read = Inner.Read(readBuffer);
+                if (read == 0)
+                {
+                    DoneDownloading = true;
+                    break;
+                }
 
-            lock (Buffer)
-            {
-                var span = Buffer.GetSpan(read);
-                readBuffer.AsSpan()[..read].CopyTo(span);
+                lock (Buffer)
+                {
+                    var span = Buffer.GetSpan(read);
+                    readBuffer.AsSpan()[..read].CopyTo(span);
 
-                Buffer.Advance(read);
+                    Buffer.Advance(read);
+                }
             }
+        }
+        catch (Exception)
+        {
+            DoneDownloading = true;
         }
     }
 
@@ -64,10 +76,18 @@ class BufferingStream : Stream
 
     private long ReadUntil(long position)
     {
+        // Fast path
+        if (Buffer.WrittenCount >= position + 1)
+            return position;
+
+        long start = Stopwatch.GetTimestamp();
         while (Buffer.WrittenCount < position + 1)
         {
             if (DoneDownloading)
                 return Buffer.WrittenCount - 1;
+
+            if (Stopwatch.GetElapsedTime(start).TotalMilliseconds >= ReadTimeout)
+                throw new TimeoutException();
 
             Thread.Sleep(10);
         }
