@@ -9,7 +9,7 @@ public interface IAudioPlayer
     float Volume { get; set; }
     IObservable<TimeSpan> Position { get; }
 
-    void Play(Stream stream);
+    void Load(Stream stream, bool startPlaying);
     void Stop();
 
     void SetPaused(bool paused);

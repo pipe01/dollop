@@ -43,7 +43,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, IReques
         }, cancellationToken))
         {
             if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzReleaseGroup", out var mbID))
-                continue;
+                mbID = Guid.Empty;
 
             yield return new(
                 LibraryID: item.Id!.Value.ToString(),
@@ -66,7 +66,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, IReques
         }, cancellationToken))
         {
             if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzTrack", out var mbID))
-                continue;
+                mbID = Guid.Empty;
 
             yield return ToSong(item, (Guid)mbID);
         }
@@ -100,7 +100,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, IReques
         }, cancellationToken))
         {
             if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzTrack", out var mbID))
-                continue;
+                mbID = Guid.Empty;
 
             yield return ToSong(item, (Guid)mbID);
         }
@@ -116,7 +116,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, IReques
         }, cancellationToken))
         {
             if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzTrack", out var mbID))
-                continue;
+                mbID = Guid.Empty;
 
             yield return new(
                 Song: ToSong(item, (Guid)mbID),
