@@ -9,47 +9,86 @@ namespace Dollop.Audio;
 public class PlayerController : IController
 {
     private readonly IAudioPlayer AudioPlayer;
-    private readonly CurrentLibraryProvider Library;
+    private readonly ILibrary Library;
     private readonly ILogger<PlayerController> Logger;
+    private readonly ISongQueue SongQueue;
 
     // public event Action<Song?>? SongChanged;
     public event Action<PlaybackStatus>? StatusChanged;
     public event Action<float>? TimeChanged;
 
-    public PlayerController(IAudioPlayer audioPlayer, CurrentLibraryProvider library, ILogger<PlayerController> logger)
+    public PlayerController(IAudioPlayer audioPlayer, ILibrary library, ILogger<PlayerController> logger, ISongQueue songQueue)
     {
         AudioPlayer = audioPlayer;
         Library = library;
         Logger = logger;
+        SongQueue = songQueue;
 
         // Only report position when the status changes, otherwise we can just extrapolate it
-        audioPlayer.Position
-            .Zip(audioPlayer.Status)
+        AudioPlayer.Position
+            .Zip(AudioPlayer.Status)
             .Distinct(p => p.Second)
             .Select(p => p.First)
             .Subscribe(t => TimeChanged?.Invoke((float)t.TotalSeconds));
 
-        audioPlayer.Status
+        AudioPlayer.Status
             .DistinctUntilChanged()
             .Subscribe(s => StatusChanged?.Invoke(s));
 
-        audioPlayer.Status
-            .Zip(audioPlayer.Status.Skip(1))
+        // Status changing from Playing to Ended means that the audio file has ended, play next one
+        AudioPlayer.Status
+            .Zip(AudioPlayer.Status.Skip(1))
+            .Do(p => Logger.LogDebug("Player state transition: {} to {}", p.First, p.Second))
             .Where(v => v.First == PlaybackStatus.Playing && v.Second == PlaybackStatus.Ended)
-            .Subscribe(_ => Console.WriteLine("Song ended"));
+            .Select(_ => Observable.FromAsync(ct => GetNextStream(ct)))
+            .Switch()
+            .Subscribe(next =>
+            {
+                if (next == null)
+                    AudioPlayer.Stop();
+                else
+                    AudioPlayer.Load(next.Value.Stream, next.Value.ShouldPlay);
+            });
     }
 
-    public async Task PlaySong(string id)
+    private async Task<(Stream Stream, bool ShouldPlay)?> GetNextStream(CancellationToken cancellationToken)
     {
-        AudioPlayer.SetPaused(true);
+        Logger.LogDebug("Song ended, getting next from queue");
 
-        Logger.LogDebug("Fetching stream for song {}", id);
+        Song? next;
+        bool wrapped;
+        lock (SongQueue)
+        {
+            next = SongQueue.GetNext(out wrapped); // TODO: pause if wrapped and not looping
+            if (next == null)
+            {
+                Logger.LogDebug("Queue is empty");
+                return null;
+            }
+        }
 
-        var stream = await Library.Current!.GetAudioStream(id, AudioPlayer.SupportedFormats);
+        Logger.LogDebug("Got song {} from queue", next.LibraryID);
 
-        Logger.LogDebug("Sending stream to player");
+        var stream = await Library.Provider!.GetAudioStream(next.LibraryID, AudioPlayer.SupportedFormats, cancellationToken);
 
-        AudioPlayer.Play(new BufferingStream(stream));
+        return (stream, !wrapped);
+    }
+
+    public async Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken)
+    {
+        Logger.LogDebug("Playing context {} at index {}", contextID, songIndex);
+
+        var items = await Library.GetContainerSongs(contextID, cancellationToken);
+        var context = new ListContext(items);
+
+        lock (SongQueue)
+        {
+            SongQueue.SetContext(context, songIndex);
+        }
+
+        var next = await GetNextStream(cancellationToken);
+        if (next != null)
+            AudioPlayer.Load(next.Value.Stream, true);
     }
 
     public void SetPaused(bool paused) => AudioPlayer.SetPaused(paused);

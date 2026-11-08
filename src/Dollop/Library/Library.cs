@@ -8,6 +8,8 @@ public interface ILibrary
     IReadOnlyCollection<Song> AllSongs { get; }
     IReadOnlyCollection<Playlist> AllPlaylists { get; }
 
+    ILibraryProvider? Provider { get; }
+
     Task Reload(CancellationToken cancellationToken = default);
     Task WaitForLoad(CancellationToken cancellationToken = default);
 
@@ -32,6 +34,8 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
     public IReadOnlyCollection<Album> AllAlbums => Albums.Values;
     public IReadOnlyCollection<Song> AllSongs => Songs.Values;
     public IReadOnlyCollection<Playlist> AllPlaylists => Playlists.Values;
+
+    public ILibraryProvider? Provider => CurrentProvider.Current;
 
     private event Action? Loaded;
     private bool IsLoaded = false;

@@ -320,17 +320,8 @@ function copy(str: string, what: string) {
   emitter.emit("toast", { message: `Copied ${what} to clipboard`, severity: "info" });
 }
 
-async function startPlaySong(index: number) {
-  const song = songs.value?.[index];
-
-  if (song) {
-    PlayerController.playSong(song.libraryID);
-    // TODO: play song
-    // await playerSetContext(
-    //   globalId.value,
-    //   songs.value!.findIndex((s) => s.id[1] == song.id[1]),
-    // );
-  }
+function startPlaySong(index: number) {
+  PlayerController.playSong(props.id, index);
 }
 
 const itemsContainerEl = useTemplateRef("itemsContainer");

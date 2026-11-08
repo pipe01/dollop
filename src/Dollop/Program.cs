@@ -1,5 +1,6 @@
 ﻿using System.CommandLine;
 using System.Text.Json;
+using Dollop.API;
 using Dollop.Audio;
 using Dollop.Connection;
 using Dollop.Desktop;
@@ -62,6 +63,7 @@ static class Program
             .AddSingleton(jsonOpts)
             .AddSingleton<IRouter, Router>()
             .AddSingleton<ILibrary, Library.Library>()
+            .AddSingleton<ISongQueue, SongQueue>()
             .AddSingleton<IController, ConnectionController>()
             .AddSingleton<IController, LibraryController>()
             .AddSingleton<IController, PlayerController>()

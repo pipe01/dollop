@@ -18,7 +18,7 @@ class MiniaudioPlayer : IAudioPlayer
             Instance?.Volume = value;
             field = value;
         }
-    } = 0.04f;
+    } = 0.1f;
 
     public IObservable<TimeSpan> Position => InstanceSubject.Where(s => s != null).SelectMany(s => s!.Position);
 
@@ -36,9 +36,10 @@ class MiniaudioPlayer : IAudioPlayer
         Logger = logger;
     }
 
-    public void Play(Stream stream)
+    public void Load(Stream stream, bool startPlaying)
     {
-        stream.ReadTimeout = 100;
+        if (stream.CanTimeout)
+            stream.ReadTimeout = 100;
 
         lock (Lock)
         {
@@ -69,7 +70,7 @@ class MiniaudioPlayer : IAudioPlayer
                 Instance.ReplaceFile(reader);
             }
 
-            SetPaused(false);
+            SetPaused(!startPlaying);
         }
     }
 
