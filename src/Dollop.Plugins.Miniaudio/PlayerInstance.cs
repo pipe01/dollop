@@ -33,6 +33,8 @@ class PlayerInstance : IDisposable
 
     public bool IsPaused { get; set; }
 
+    public event Action? SongEnded;
+
     private VorbisReader File;
     private readonly Lock FileLock = new();
 
@@ -108,7 +110,10 @@ class PlayerInstance : IDisposable
                 span[read..].Clear();
 
                 if (File.IsEndOfStream)
+                {
                     IsPaused = true;
+                    SongEnded?.Invoke();
+                }
             }
         }
 

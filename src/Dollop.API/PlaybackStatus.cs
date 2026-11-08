@@ -2,8 +2,9 @@ namespace Dollop.API;
 
 public enum PlaybackStatus
 {
-    Stopped,
+    Empty,
     Loading,
     Playing,
     Paused,
+    Ended,
 }
