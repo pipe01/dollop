@@ -15,18 +15,18 @@ class MiniaudioPlayer : IAudioPlayer
         get;
         set
         {
-            Current?.Volume = value;
+            Instance?.Volume = value;
             field = value;
         }
     } = 0.04f;
 
-    public IObservable<TimeSpan> Position => CurrentSubject.Where(s => s != null).SelectMany(s => s!.Position);
+    public IObservable<TimeSpan> Position => InstanceSubject.Where(s => s != null).SelectMany(s => s!.Position);
 
-    private readonly BehaviorSubject<PlaybackStatus> StatusSubject = new(PlaybackStatus.Stopped);
+    private readonly BehaviorSubject<PlaybackStatus> StatusSubject = new(PlaybackStatus.Empty);
     public IObservable<PlaybackStatus> Status => StatusSubject;
 
-    private readonly BehaviorSubject<PlayerInstance?> CurrentSubject = new(null);
-    private PlayerInstance? Current => CurrentSubject.Value;
+    private readonly BehaviorSubject<PlayerInstance?> InstanceSubject = new(null);
+    private PlayerInstance? Instance => InstanceSubject.Value;
 
     private readonly Lock Lock = new();
     private readonly ILogger<MiniaudioPlayer> Logger;
@@ -46,15 +46,14 @@ class MiniaudioPlayer : IAudioPlayer
 
             var reader = new VorbisReader(stream);
 
-            if (Current != null && !Current.IsCompatibleWith(reader))
+            if (Instance != null && !Instance.IsCompatibleWith(reader))
             {
                 Logger.LogDebug("Current player is incompatible with new stream, disposing");
 
-                Current.Dispose();
-                CurrentSubject.OnNext(null);
+                Instance.Dispose();
             }
 
-            if (Current == null)
+            if (Instance == null)
             {
                 Logger.LogDebug("Starting new player");
 
@@ -62,11 +61,12 @@ class MiniaudioPlayer : IAudioPlayer
                 {
                     Volume = Volume
                 };
-                CurrentSubject.OnNext(instance);
+                instance.SongEnded += () => StatusSubject.OnNext(PlaybackStatus.Ended);
+                InstanceSubject.OnNext(instance);
             }
             else
             {
-                Current.ReplaceFile(reader);
+                Instance.ReplaceFile(reader);
             }
 
             SetPaused(false);
@@ -77,11 +77,11 @@ class MiniaudioPlayer : IAudioPlayer
     {
         lock (Lock)
         {
-            if (Current != null)
+            if (Instance != null)
             {
-                Current.Dispose();
-                CurrentSubject.OnNext(null);
-                StatusSubject.OnNext(PlaybackStatus.Stopped);
+                Instance.Dispose();
+                InstanceSubject.OnNext(null);
+                StatusSubject.OnNext(PlaybackStatus.Empty);
             }
         }
     }
@@ -90,10 +90,10 @@ class MiniaudioPlayer : IAudioPlayer
     {
         lock (Lock)
         {
-            if (Current != null)
+            if (Instance != null)
             {
                 StatusSubject.OnNext(paused ? PlaybackStatus.Paused : PlaybackStatus.Playing);
-                Current.IsPaused = paused;
+                Instance.IsPaused = paused;
             }
         }
     }
