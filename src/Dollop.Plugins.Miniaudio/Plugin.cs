@@ -9,6 +9,6 @@ public class Plugin : IPlugin
 
     void IPlugin.OnBuild(IServiceCollection services)
     {
-        services.AddSingleton<IPlayer, MiniaudioPlayer>();
+        services.AddSingleton<IAudioPlayer, MiniaudioPlayer>();
     }
 }

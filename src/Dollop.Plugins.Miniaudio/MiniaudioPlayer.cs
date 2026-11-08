@@ -6,7 +6,7 @@ using NVorbis;
 
 namespace Dollop.Plugins.Miniaudio;
 
-class MiniaudioPlayer : IPlayer
+class MiniaudioPlayer : IAudioPlayer
 {
     public AudioFormat[]? SupportedFormats => [new(AudioContainer.OGG, AudioCodec.Vorbis, 48000)];
 

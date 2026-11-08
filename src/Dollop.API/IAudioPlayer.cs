@@ -1,6 +1,6 @@
 namespace Dollop.API;
 
-public interface IPlayer
+public interface IAudioPlayer
 {
     AudioFormat[]? SupportedFormats { get; }
 

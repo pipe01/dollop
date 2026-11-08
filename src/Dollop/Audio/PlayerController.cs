@@ -5,26 +5,26 @@ using Microsoft.Extensions.Logging;
 
 namespace Dollop.Audio;
 
-public class PlayerController(IPlayer Player, CurrentLibraryProvider Library, ILogger<PlayerController> Logger) : IController
+public class PlayerController(IAudioPlayer AudioPlayer, CurrentLibraryProvider Library, ILogger<PlayerController> Logger) : IController
 {
-    public event Action<Song?>? SongChanged;
-    public event Action<PlaybackStatus>? StatusChanged;
-    public event Action<float>? TimeChanged;
+    // public event Action<Song?>? SongChanged;
+    // public event Action<PlaybackStatus>? StatusChanged;
+    // public event Action<float>? TimeChanged;
 
     public async Task PlaySong(string id)
     {
-        Player.SetPaused(true);
+        AudioPlayer.SetPaused(true);
 
         Logger.LogDebug("Fetching stream for song {}", id);
 
-        var stream = await Library.Current!.GetAudioStream(id, Player.SupportedFormats);
+        var stream = await Library.Current!.GetAudioStream(id, AudioPlayer.SupportedFormats);
 
         Logger.LogDebug("Sending stream to player");
 
-        Player.Play(new BufferingStream(stream));
+        AudioPlayer.Play(new BufferingStream(stream));
     }
 
-    public void SetPaused(bool paused) => Player.SetPaused(paused);
+    public void SetPaused(bool paused) => AudioPlayer.SetPaused(paused);
 
-    public void SetVolume(float volume) => Player.Volume = volume;
+    public void SetVolume(float volume) => AudioPlayer.Volume = volume;
 }
