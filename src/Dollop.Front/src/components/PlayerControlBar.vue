@@ -1,24 +1,24 @@
 <template>
   <div class="flex flex-col items-center justify-center gap-2">
     <div class="flex items-center gap-5">
-      <ControlBarAction :enabled="canShuffle" can-toggle>
+      <ControlBarAction :enabled="canPlay" can-toggle>
         <Shuffle size="sm" />
       </ControlBarAction>
-      <ControlBarAction :enabled="canPrevious" @click="$emit('previous')">
+      <ControlBarAction :enabled="canPlay" @click="$emit('previous')">
         <SkipPrevious pack="filled" />
       </ControlBarAction>
 
       <PlayPauseButton
-        :playing="playing"
-        @click="playing ? $emit('pause') : $emit('play')"
-        :load-state="loadState"
-        :disabled="!canPlay || loadState == 'Prefetching'"
+        :playing="isPlaying"
+        @click="isPlaying ? $emit('pause') : $emit('play')"
+        :playback-status="status"
+        :disabled="!canPlay || status == PlaybackStatus.Loading"
       />
 
-      <ControlBarAction :enabled="canNext" @click="$emit('next')">
+      <ControlBarAction :enabled="canPlay" @click="$emit('next')">
         <SkipNext pack="filled" />
       </ControlBarAction>
-      <ControlBarAction :enabled="canRepeat" can-toggle v-model:on="isRepeat">
+      <ControlBarAction :enabled="canPlay" can-toggle v-model:on="isRepeat">
         <Repeat size="sm" />
       </ControlBarAction>
     </div>
@@ -28,7 +28,7 @@
         class="max-w-180 grow"
         :duration="currentDuration"
         :position="guessedPosition"
-        :can-seek="canSeek"
+        :can-seek="status != PlaybackStatus.Loading"
         @seek="(pos) => $emit('seek', pos)"
       />
     </div>
@@ -36,13 +36,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 import PlayPauseButton from "../components/PlayPauseButton.vue";
 import TimeBar from "../components/TimeBar.vue";
 
 import ControlBarAction from "./ControlBarAction.vue";
 import { Repeat, Shuffle, SkipNext, SkipPrevious } from "@boxicons/vue";
+import { PlaybackStatus } from "@/rpc.generated.ts";
 
 defineEmits<{
   (ev: "play"): void;
@@ -53,18 +54,14 @@ defineEmits<{
 }>();
 
 const props = defineProps<{
-  playing: boolean;
-  loadState: string;
+  status: PlaybackStatus,
   stateUpdateTime: number;
   currentDuration?: number;
   currentPosition?: number;
-  canPlay: boolean;
-  canShuffle: boolean;
-  canPrevious: boolean;
-  canNext: boolean;
-  canRepeat: boolean;
-  canSeek: boolean;
 }>();
+
+const canPlay = computed(() => props.status != PlaybackStatus.Empty && props.status != PlaybackStatus.Loading);
+const isPlaying = computed(() => props.status == PlaybackStatus.Playing);
 
 const isRepeat = defineModel<boolean>("isRepeat", { default: false });
 
@@ -73,7 +70,7 @@ const guessedPosition = ref<number>();
 function updateGuessedPosition() {
   if (props.currentPosition != null) {
     guessedPosition.value =
-      props.currentPosition + (props.playing ? (performance.now() - props.stateUpdateTime) / 1000 : 0);
+      props.currentPosition + (isPlaying.value ? (performance.now() - props.stateUpdateTime) / 1000 : 0);
   } else {
     guessedPosition.value = undefined;
   }

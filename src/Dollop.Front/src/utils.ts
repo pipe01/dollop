@@ -1,7 +1,8 @@
 import { emitter, type Severity } from "./events";
 import { type RouteLocationRaw, useRouter } from "vue-router";
-import { type Ref, watch } from "vue";
+import { onUnmounted, ref, type Ref, watch } from "vue";
 import { LibraryController, type Album, type Song, type Playlist } from "./rpc.generated";
+import type { Emitter, EventType, Handler } from "mitt";
 
 export type JellyfinItem = Album | Playlist | Song;
 export type SongContainer = Album | Playlist;
@@ -53,4 +54,17 @@ export function useResetScroll(el: Ref<HTMLElement | undefined>) {
   watch(router.currentRoute, () => {
     if (el.value) el.value.scrollTop = 0;
   });
+}
+
+export function useEvent<T extends Record<EventType, unknown>, Event extends keyof T>(emitter: Emitter<T>, event: Event): Readonly<Ref<T[Event] | undefined>>;
+export function useEvent<T extends Record<EventType, unknown>, Event extends keyof T>(emitter: Emitter<T>, event: Event, initialValue: T[Event]): Readonly<Ref<T[Event]>>;
+export function useEvent<T extends Record<EventType, unknown>, Event extends keyof T>(emitter: Emitter<T>, event: Event, initialValue?: T[Event]): Ref<T[Event] | undefined> {
+  const value = ref(initialValue);
+  
+  const handler: Handler<T[Event]> = e => value.value = e;
+
+  emitter.on(event, handler);
+  onUnmounted(() => emitter.off(event, handler));
+
+  return value as any;
 }

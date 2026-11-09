@@ -12,7 +12,7 @@
     />
 
     <svg
-      v-if="props.loadState == 'Prefetching' || props.loadState == 'Downloading'"
+      v-if="props.playbackStatus == PlaybackStatus.Loading"
       viewBox="-25 -25 250 250"
       version="1.1"
       xmlns="http://www.w3.org/2000/svg"
@@ -36,15 +36,16 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { LoaderDots, Pause, Play } from "@boxicons/vue";
+import { PlaybackStatus } from "@/rpc.generated";
 
 const props = defineProps<{
   disabled: boolean;
   playing: boolean;
-  loadState: string;
+  playbackStatus: PlaybackStatus;
 }>();
 
 const radius = 90;
 const circumference = 2 * radius * Math.PI;
 
-const isPrefetching = computed(() => props.loadState == "Prefetching");
+const isPrefetching = computed(() => props.playbackStatus == PlaybackStatus.Loading);
 </script>
