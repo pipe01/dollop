@@ -191,7 +191,7 @@ import mitt from 'mitt';";
 
         foreach (var controller in controllers)
         {
-            Builder.AppendLine($"  \"{controller.Name}\": {controller.Name},");
+            Builder.AppendLine($"  {controller.Name},");
         }
 
         Builder.AppendLine("}");

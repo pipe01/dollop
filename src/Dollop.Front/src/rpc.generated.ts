@@ -95,7 +95,6 @@ export enum PlaybackStatus {
   Loading = 1,
   Playing = 2,
   Paused = 3,
-  Ended = 4,
 }
 export const PlayerController = {
   playSong(contextID: string,songIndex: number,{abort}: {abort?: AbortSignal} = {}): Promise<void> {
@@ -135,7 +134,7 @@ export enum ServerMessageKind {
   Event = 8,
 }
 export const Controllers = {
-  "ConnectionController": ConnectionController,
-  "LibraryController": LibraryController,
-  "PlayerController": PlayerController,
+  ConnectionController,
+  LibraryController,
+  PlayerController,
 }
