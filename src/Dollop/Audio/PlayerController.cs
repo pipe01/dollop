@@ -71,14 +71,21 @@ public class PlayerController : IController
 
         var stream = await Library.Provider!.GetAudioStream(next.LibraryID, AudioPlayer.SupportedFormats, cancellationToken);
 
+        Logger.LogDebug("Got audio stream");
+
         return (stream, !wrapped);
     }
 
+    private CancellationTokenSource? CurrentPlayToken;
     public async Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken)
     {
+        var newCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var prevCts = Interlocked.Exchange(ref CurrentPlayToken, newCts);
+        prevCts?.Cancel();
+
         Logger.LogDebug("Playing context {} at index {}", contextID, songIndex);
 
-        var items = await Library.GetContainerSongs(contextID, cancellationToken);
+        var items = await Library.GetContainerSongs(contextID, newCts.Token);
         var context = new ListContext(items);
 
         lock (SongQueue)
@@ -86,9 +93,11 @@ public class PlayerController : IController
             SongQueue.SetContext(context, songIndex);
         }
 
-        var next = await GetNextStream(cancellationToken);
+        var next = await GetNextStream(newCts.Token);
         if (next != null)
             AudioPlayer.Load(next.Value.Stream, true);
+
+        Interlocked.CompareExchange(ref CurrentPlayToken, newCts, null);
     }
 
     public void SetPaused(bool paused) => AudioPlayer.SetPaused(paused);
