@@ -36,43 +36,36 @@
       <div>
         <div
           class="grid grid-cols-[auto_1fr] items-center ps-2"
-          v-if="currentPlayingAlbum && app.playerState?.current_track"
+          v-if="currentPlayingAlbum && app.playerState?.song"
         >
-          <img class="size-14 rounded-md object-cover" :src="app.getItemArtUrl(app.playerState.current_track, 56)" />
+          <img class="size-14 rounded-md object-cover" :src="app.getItemArtUrl(app.playerState.song, 56)" />
 
           <div class="ms-3 flex min-w-0 flex-col font-medium">
             <p class="truncate text-sm">
               <router-link
                 class="hover:underline"
-                :to="{ name: 'album', params: { id: app.playerState.current_track.album_id[1] } }"
+                :to="{ name: 'album', params: { id: app.playerState.song.albumID[1] } }"
               >
-                {{ app.playerState.current_track.title }}
+                {{ app.playerState.song.title }}
               </router-link>
             </p>
             <p class="truncate text-sm opacity-60">
-              {{ app.playerState.current_track.artists.join(", ") }}
+              {{ app.playerState.song.artists.join(", ") }}
             </p>
           </div>
         </div>
       </div>
 
       <PlayerControlBar
-        :playing="playing"
-        :current-duration="400"
-        :current-position="0"
-        :state-update-time="123123"
-        :load-state="''"
-        @pause="PlayerController.setPaused(true), playing = false"
-        @play="PlayerController.setPaused(false), playing = true"
+        :status="app.playerState?.playbackStatus ?? PlaybackStatus.Empty"
+        :state-update-time="app.playerState?.updatedAt ?? 0"
+        :current-duration="app.playerState?.song?.duration ?? 0"
+        :current-position="app.playerState?.position ?? 0"
+        @pause="PlayerController.setPaused(true)"
+        @play="PlayerController.setPaused(false)"
         @next="'TODO:'"
         @previous="'TODO:'"
         @seek="onSeek"
-        :can-play="true"
-        :can-shuffle="false"
-        :can-previous="false"
-        :can-next="false"
-        :can-repeat="false"
-        :can-seek="true"
         :is-repeat="false"
         v-on:update:is-repeat="setLooping"
       />
@@ -92,7 +85,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, onUnmounted, ref } from "vue";
 import { computedAsync, useEventListener } from "@vueuse/core";
 import { VolumeFull } from "@boxicons/vue";
 
@@ -105,16 +98,13 @@ import HomeSidebar from "@/components/HomeSidebar.vue";
 
 import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
-import { listen } from "@/listen";
 import { reloadLibrary } from "@/utils";
-import { LibraryController, PlayerController } from "@/rpc.generated";
+import { LibraryController, PlaybackStatus, PlayerController, type PlayerState } from "@/rpc.generated";
 import { throttle } from "lodash";
 
 const app = useAppStore();
 
 const showRightPanel = ref(false);
-
-const playing = ref(true);
 
 LibraryController.reload();
 LibraryController.events.on("Loaded", isFirst => {
@@ -130,29 +120,29 @@ useEventListener(window, "keydown", async (e) => {
   }
 });
 
-const playbackPosition = ref<{ position: number; updatedAt: number }>({ position: 0, updatedAt: performance.now() });
+function gotState(state: PlayerState) {
+  app.playerState = {
+    ...state,
+    updatedAt: performance.now(),
+  };
+}
 
-listen("PlayerStateUpdate", (s) => (app.playerState = s));
-// async function refreshState() {
-//   const state = await playerGetState();
-//   app.playerState = state;
-// }
-// refreshState();
-
-listen("PlayerPositionUpdate", (e) => (playbackPosition.value = { position: e, updatedAt: performance.now() }));
+PlayerController.events.on("StatusChanged", gotState);
+onUnmounted(() => PlayerController.events.off("StatusChanged", gotState));
+PlayerController.getState().then(gotState);
 
 const currentPlayingAlbum = computedAsync(async () => {
-  if (app.playerState?.current_track) return await LibraryController.lookupAlbum(app.playerState.current_track.album_id);
+  if (app.playerState?.song) return await LibraryController.lookupAlbum(app.playerState.song.albumID);
   return null;
 });
 
 async function onSeek(pos: number) {
-  playbackPosition.value = { position: pos, updatedAt: performance.now() };
+  // playbackPosition.value = { position: pos, updatedAt: performance.now() };
   // await playerAction({ SetPosition: pos });
 }
 
 async function setVolume(volume: number) {
-  app.playerState!.volume = volume;
+  // app.playerState!.volume = volume;
   // await playerAction({ SetVolume: volume });
 }
 

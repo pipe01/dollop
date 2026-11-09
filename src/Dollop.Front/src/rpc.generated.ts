@@ -96,6 +96,12 @@ export enum PlaybackStatus {
   Playing = 2,
   Paused = 3,
 }
+export type PlayerState = {
+  song?: Song;
+  playbackStatus: PlaybackStatus;
+  position: number;
+  volume: number;
+}
 export const PlayerController = {
   playSong(contextID: string,songIndex: number,{abort}: {abort?: AbortSignal} = {}): Promise<void> {
     return call("PlayerController", "PlaySong", [contextID,songIndex], abort) as Promise<void>
@@ -103,10 +109,11 @@ export const PlayerController = {
   setPaused(paused: boolean,): Promise<void> {
     return call("PlayerController", "SetPaused", [paused]) as Promise<void>
   },
+  getState(): Promise<PlayerState> {
+    return call("PlayerController", "get_State", []) as Promise<PlayerState>
+  },
   events: mitt<{
-    SongChanged: (Song | null),
-    StatusChanged: PlaybackStatus,
-    TimeChanged: number,
+    StatusChanged: PlayerState,
   }>(),
 }
 export type RPCRequest = {

@@ -1,10 +1,13 @@
 using System.Reactive.Linq;
+using System.Reactive.Subjects;
 using Dollop.API;
 using Dollop.Desktop.RPC;
 using Dollop.Library;
 using Microsoft.Extensions.Logging;
 
 namespace Dollop.Audio;
+
+public record PlayerState(Song? Song, PlaybackStatus PlaybackStatus, float Position, float Volume);
 
 public class PlayerController : IController
 {
@@ -13,9 +16,10 @@ public class PlayerController : IController
     private readonly ILogger<PlayerController> Logger;
     private readonly ISongQueue SongQueue;
 
-    public event Action<Song?>? SongChanged;
-    public event Action<PlaybackStatus>? StatusChanged;
-    public event Action<float>? TimeChanged;
+    private readonly BehaviorSubject<PlayerState> StateSubject = new(new(null, PlaybackStatus.Empty, 0, 0));
+    public PlayerState State => StateSubject.Value;
+
+    public event Action<PlayerState>? StatusChanged;
 
     public PlayerController(IAudioPlayer audioPlayer, ILibrary library, ILogger<PlayerController> logger, ISongQueue songQueue)
     {
@@ -24,16 +28,18 @@ public class PlayerController : IController
         Logger = logger;
         SongQueue = songQueue;
 
+        StateSubject.Subscribe(s => StatusChanged?.Invoke(s));
+
         // Only report position when the status changes, otherwise we can just extrapolate it
         AudioPlayer.Position
             .Zip(AudioPlayer.Status)
             .Distinct(p => p.Second)
             .Select(p => p.First)
-            .Subscribe(t => TimeChanged?.Invoke((float)t.TotalSeconds));
+            .Subscribe(t => StateSubject.OnNext(StateSubject.Value with { Position = (float)t.TotalSeconds }));
 
         AudioPlayer.Status
             .DistinctUntilChanged()
-            .Subscribe(s => StatusChanged?.Invoke(s));
+            .Subscribe(s => StateSubject.OnNext(StateSubject.Value with { PlaybackStatus = s }));
 
         // Status changing from Playing to Ended means that the audio file has ended, play next one
         AudioPlayer.Status
@@ -62,7 +68,7 @@ public class PlayerController : IController
             next = SongQueue.GetNext(out wrapped); // TODO: pause if wrapped and not looping
         }
 
-        SongChanged?.Invoke(next);
+        StateSubject.OnNext(StateSubject.Value with { Song = next });
 
         if (next == null)
         {

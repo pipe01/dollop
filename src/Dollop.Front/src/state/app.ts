@@ -1,10 +1,11 @@
+import type { PlayerState } from "@/rpc.generated";
 import { defineStore } from "pinia";
 
 export const useAppStore = defineStore("app", {
   state() {
     return {
       baseUrl: "",
-      playerState: null as State | null,
+      playerState: null as (PlayerState & { updatedAt: number }) | null,
     };
   },
   actions: {
