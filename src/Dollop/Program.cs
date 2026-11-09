@@ -50,6 +50,11 @@ static class Program
 
         var builder = Host.CreateApplicationBuilder(args);
         builder.Logging.SetMinimumLevel(LogLevel.Debug);
+        builder.Logging.ClearProviders();
+        builder.Logging.AddSimpleConsole(o =>
+        {
+            o.TimestampFormat = "HH:mm:ss.fff ";
+        });
 
         builder.Services
             .AddSingleton<ISettingsFile, SettingsFile>()

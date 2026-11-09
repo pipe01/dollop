@@ -41,6 +41,11 @@ public class Router : IRouter
                 Methods = c.GetType()
                     .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                     .Where(m => !m.IsSpecialName)
+                    .Concat(
+                        c.GetType()
+                            .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                            .SelectMany(p => new[] { p.GetMethod!, p.SetMethod! }.Where(m => m != null))
+                    )
                     .ToDictionary(
                         m => m.Name,
                         m => new ControllerMethod
@@ -122,10 +127,13 @@ public class Router : IRouter
 
             case ClientMessageKind.Cancel:
                 int requestID = int.Parse(message[1..]);
-                if (RequestCancellations.TryGetValue(requestID, out var cts))
-                    cts.Cancel();
-                else
-                    Logger.LogDebug("Cancelled non-existing request {}", requestID);
+                lock (RequestCancellations)
+                {
+                    if (RequestCancellations.TryGetValue(requestID, out var cts))
+                        cts.Cancel();
+                    else
+                        Logger.LogDebug("Cancelled non-existing request {}", requestID);
+                }
                 return null;
         }
 
@@ -157,7 +165,8 @@ public class Router : IRouter
                 cts = new();
                 args = args.Append(cts.Token);
 
-                RequestCancellations.Add(request.RequestID, cts);
+                lock (RequestCancellations)
+                    RequestCancellations.Add(request.RequestID, cts);
             }
 
             object? returnValue = method.Method.Invoke(controller.Instance, [.. args]);
@@ -178,7 +187,10 @@ public class Router : IRouter
         finally
         {
             if (cts != null)
-                RequestCancellations.Remove(request.RequestID);
+            {
+                lock (RequestCancellations)
+                    RequestCancellations.Remove(request.RequestID);
+            }
         }
 
         string Response(int requestID, object? data, bool isError)

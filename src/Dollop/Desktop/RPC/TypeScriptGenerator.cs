@@ -68,7 +68,8 @@ import mitt from 'mitt';";
     private void Generate(Router.ControllerMethod method, string controller, StringBuilder builder)
     {
         string returnType = GetTranslatedType(method.ReturnType);
-        var name = SerializerOptions.PropertyNamingPolicy?.ConvertName(method.Name) ?? method.Name;
+        string name = SerializerOptions.PropertyNamingPolicy?.ConvertName(method.Name) ?? method.Name;
+        name = name.Replace("get_", "get").Replace("set_", "set");
 
         builder.Append($"  {name}(");
         foreach (var param in method.Parameters)
@@ -105,6 +106,7 @@ import mitt from 'mitt';";
         [typeof(double)] = "number",
         [typeof(bool)] = "boolean",
         [typeof(Guid)] = "string",
+        [typeof(TimeSpan)] = "string",
     };
     private string GetTranslatedType(Type type)
     {
