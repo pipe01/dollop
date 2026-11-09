@@ -31,6 +31,9 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, IReques
             {
                 yield return item;
             }
+
+            if (cursor == results.TotalRecordCount)
+                break;
         }
     }
 
