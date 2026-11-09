@@ -13,7 +13,7 @@ public class PlayerController : IController
     private readonly ILogger<PlayerController> Logger;
     private readonly ISongQueue SongQueue;
 
-    // public event Action<Song?>? SongChanged;
+    public event Action<Song?>? SongChanged;
     public event Action<PlaybackStatus>? StatusChanged;
     public event Action<float>? TimeChanged;
 
@@ -39,7 +39,7 @@ public class PlayerController : IController
         AudioPlayer.Status
             .Zip(AudioPlayer.Status.Skip(1))
             .Do(p => Logger.LogDebug("Player state transition: {} to {}", p.First, p.Second))
-            .Where(v => v.First == PlaybackStatus.Playing && v.Second == PlaybackStatus.Ended)
+            .Where(v => v.First == PlaybackStatus.Playing && v.Second == PlaybackStatus.Empty)
             .Select(_ => Observable.FromAsync(ct => GetNextStream(ct)))
             .Switch()
             .Subscribe(next =>
@@ -53,18 +53,21 @@ public class PlayerController : IController
 
     private async Task<(Stream Stream, bool ShouldPlay)?> GetNextStream(CancellationToken cancellationToken)
     {
-        Logger.LogDebug("Song ended, getting next from queue");
+        Logger.LogDebug("Getting next song from queue");
 
         Song? next;
         bool wrapped;
         lock (SongQueue)
         {
             next = SongQueue.GetNext(out wrapped); // TODO: pause if wrapped and not looping
-            if (next == null)
-            {
-                Logger.LogDebug("Queue is empty");
-                return null;
-            }
+        }
+
+        SongChanged?.Invoke(next);
+
+        if (next == null)
+        {
+            Logger.LogDebug("Queue is empty");
+            return null;
         }
 
         Logger.LogDebug("Got song {} from queue", next.LibraryID);
@@ -79,7 +82,7 @@ public class PlayerController : IController
     private CancellationTokenSource? CurrentPlayToken;
     public async Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken)
     {
-        var newCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var newCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var prevCts = Interlocked.Exchange(ref CurrentPlayToken, newCts);
         prevCts?.Cancel();
 
@@ -101,6 +104,4 @@ public class PlayerController : IController
     }
 
     public void SetPaused(bool paused) => AudioPlayer.SetPaused(paused);
-
-    public void SetVolume(float volume) => AudioPlayer.Volume = volume;
 }

@@ -62,7 +62,7 @@ class MiniaudioPlayer : IAudioPlayer
                 {
                     Volume = Volume
                 };
-                instance.SongEnded += () => StatusSubject.OnNext(PlaybackStatus.Ended);
+                instance.SongEnded += () => StatusSubject.OnNext(PlaybackStatus.Empty);
                 InstanceSubject.OnNext(instance);
             }
             else
