@@ -79,28 +79,39 @@ public class PlayerController : IController
         return (stream, !wrapped);
     }
 
-    private CancellationTokenSource? CurrentPlayToken;
+    private CancellationTokenSource? CurrentPlayCancellation;
     public async Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken)
     {
         using var newCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var prevCts = Interlocked.Exchange(ref CurrentPlayToken, newCts);
+        var prevCts = Interlocked.Exchange(ref CurrentPlayCancellation, newCts);
         prevCts?.Cancel();
 
-        Logger.LogDebug("Playing context {} at index {}", contextID, songIndex);
+        AudioPlayer.SetPaused(true);
 
-        var items = await Library.GetContainerSongs(contextID, newCts.Token);
-        var context = new ListContext(items);
-
-        lock (SongQueue)
+        try
         {
-            SongQueue.SetContext(context, songIndex);
+            Logger.LogDebug("Playing context {} at index {}", contextID, songIndex);
+
+            var items = await Library.GetContainerSongs(contextID, newCts.Token);
+            var context = new ListContext(items);
+
+            lock (SongQueue)
+            {
+                SongQueue.SetContext(context, songIndex);
+            }
+
+            var next = await GetNextStream(newCts.Token);
+            if (next != null)
+                AudioPlayer.Load(next.Value.Stream, true);
         }
-
-        var next = await GetNextStream(newCts.Token);
-        if (next != null)
-            AudioPlayer.Load(next.Value.Stream, true);
-
-        Interlocked.CompareExchange(ref CurrentPlayToken, newCts, null);
+        catch (TaskCanceledException)
+        {
+            Logger.LogDebug("Cancelled song {} load", songIndex);
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref CurrentPlayCancellation, null, newCts);
+        }
     }
 
     public void SetPaused(bool paused) => AudioPlayer.SetPaused(paused);

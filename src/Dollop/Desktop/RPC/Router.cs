@@ -178,6 +178,12 @@ public class Router : IRouter
 
             return Response(request.RequestID, returnValue, false);
         }
+        catch (TaskCanceledException) when (cts?.IsCancellationRequested == true)
+        {
+            Logger.LogWarning("Request was cancelled");
+
+            return Response(request.RequestID, "Request was cancelled", true);
+        }
         catch (Exception e)
         {
             Logger.LogError(e, "Failed to handle request");
