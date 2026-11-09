@@ -104,10 +104,8 @@ export const PlayerController = {
   setPaused(paused: boolean,): Promise<void> {
     return call("PlayerController", "SetPaused", [paused]) as Promise<void>
   },
-  setVolume(volume: number,): Promise<void> {
-    return call("PlayerController", "SetVolume", [volume]) as Promise<void>
-  },
   events: mitt<{
+    SongChanged: (Song | null),
     StatusChanged: PlaybackStatus,
     TimeChanged: number,
   }>(),
