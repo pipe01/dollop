@@ -12,7 +12,7 @@
     />
 
     <svg
-      v-if="props.playbackStatus == PlaybackStatus.Loading"
+      v-if="props.playbackStatus == PlaybackStatus.Preloading"
       viewBox="-25 -25 250 250"
       version="1.1"
       xmlns="http://www.w3.org/2000/svg"
@@ -47,5 +47,5 @@ const props = defineProps<{
 const radius = 90;
 const circumference = 2 * radius * Math.PI;
 
-const isPrefetching = computed(() => props.playbackStatus == PlaybackStatus.Loading);
+const isPrefetching = computed(() => props.playbackStatus == PlaybackStatus.Preloading);
 </script>

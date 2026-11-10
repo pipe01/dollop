@@ -12,7 +12,7 @@
         :playing="isPlaying"
         @click="isPlaying ? $emit('pause') : $emit('play')"
         :playback-status="status"
-        :disabled="!canPlay || status == PlaybackStatus.Loading"
+        :disabled="!canPlay || status == PlaybackStatus.Preloading"
       />
 
       <ControlBarAction :enabled="canPlay" @click="$emit('next')">
@@ -28,7 +28,7 @@
         class="max-w-180 grow"
         :duration="currentDuration"
         :position="guessedPosition"
-        :can-seek="status != PlaybackStatus.Loading"
+        :can-seek="status != PlaybackStatus.Preloading"
         @seek="(pos) => $emit('seek', pos)"
       />
     </div>
@@ -60,7 +60,7 @@ const props = defineProps<{
   currentPosition?: number;
 }>();
 
-const canPlay = computed(() => props.status != PlaybackStatus.Empty && props.status != PlaybackStatus.Loading);
+const canPlay = computed(() => props.status != PlaybackStatus.Empty && props.status != PlaybackStatus.Preloading);
 const isPlaying = computed(() => props.status == PlaybackStatus.Playing);
 
 const isRepeat = defineModel<boolean>("isRepeat", { default: false });
