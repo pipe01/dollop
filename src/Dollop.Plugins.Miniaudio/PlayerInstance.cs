@@ -16,7 +16,7 @@ class PlayerInstance : IDisposable
     public int Channels { get; }
     public int SampleRate { get; }
 
-    private const int PositionReportIntervalMillis = 1000;
+    private const int PositionReportIntervalMillis = 200;
     private readonly int PositionReportInterval;
 
     public float Volume
@@ -132,6 +132,7 @@ class PlayerInstance : IDisposable
     {
         lock (FileLock)
         {
+            position.OnNext(TimeSpan.Zero);
             File.Dispose();
             File = file;
         }

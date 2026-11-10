@@ -28,10 +28,11 @@ class Player : IPlayer
         StateSubject.Subscribe(s => StatusChanged?.Invoke(s));
 
         // Only report position when the status changes, otherwise we can just extrapolate it
-        AudioPlayer.Position
-            .Zip(AudioPlayer.Status)
-            .Distinct(p => p.Second)
-            .Select(p => p.First)
+        AudioPlayer.Status
+            .WithLatestFrom(AudioPlayer.Position)
+            .DistinctUntilChanged(p => p.First)
+            .Select(p => p.Second)
+            .Do(p => Logger.LogInformation("Position changed {}", p))
             .Subscribe(t => StateSubject.OnNext(StateSubject.Value with { Position = (float)t.TotalSeconds }));
 
         AudioPlayer.Status
@@ -127,4 +128,3 @@ class Player : IPlayer
         StateSubject.OnNext(StateSubject.Value with { Position = (float)time.TotalSeconds });
     }
 }
-
