@@ -76,10 +76,11 @@ class Player : IPlayer
         Logger.LogDebug("Got song {} from queue", next.LibraryID);
 
         var stream = await Library.Provider!.GetAudioStream(next.LibraryID, AudioPlayer.SupportedFormats, cancellationToken);
+        var buffered = new BufferingStream(stream);
 
         Logger.LogDebug("Got audio stream");
 
-        return (stream, !wrapped);
+        return (buffered, !wrapped);
     }
 
     private CancellationTokenSource? CurrentPlayCancellation;
@@ -118,5 +119,12 @@ class Player : IPlayer
     }
 
     public void SetPaused(bool paused) => AudioPlayer.SetPaused(paused);
+
+    public void Seek(TimeSpan time)
+    {
+        AudioPlayer.Seek(time);
+
+        StateSubject.OnNext(StateSubject.Value with { Position = (float)time.TotalSeconds });
+    }
 }
 

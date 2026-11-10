@@ -1,6 +1,7 @@
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
+using Dollop.API;
 using MiniAudioEx.Core.AdvancedAPI;
 using MiniAudioEx.Native;
 using NLayer;
@@ -35,13 +36,13 @@ class PlayerInstance : IDisposable
 
     public event Action? SongEnded;
 
-    private VorbisReader File;
+    private IAudioDecoder File;
     private readonly Lock FileLock = new();
 
     private readonly MaDevice Device;
     private readonly ma_device_data_proc DataCallbackDelegate; // Field needed to keep delegate alive after getting its pointer
 
-    public PlayerInstance(VorbisReader file)
+    public PlayerInstance(IAudioDecoder file)
     {
         Channels = file.Channels;
         SampleRate = file.SampleRate;
@@ -78,7 +79,7 @@ class PlayerInstance : IDisposable
         Device.Dispose();
     }
 
-    public bool IsCompatibleWith(VorbisReader file) => file.SampleRate == SampleRate && file.Channels == Channels;
+    public bool IsCompatibleWith(IAudioDecoder file) => file.SampleRate == SampleRate && file.Channels == Channels;
 
     private uint positionFrameCounter;
     private void DataCallback(ma_device_ptr _pDevice, nint pOutput, nint _pInput, uint frameCount)
@@ -95,6 +96,8 @@ class PlayerInstance : IDisposable
         int read;
         lock (FileLock)
         {
+            File.ReadTimeout = 100;
+
             try
             {
                 read = File.ReadSamples(span);
@@ -125,7 +128,7 @@ class PlayerInstance : IDisposable
         }
     }
 
-    public void ReplaceFile(VorbisReader file)
+    public void ReplaceFile(IAudioDecoder file)
     {
         lock (FileLock)
         {
@@ -138,6 +141,7 @@ class PlayerInstance : IDisposable
     {
         lock (FileLock)
         {
+            File.ReadTimeout = 0;
             File.SeekTo(time);
         }
     }

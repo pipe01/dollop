@@ -38,16 +38,13 @@ class MiniaudioPlayer : IAudioPlayer
 
     public void Load(Stream stream, bool startPlaying)
     {
-        if (stream.CanTimeout)
-            stream.ReadTimeout = 100;
-
         lock (Lock)
         {
             StatusSubject.OnNext(PlaybackStatus.Loading);
 
-            var reader = new VorbisReader(stream);
+            var decoder = new VorbisAudioDecoder(new VorbisReader(stream), stream);
 
-            if (Instance != null && !Instance.IsCompatibleWith(reader))
+            if (Instance != null && !Instance.IsCompatibleWith(decoder))
             {
                 Logger.LogDebug("Current player is incompatible with new stream, disposing");
 
@@ -58,7 +55,7 @@ class MiniaudioPlayer : IAudioPlayer
             {
                 Logger.LogDebug("Starting new player");
 
-                var instance = new PlayerInstance(reader)
+                var instance = new PlayerInstance(decoder)
                 {
                     Volume = Volume
                 };
@@ -67,7 +64,7 @@ class MiniaudioPlayer : IAudioPlayer
             }
             else
             {
-                Instance.ReplaceFile(reader);
+                Instance.ReplaceFile(decoder);
             }
 
             SetPaused(!startPlaying);
@@ -96,6 +93,14 @@ class MiniaudioPlayer : IAudioPlayer
                 StatusSubject.OnNext(paused ? PlaybackStatus.Paused : PlaybackStatus.Playing);
                 Instance.IsPaused = paused;
             }
+        }
+    }
+
+    public void Seek(TimeSpan time)
+    {
+        lock (Lock)
+        {
+            Instance?.Seek(time);
         }
     }
 }

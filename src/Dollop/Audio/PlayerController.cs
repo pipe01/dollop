@@ -17,4 +17,6 @@ public class PlayerController(IPlayer Player) : IController
         => Player.PlaySong(contextID, songIndex, cancellationToken);
 
     public void SetPaused(bool paused) => Player.SetPaused(paused);
+
+    public void Seek(float time) => Player.Seek(TimeSpan.FromSeconds(time));
 }

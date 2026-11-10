@@ -109,6 +109,9 @@ export const PlayerController = {
   setPaused(paused: boolean,): Promise<void> {
     return call("PlayerController", "SetPaused", [paused]) as Promise<void>
   },
+  seek(time: number,): Promise<void> {
+    return call("PlayerController", "Seek", [time]) as Promise<void>
+  },
   getState(): Promise<PlayerState> {
     return call("PlayerController", "get_State", []) as Promise<PlayerState>
   },

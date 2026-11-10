@@ -9,4 +9,5 @@ public interface IPlayer
 
     Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken = default);
     void SetPaused(bool paused);
+    void Seek(TimeSpan time);
 }

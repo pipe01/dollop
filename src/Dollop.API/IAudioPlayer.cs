@@ -13,4 +13,5 @@ public interface IAudioPlayer
     void Stop();
 
     void SetPaused(bool paused);
+    void Seek(TimeSpan time);
 }
