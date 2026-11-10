@@ -74,7 +74,7 @@ class BufferingStream : Stream
         Inner.Flush();
     }
 
-    private long ReadUntil(long position)
+    private long ReadUntil(long position, bool checkTimeout)
     {
         // Fast path
         if (Buffer.WrittenCount >= position + 1)
@@ -86,7 +86,7 @@ class BufferingStream : Stream
             if (DoneDownloading)
                 return Buffer.WrittenCount - 1;
 
-            if (Stopwatch.GetElapsedTime(start).TotalMilliseconds >= ReadTimeout)
+            if (checkTimeout && ReadTimeout > 0 && Stopwatch.GetElapsedTime(start).TotalMilliseconds >= ReadTimeout)
                 throw new TimeoutException();
 
             Thread.Sleep(10);
@@ -98,7 +98,7 @@ class BufferingStream : Stream
     public override int Read(byte[] buffer, int offset, int count)
     {
         long target = Position + count;
-        long actual = ReadUntil(target);
+        long actual = ReadUntil(target, true);
         count = (int)(actual - Position);
 
         lock (Buffer)
@@ -120,7 +120,7 @@ class BufferingStream : Stream
             SeekOrigin.End => throw new NotSupportedException(),
             _ => throw new ArgumentOutOfRangeException(nameof(origin), origin, null),
         };
-        ReadUntil(newPosition);
+        ReadUntil(newPosition, false);
 
         _position = newPosition;
         return newPosition;

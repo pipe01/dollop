@@ -139,6 +139,7 @@ const currentPlayingAlbum = computedAsync(async () => {
 async function onSeek(pos: number) {
   // playbackPosition.value = { position: pos, updatedAt: performance.now() };
   // await playerAction({ SetPosition: pos });
+  PlayerController.seek(pos);
 }
 
 async function setVolume(volume: number) {
