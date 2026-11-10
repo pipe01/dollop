@@ -40,7 +40,7 @@ class MiniaudioPlayer : IAudioPlayer
     {
         lock (Lock)
         {
-            StatusSubject.OnNext(PlaybackStatus.Loading);
+            StatusSubject.OnNext(PlaybackStatus.Preloading);
 
             var decoder = new VorbisAudioDecoder(new VorbisReader(stream), stream);
 
@@ -100,7 +100,10 @@ class MiniaudioPlayer : IAudioPlayer
     {
         lock (Lock)
         {
+            var previousStatus = StatusSubject.Value;
+            StatusSubject.OnNext(PlaybackStatus.Seeking);
             Instance?.Seek(time);
+            StatusSubject.OnNext(previousStatus);
         }
     }
 }
