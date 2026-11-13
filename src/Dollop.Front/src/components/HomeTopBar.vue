@@ -5,7 +5,7 @@
         <AppIcon :size="32 / 48" />
       </router-link>
     </div>
-    <div class="flex items-center justify-center">
+    <!-- <div class="flex items-center justify-center">
       <div class="flex gap-2 rounded-full bg-[#282828]">
         <router-link
           :to="{ name: 'dashboard' }"
@@ -18,7 +18,7 @@
           >Discover</router-link
         >
       </div>
-    </div>
+    </div> -->
     <div class="flex items-center justify-end">
       <DropdownMenuRoot>
         <DropdownMenuTrigger>

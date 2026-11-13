@@ -3,15 +3,17 @@ using NVorbis;
 
 namespace Dollop.Plugins.Miniaudio;
 
-class VorbisAudioDecoder(VorbisReader Reader, Stream Stream) : IAudioDecoder
+class VorbisAudioDecoder(Stream Stream) : IAudioDecoder
 {
-    public int Channels => Reader.Channels;
+    private readonly VorbisReader Reader = new(Stream);
 
+    public int Channels => Reader.Channels;
     public int SampleRate => Reader.SampleRate;
 
     public bool IsEndOfStream => Reader.IsEndOfStream;
-
     public TimeSpan TimePosition => Reader.TimePosition;
+    public long BytePosition => Stream.Position;
+    public long SamplePosition => Reader.SamplePosition;
 
     public int ReadTimeout { get => Stream.ReadTimeout; set => Stream.ReadTimeout = value; }
 

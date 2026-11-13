@@ -32,11 +32,13 @@ class PlayerInstance : IDisposable
     private readonly BehaviorSubject<TimeSpan> position = new(TimeSpan.Zero);
     public IObservable<TimeSpan> Position => position;
 
+    public float BytesPerSecond { get; private set; }
+
     public bool IsPaused { get; set; }
 
     public event Action? SongEnded;
 
-    private IAudioDecoder File;
+    private IAudioDecoder Decoder;
     private readonly Lock FileLock = new();
 
     private readonly MaDevice Device;
@@ -46,7 +48,7 @@ class PlayerInstance : IDisposable
     {
         Channels = file.Channels;
         SampleRate = file.SampleRate;
-        File = file;
+        Decoder = file;
         DataCallbackDelegate = DataCallback;
         PositionReportInterval = file.SampleRate / 1000 * PositionReportIntervalMillis;
 
@@ -96,11 +98,11 @@ class PlayerInstance : IDisposable
         int read;
         lock (FileLock)
         {
-            File.ReadTimeout = 100;
+            Decoder.ReadTimeout = 100;
 
             try
             {
-                read = File.ReadSamples(span);
+                read = Decoder.ReadSamples(span);
             }
             catch (TimeoutException)
             {
@@ -112,7 +114,7 @@ class PlayerInstance : IDisposable
             {
                 span[read..].Clear();
 
-                if (File.IsEndOfStream)
+                if (Decoder.IsEndOfStream)
                 {
                     IsPaused = true;
                     SongEnded?.Invoke();
@@ -123,8 +125,12 @@ class PlayerInstance : IDisposable
         positionFrameCounter += frameCount;
         if (positionFrameCounter >= PositionReportInterval)
         {
-            position.OnNext(File.TimePosition);
+            position.OnNext(Decoder.TimePosition);
             positionFrameCounter = 0;
+
+            int samplesPerSecond = SampleRate * Channels;
+
+            BytesPerSecond = samplesPerSecond * (float)Decoder.BytePosition / Decoder.SamplePosition;
         }
     }
 
@@ -133,8 +139,8 @@ class PlayerInstance : IDisposable
         lock (FileLock)
         {
             position.OnNext(TimeSpan.Zero);
-            File.Dispose();
-            File = file;
+            Decoder.Dispose();
+            Decoder = file;
         }
     }
 
@@ -142,8 +148,9 @@ class PlayerInstance : IDisposable
     {
         lock (FileLock)
         {
-            File.ReadTimeout = 0;
-            File.SeekTo(time);
+            Decoder.ReadTimeout = 0;
+            Decoder.SeekTo(time);
+            position.OnNext(time);
         }
     }
 }
