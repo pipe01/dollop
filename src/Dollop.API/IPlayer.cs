@@ -4,10 +4,33 @@ public record PlayerState(Song? Song, PlaybackStatus PlaybackStatus, float Posit
 
 public interface IPlayer
 {
-    event Action<PlayerState>? StatusChanged;
+    /// <summary>
+    /// The current state of the player.
+    /// </summary>
     PlayerState State { get; }
 
+    /// <summary>
+    /// Fired when the state of the player changes.
+    /// </summary>
+    event Action<PlayerState>? StateChanged;
+
+    /// <summary>
+    /// Plays a song from a given context and index.
+    /// </summary>
+    /// <param name="contextID">The ID of the context that contains this song, e.g. a playlist or an album.</param>
+    /// <param name="songIndex">Index of the song within the context represented by <paramref name="contextID"/>.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
     Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Pauses or unpauses the currently playing audio stream playback.
+    /// </summary>
+    /// <param name="paused">If <tt>true</tt>, the audio will be paused. If <tt>false</tt>, it will be unpaused.</param>
     void SetPaused(bool paused);
+
+    /// <summary>
+    /// Seeks the currently playing audio stream to a position relative to the start.
+    /// </summary>
+    /// <param name="time">The position relative to the start to seek to.</param>
     void Seek(TimeSpan time);
 }
