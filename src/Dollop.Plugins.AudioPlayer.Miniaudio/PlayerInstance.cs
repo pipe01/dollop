@@ -7,7 +7,7 @@ using MiniAudioEx.Native;
 using NLayer;
 using NVorbis;
 
-namespace Dollop.Plugins.Miniaudio;
+namespace Dollop.Plugins.AudioPlayer.Miniaudio;
 
 public class MiniaudioException(string when, ma_result result) : Exception($"Miniaudio error when {when}: {result}");
 

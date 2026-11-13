@@ -1,8 +1,8 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Dollop.API/Dollop.API.csproj" />
-    <Project Path="src/Dollop.Plugins.Jellyfin/Dollop.Plugins.Jellyfin.csproj" />
-    <Project Path="src/Dollop.Plugins.Miniaudio/Dollop.Plugins.Miniaudio.csproj" />
+    <Project Path="src/Dollop.Plugins.AudioPlayer.Miniaudio/Dollop.Plugins.AudioPlayer.Miniaudio.csproj" />
+    <Project Path="src/Dollop.Plugins.Library.Jellyfin/Dollop.Plugins.Library.Jellyfin.csproj" />
     <Project Path="src/Dollop/Dollop.csproj" />
   </Folder>
 </Solution>

@@ -1,7 +1,7 @@
 using Dollop.API;
 using NVorbis;
 
-namespace Dollop.Plugins.Miniaudio;
+namespace Dollop.Plugins.AudioPlayer.Miniaudio;
 
 class VorbisAudioDecoder(Stream Stream) : IAudioDecoder
 {
