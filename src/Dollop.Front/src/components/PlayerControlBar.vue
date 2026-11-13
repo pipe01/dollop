@@ -36,7 +36,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 import PlayPauseButton from "../components/PlayPauseButton.vue";
 import TimeBar from "../components/TimeBar.vue";
@@ -67,6 +67,7 @@ const isRepeat = defineModel<boolean>("isRepeat", { default: false });
 
 const guessedPosition = ref<number>();
 
+let frameRequest: ReturnType<typeof requestAnimationFrame> | null = null;
 function updateGuessedPosition() {
   if (props.currentPosition != null) {
     guessedPosition.value =
@@ -75,7 +76,14 @@ function updateGuessedPosition() {
     guessedPosition.value = undefined;
   }
 
-  requestAnimationFrame(updateGuessedPosition);
+  frameRequest = requestAnimationFrame(updateGuessedPosition);
 }
-updateGuessedPosition();
+watch(isPlaying, isPlaying => {
+  if (isPlaying && frameRequest === null) {
+    updateGuessedPosition();
+  } else if (!isPlaying && frameRequest !== null) {
+    cancelAnimationFrame(frameRequest);
+    frameRequest = null;
+  }
+}, { immediate: true });
 </script>
