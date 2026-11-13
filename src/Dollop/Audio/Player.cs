@@ -16,7 +16,7 @@ class Player : IPlayer
     private readonly BehaviorSubject<PlayerState> StateSubject = new(new(null, PlaybackStatus.Empty, 0, 0));
     public PlayerState State => StateSubject.Value;
 
-    public event Action<PlayerState>? StatusChanged;
+    public event Action<PlayerState>? StateChanged;
 
     public Player(IAudioPlayer audioPlayer, ILibrary library, ILogger<PlayerController> logger, ISongQueue songQueue)
     {
@@ -25,7 +25,7 @@ class Player : IPlayer
         Logger = logger;
         SongQueue = songQueue;
 
-        StateSubject.Subscribe(s => StatusChanged?.Invoke(s));
+        StateSubject.Subscribe(s => StateChanged?.Invoke(s));
 
         // Only report position when the status changes, otherwise we can just extrapolate it
         AudioPlayer.Status

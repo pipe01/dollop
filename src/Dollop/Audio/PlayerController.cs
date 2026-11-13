@@ -9,8 +9,8 @@ public class PlayerController(IPlayer Player) : IController
 
     public event Action<PlayerState> StatusChanged
     {
-        add => Player.StatusChanged += value;
-        remove => Player.StatusChanged -= value;
+        add => Player.StateChanged += value;
+        remove => Player.StateChanged -= value;
     }
 
     public Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken)
