@@ -21,12 +21,22 @@ class PlayerInstance : IDisposable
 
     public float Volume
     {
-        get
+        get;
+        set
         {
-            Device.GetMasterVolume(out var vol);
-            return vol;
+            // https://www.dr-lex.be/info-stuff/implement-a-volume-control.html
+
+            const float a = 1e-3f;
+            const float b = 6.908f;
+
+            float amplitude = a * (float)Math.Exp(b * value);
+            if (value < 0.1)
+                amplitude *= value * 10;
+
+            Device.SetMasterVolume(amplitude);
+
+            field = value;
         }
-        set => Device.SetMasterVolume(value);
     }
 
     private readonly BehaviorSubject<TimeSpan> position = new(TimeSpan.Zero);

@@ -58,9 +58,9 @@
 
       <PlayerControlBar
         :status="app.playerState?.playbackStatus ?? PlaybackStatus.Empty"
-        :state-update-time="app.playerState?.updatedAt ?? 0"
+        :position-update-time="app.playerPosition.updatedAt"
         :current-duration="app.playerState?.song?.duration ?? 0"
-        :current-position="app.playerState?.position ?? 0"
+        :current-position="app.playerPosition.time"
         @pause="PlayerController.setPaused(true)"
         @play="PlayerController.setPaused(false)"
         @next="'TODO:'"
@@ -121,15 +121,21 @@ useEventListener(window, "keydown", async (e) => {
 });
 
 function gotState(state: PlayerState) {
-  app.playerState = {
-    ...state,
-    updatedAt: performance.now(),
-  };
+  app.playerState = state;
 }
-
 PlayerController.events.on("StatusChanged", gotState);
 onUnmounted(() => PlayerController.events.off("StatusChanged", gotState));
 PlayerController.getState().then(gotState);
+
+function gotPosition(time: number) {
+  app.playerPosition = {
+    time,
+    updatedAt: performance.now(),
+  }
+}
+PlayerController.events.on("PositionChanged", gotPosition);
+onUnmounted(() => PlayerController.events.off("PositionChanged", gotPosition));
+PlayerController.getPosition().then(gotPosition);
 
 const currentPlayingAlbum = computedAsync(async () => {
   if (app.playerState?.song) return await LibraryController.lookupAlbum(app.playerState.song.albumID);
@@ -145,6 +151,7 @@ async function onSeek(pos: number) {
 async function setVolume(volume: number) {
   // app.playerState!.volume = volume;
   // await playerAction({ SetVolume: volume });
+  PlayerController.setVolume(volume);
 }
 
 async function setLooping(loop: boolean) {

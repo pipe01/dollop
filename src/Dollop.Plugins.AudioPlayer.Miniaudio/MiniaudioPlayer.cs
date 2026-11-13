@@ -2,11 +2,10 @@ using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Dollop.API;
 using Microsoft.Extensions.Logging;
-using NVorbis;
 
 namespace Dollop.Plugins.AudioPlayer.Miniaudio;
 
-class MiniaudioPlayer : IAudioPlayer
+class MiniaudioPlayer(ILogger<MiniaudioPlayer> Logger) : IAudioPlayer
 {
     public AudioFormat[]? SupportedFormats => [new(AudioContainer.OGG, AudioCodec.Vorbis, 48000)];
 
@@ -29,12 +28,6 @@ class MiniaudioPlayer : IAudioPlayer
     private PlayerInstance? Instance => InstanceSubject.Value;
 
     private readonly Lock Lock = new();
-    private readonly ILogger<MiniaudioPlayer> Logger;
-
-    public MiniaudioPlayer(ILogger<MiniaudioPlayer> logger)
-    {
-        Logger = logger;
-    }
 
     public void Load(Stream stream, bool startPlaying)
     {
