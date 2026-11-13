@@ -55,7 +55,7 @@ defineEmits<{
 
 const props = defineProps<{
   status: PlaybackStatus,
-  stateUpdateTime: number;
+  positionUpdateTime: number;
   currentDuration?: number;
   currentPosition?: number;
 }>();
@@ -70,7 +70,7 @@ const guessedPosition = ref<number>();
 function updateGuessedPosition() {
   if (props.currentPosition != null) {
     guessedPosition.value =
-      props.currentPosition + (isPlaying.value ? (performance.now() - props.stateUpdateTime) / 1000 : 0);
+      props.currentPosition + (isPlaying.value ? (performance.now() - props.positionUpdateTime) / 1000 : 0);
   } else {
     guessedPosition.value = undefined;
   }

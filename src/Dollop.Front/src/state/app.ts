@@ -5,7 +5,8 @@ export const useAppStore = defineStore("app", {
   state() {
     return {
       baseUrl: "",
-      playerState: null as (PlayerState & { updatedAt: number }) | null,
+      playerState: null as PlayerState | null,
+      playerPosition: { time: 0, updatedAt: 0 },
     };
   },
   actions: {

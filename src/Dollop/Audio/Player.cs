@@ -13,10 +13,13 @@ class Player : IPlayer
     private readonly ILogger Logger;
     private readonly ISongQueue SongQueue;
 
-    private readonly BehaviorSubject<PlayerState> StateSubject = new(new(null, PlaybackStatus.Empty, 0, 0));
+    private readonly BehaviorSubject<PlayerState> StateSubject = new(new(null, PlaybackStatus.Empty, 0));
     public PlayerState State => StateSubject.Value;
-
     public event Action<PlayerState>? StateChanged;
+
+    private readonly BehaviorSubject<TimeSpan> PositionSubject = new(TimeSpan.Zero);
+    public float Position => (float)PositionSubject.Value.TotalSeconds;
+    public event Action<float>? PositionChanged;
 
     public Player(IAudioPlayer audioPlayer, ILibrary library, ILogger<PlayerController> logger, ISongQueue songQueue)
     {
@@ -26,6 +29,9 @@ class Player : IPlayer
         SongQueue = songQueue;
 
         StateSubject.Subscribe(s => StateChanged?.Invoke(s));
+        StateSubject.OnNext(State with { Volume = AudioPlayer.Volume });
+
+        PositionSubject.Subscribe(p => PositionChanged?.Invoke((float)p.TotalSeconds));
 
         // Only report position when the status changes, otherwise we can just extrapolate it
         AudioPlayer.Status
@@ -33,11 +39,11 @@ class Player : IPlayer
             .DistinctUntilChanged(p => p.First)
             .Select(p => p.Second)
             .Do(p => Logger.LogInformation("Position changed {}", p))
-            .Subscribe(t => StateSubject.OnNext(StateSubject.Value with { Position = (float)t.TotalSeconds }));
+            .Subscribe(PositionSubject.OnNext);
 
         AudioPlayer.Status
             .DistinctUntilChanged()
-            .Subscribe(s => StateSubject.OnNext(StateSubject.Value with { PlaybackStatus = s }));
+            .Subscribe(s => StateSubject.OnNext(State with { PlaybackStatus = s }));
 
         // Status changing from Playing to Ended means that the audio file has ended, play next one
         AudioPlayer.Status
@@ -48,6 +54,8 @@ class Player : IPlayer
             .Switch()
             .Subscribe(next =>
             {
+                PositionSubject.OnNext(TimeSpan.Zero);
+
                 if (next == null)
                     AudioPlayer.Stop();
                 else
@@ -66,7 +74,7 @@ class Player : IPlayer
             next = SongQueue.GetNext(out wrapped); // TODO: pause if wrapped and not looping
         }
 
-        StateSubject.OnNext(StateSubject.Value with { Song = next });
+        StateSubject.OnNext(State with { Song = next });
 
         if (next == null)
         {
@@ -120,11 +128,16 @@ class Player : IPlayer
     }
 
     public void SetPaused(bool paused) => AudioPlayer.SetPaused(paused);
+    public void SetVolume(float volume)
+    {
+        AudioPlayer.Volume = volume;
+
+        StateSubject.OnNext(State with { Volume = volume });
+    }
 
     public void Seek(TimeSpan time)
     {
+        PositionSubject.OnNext(time);
         AudioPlayer.Seek(time);
-
-        StateSubject.OnNext(StateSubject.Value with { Position = (float)time.TotalSeconds });
     }
 }
