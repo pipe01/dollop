@@ -20,8 +20,8 @@
   </ItemGroup>
 
   <Target Name="BuildPlugins" AfterTargets="Build">
-    <MSBuild Projects="..\Dollop.Plugins.Jellyfin\Dollop.Plugins.Jellyfin.csproj" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.Jellyfin\" />
-    <MSBuild Projects="..\Dollop.Plugins.Miniaudio\Dollop.Plugins.Miniaudio.csproj" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.Miniaudio\" />
+    <MSBuild Projects="..\Dollop.Plugins.Library.Jellyfin\Dollop.Plugins.Library.Jellyfin.csproj" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.Library.Jellyfin\" />
+    <MSBuild Projects="..\Dollop.Plugins.AudioPlayer.Miniaudio\Dollop.Plugins.AudioPlayer.Miniaudio.csproj" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.AudioPlayer.Miniaudio\" />
   </Target>
 
 </Project>

@@ -4,7 +4,7 @@ using Dollop.API;
 using Microsoft.Extensions.Logging;
 using NVorbis;
 
-namespace Dollop.Plugins.Miniaudio;
+namespace Dollop.Plugins.AudioPlayer.Miniaudio;
 
 class MiniaudioPlayer : IAudioPlayer
 {

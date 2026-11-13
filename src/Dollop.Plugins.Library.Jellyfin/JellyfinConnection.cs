@@ -4,7 +4,7 @@ using Jellyfin.Sdk.Generated.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Kiota.Abstractions;
 
-namespace Dollop.Plugins.Jellyfin;
+namespace Dollop.Plugins.Library.Jellyfin;
 
 public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvider LoggerProvider) : IConnection
 {

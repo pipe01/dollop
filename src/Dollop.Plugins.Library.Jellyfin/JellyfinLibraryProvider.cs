@@ -6,7 +6,7 @@ using Jellyfin.Sdk.Generated.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Kiota.Abstractions;
 
-namespace Dollop.Plugins.Jellyfin;
+namespace Dollop.Plugins.Library.Jellyfin;
 
 internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, IRequestAdapter RequestAdapter, ILogger Logger) : ILibraryProvider
 {
