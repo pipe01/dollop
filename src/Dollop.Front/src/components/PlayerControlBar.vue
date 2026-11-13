@@ -28,7 +28,7 @@
         class="max-w-180 grow"
         :duration="currentDuration"
         :position="guessedPosition"
-        :can-seek="status != PlaybackStatus.Preloading"
+        :can-seek="status == PlaybackStatus.Playing || status == PlaybackStatus.Paused"
         @seek="(pos) => $emit('seek', pos)"
       />
     </div>

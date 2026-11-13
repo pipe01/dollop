@@ -7,6 +7,8 @@ public interface IAudioDecoder : IDisposable
 
     bool IsEndOfStream { get; }
     TimeSpan TimePosition { get; }
+    long SamplePosition { get; }
+    long BytePosition { get; }
 
     int ReadTimeout { get; set; }
 

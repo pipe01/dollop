@@ -42,13 +42,14 @@ class MiniaudioPlayer : IAudioPlayer
         {
             StatusSubject.OnNext(PlaybackStatus.Preloading);
 
-            var decoder = new VorbisAudioDecoder(new VorbisReader(stream), stream);
+            var decoder = new VorbisAudioDecoder(stream);
 
             if (Instance != null && !Instance.IsCompatibleWith(decoder))
             {
                 Logger.LogDebug("Current player is incompatible with new stream, disposing");
 
                 Instance.Dispose();
+                InstanceSubject.OnNext(null);
             }
 
             if (Instance == null)
