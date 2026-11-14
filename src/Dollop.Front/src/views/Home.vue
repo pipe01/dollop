@@ -123,8 +123,8 @@ useEventListener(window, "keydown", async (e) => {
 function gotState(state: PlayerState) {
   app.playerState = state;
 }
-PlayerController.events.on("StatusChanged", gotState);
-onUnmounted(() => PlayerController.events.off("StatusChanged", gotState));
+PlayerController.events.on("StateChanged", gotState);
+onUnmounted(() => PlayerController.events.off("StateChanged", gotState));
 PlayerController.getState().then(gotState);
 
 function gotPosition(time: number) {
@@ -151,8 +151,6 @@ async function onSeek(pos: number) {
 }
 
 async function setVolume(volume: number) {
-  // app.playerState!.volume = volume;
-  // await playerAction({ SetVolume: volume });
   PlayerController.setVolume(volume);
 }
 

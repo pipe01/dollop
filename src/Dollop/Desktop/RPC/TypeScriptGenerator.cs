@@ -172,6 +172,7 @@ import mitt from 'mitt';";
     {
         if (GeneratedTypes.Contains(type))
             return type.Name;
+        GeneratedTypes.Add(type);
 
         Builder.AppendLine($"export enum {type.Name} {{");
 
