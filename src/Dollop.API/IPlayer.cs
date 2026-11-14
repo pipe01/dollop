@@ -2,6 +2,13 @@ namespace Dollop.API;
 
 public record PlayerState(Song? Song, PlaybackStatus PlaybackStatus, float Volume);
 
+public enum LoopMode
+{
+    None,
+    Song,
+    All,
+}
+
 public interface IPlayer
 {
     /// <summary>
@@ -26,6 +33,16 @@ public interface IPlayer
     event Action<float> PositionChanged;
 
     /// <summary>
+    /// The current loop mode of the player.
+    /// </summary>
+    LoopMode LoopMode { get; set; }
+
+    /// <summary>
+    /// Fired when <see cref="LoopMode"/> changes.
+    /// </summary>
+    event Action<LoopMode> LoopModeChanged;
+
+    /// <summary>
     /// Plays a song from a given context and index.
     /// </summary>
     /// <param name="contextID">The ID of the context that contains this song, e.g. a playlist or an album.</param>
@@ -48,6 +65,6 @@ public interface IPlayer
     /// <summary>
     /// Seeks the currently playing audio stream to a position relative to the start.
     /// </summary>
-    /// <param name="time">The position relative to the start to seek to.</param>
-    void Seek(TimeSpan time);
+    /// <param name="time">The position in seconds relative to the start to seek to.</param>
+    void Seek(float time);
 }

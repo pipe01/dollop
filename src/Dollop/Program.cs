@@ -69,10 +69,10 @@ static class Program
             .AddSingleton<IRouter, Router>()
             .AddSingleton<ILibrary, Library.Library>()
             .AddSingleton<ISongQueue, SongQueue>()
-            .AddSingleton<IPlayer, Player>()
+            .AddSingleton<IPlayer, PlayerController>()
+            .AddSingleton(sp => (IController)sp.GetRequiredService<IPlayer>())
             .AddSingleton<IController, ConnectionController>()
             .AddSingleton<IController, LibraryController>()
-            .AddSingleton<IController, PlayerController>()
             .AddSingleton<CurrentLibraryProvider>()
             ;
 
