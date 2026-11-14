@@ -45,6 +45,10 @@ public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifeti
                 })
                 .Load(new Uri("http://localhost:1420"));
 
+#if RELEASE
+            Window.ContextMenuEnabled = false;
+#endif
+
             App.RegisterStartupHandler((_, _) =>
             {
                 Window.Initialize();
