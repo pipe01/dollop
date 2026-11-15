@@ -12,35 +12,20 @@ public enum LoopMode
 public interface IPlayer
 {
     /// <summary>
-    /// The current state of the player.
+    /// The state of the player.
     /// </summary>
-    PlayerState State { get; }
+    IObservable<PlayerState> State { get; }
 
     /// <summary>
-    /// Fired when <see cref="State"/> changes.
-    /// </summary>
-    event Action<PlayerState> StateChanged;
-
-    /// <summary>
-    /// The current position of the player in the currently playing song.
+    /// The position of the player in the currently playing song.
     /// </summary>
     /// <value></value>
-    float Position { get; }
+    IObservable<TimeSpan> Position { get; }
 
     /// <summary>
-    /// Fired when <see cref="Position"/> changes.
+    /// The loop mode of the player.
     /// </summary>
-    event Action<float> PositionChanged;
-
-    /// <summary>
-    /// The current loop mode of the player.
-    /// </summary>
-    LoopMode LoopMode { get; set; }
-
-    /// <summary>
-    /// Fired when <see cref="LoopMode"/> changes.
-    /// </summary>
-    event Action<LoopMode> LoopModeChanged;
+    IObservable<LoopMode> LoopMode { get; }
 
     /// <summary>
     /// Plays a song from a given context and index.
@@ -65,6 +50,6 @@ public interface IPlayer
     /// <summary>
     /// Seeks the currently playing audio stream to a position relative to the start.
     /// </summary>
-    /// <param name="time">The position in seconds relative to the start to seek to.</param>
-    void Seek(float time);
+    /// <param name="time">The position relative to the start to seek to.</param>
+    void Seek(TimeSpan time);
 }
