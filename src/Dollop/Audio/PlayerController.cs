@@ -80,12 +80,7 @@ public class PlayerController : IPlayer, IController
     {
         Logger.LogDebug("Getting next song from queue");
 
-        Song? next;
-        bool wrapped;
-        lock (SongQueue)
-        {
-            next = SongQueue.GetNext(out wrapped); // TODO: pause if wrapped and not looping
-        }
+        var next = SongQueue.GetNext(out var wrapped); // TODO: pause if wrapped and not looping
 
         StateSubject.OnNext(State with { Song = next });
 
@@ -121,10 +116,7 @@ public class PlayerController : IPlayer, IController
             var items = await Library.GetContainerSongs(contextID, newCts.Token);
             var context = new ListContext(items);
 
-            lock (SongQueue)
-            {
-                SongQueue.SetContext(context, songIndex);
-            }
+            SongQueue.SetContext(context, songIndex);
 
             var next = await GetNextStream(newCts.Token);
             if (next != null)

@@ -7,30 +7,32 @@ public class SongQueue : ISongQueue
     public ISongContext? Context { get; private set; }
     public int NextPosition { get; set; }
 
-    private readonly Lock ContextLock = new();
+    private readonly Lock Lock = new();
 
     private readonly Queue<Song> Queue = new();
 
     public void ClearQueued()
     {
-        Queue.Clear();
+        lock (Lock)
+            Queue.Clear();
     }
 
     public void Enqueue(Song song)
     {
-        Queue.Enqueue(song);
+        lock (Lock)
+            Queue.Enqueue(song);
     }
 
     public Song? GetNext(out bool wrappedAround)
     {
-        if (Queue.TryDequeue(out var next))
+        lock (Lock)
         {
-            wrappedAround = false;
-            return next;
-        }
+            if (Queue.TryDequeue(out var next))
+            {
+                wrappedAround = false;
+                return next;
+            }
 
-        lock (ContextLock)
-        {
             if (Context == null)
             {
                 wrappedAround = false;
@@ -55,7 +57,7 @@ public class SongQueue : ISongQueue
 
     public void SetContext(ISongContext? context, int position)
     {
-        lock (ContextLock)
+        lock (Lock)
         {
             Context = context;
             NextPosition = position;
