@@ -67,12 +67,19 @@ public class PlayerController : IPlayer, IController
             .Switch()
             .Subscribe(next =>
             {
-                PositionSubject.OnNext(TimeSpan.Zero);
-
-                if (next == null)
-                    AudioPlayer.Stop();
+                if (LoopMode == LoopMode.Song)
+                {
+                    Seek(0);
+                }
                 else
-                    AudioPlayer.Load(next.Value.Stream, next.Value.ShouldPlay);
+                {
+                    PositionSubject.OnNext(TimeSpan.Zero);
+
+                    if (next == null)
+                        AudioPlayer.Stop();
+                    else
+                        AudioPlayer.Load(next.Value.Stream, next.Value.ShouldPlay);
+                }
             });
     }
 
@@ -97,7 +104,7 @@ public class PlayerController : IPlayer, IController
 
         Logger.LogDebug("Got audio stream");
 
-        return (buffered, !wrapped);
+        return (buffered, !wrapped || LoopMode == LoopMode.All);
     }
 
     private CancellationTokenSource? CurrentPlayCancellation;
