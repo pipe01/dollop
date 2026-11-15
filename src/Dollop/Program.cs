@@ -56,11 +56,14 @@ static class Program
             o.TimestampFormat = "HH:mm:ss.fff ";
         });
 
+        var pluginRegistry = new PluginRegistry();
+
         builder.Services
+            .AddSingleton<IPluginRegistry>(pluginRegistry)
             .AddSingleton<ISettingsFile, SettingsFile>()
             .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>));
 
-        PluginLoader.LoadAll(builder.Services);
+        pluginRegistry.OnBuild(builder.Services);
 
         builder.Services
             .AddSingleton<IWindowService, WindowService>()
@@ -75,6 +78,8 @@ static class Program
             .AddSingleton<IController, LibraryController>()
             .AddSingleton<CurrentLibraryProvider>()
             ;
+
+        pluginRegistry.OnLateBuild(builder.Services);
 
         var host = builder.Build();
 
