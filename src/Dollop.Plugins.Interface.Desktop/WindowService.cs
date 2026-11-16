@@ -1,9 +1,9 @@
-using Dollop.Desktop.RPC;
+using Dollop.Plugins.Interface.Desktop.RPC;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Photino.NET;
 
-namespace Dollop.Desktop;
+namespace Dollop.Plugins.Interface.Desktop;
 
 public interface IWindowService : IHostedService
 {

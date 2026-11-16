@@ -1,9 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Dollop.API;
 
 public interface IPluginRegistry
 {
-    void OnBuild(IServiceCollection services);
-    void OnLateBuild(IServiceCollection services);
+    void OnRegister(IServiceCollection services);
+    void OnBuilt(IHost host);
 }

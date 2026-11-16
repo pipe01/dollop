@@ -1,11 +1,15 @@
 using System.Diagnostics.CodeAnalysis;
 using Dollop.API;
-using Dollop.Desktop.RPC;
-using Dollop.Library;
+using Dollop.Plugins.Interface.Desktop.RPC;
 
-namespace Dollop.Connection;
+namespace Dollop.Plugins.Interface.Desktop.Controllers;
 
-public class ConnectionController(IEnumerable<IConnection> Connections, ISettingsSection<ConnectionOptions> Options, CurrentLibraryProvider CurrentLibraryProvider) : IController
+public record ConnectionOptions(string? ID, string? BaseURL, string? AccessToken)
+{
+    public ConnectionOptions() : this(null, null, null) { }
+}
+
+public class ConnectionController(IEnumerable<IConnection> Connections, ISettingsSection<ConnectionOptions> Options, ILibrary Library) : IController
 {
     public record Connection(string? ID, string Name);
     public Connection[] GetAvailableConnections()
@@ -35,7 +39,7 @@ public class ConnectionController(IEnumerable<IConnection> Connections, ISetting
             && TryFindConnection(Options.Current.ID, out var connection))
         {
             var provider = await connection.GetProviderAsync(Options.Current.BaseURL, Options.Current.AccessToken);
-            CurrentLibraryProvider.Current = provider;
+            Library.Provider = provider;
 
             return Options.Current.BaseURL;
         }
@@ -53,7 +57,7 @@ public class ConnectionController(IEnumerable<IConnection> Connections, ISetting
         if (token != null)
         {
             var provider = await connection.GetProviderAsync(baseUrl, token);
-            CurrentLibraryProvider.Current = provider;
+            Library.Provider = provider;
 
             Options.Update(o => o with { ID = connectionID, BaseURL = baseUrl, AccessToken = token });
 
@@ -66,6 +70,6 @@ public class ConnectionController(IEnumerable<IConnection> Connections, ISetting
     public void LogOut()
     {
         Options.Update(o => o with { ID = null, BaseURL = null, AccessToken = null });
-        CurrentLibraryProvider.Current = null;
+        Library.Provider = null;
     }
 }

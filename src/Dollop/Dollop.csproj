@@ -10,8 +10,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.14" />
-    <PackageReference Include="PhotinoX" Version="5.5.0" />
-    <PackageReference Include="System.CommandLine" Version="2.0.14" />
+    <PackageReference Include="System.CommandLine" Version="3.0.0" />
     <PackageReference Include="System.Reactive" Version="7.0.0" />
   </ItemGroup>
 
@@ -22,6 +21,7 @@
   <Target Name="BuildPlugins" AfterTargets="Build">
     <MSBuild Projects="..\Dollop.Plugins.Library.Jellyfin\Dollop.Plugins.Library.Jellyfin.csproj" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.Library.Jellyfin\" />
     <MSBuild Projects="..\Dollop.Plugins.AudioPlayer.Miniaudio\Dollop.Plugins.AudioPlayer.Miniaudio.csproj" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.AudioPlayer.Miniaudio\" />
+    <MSBuild Projects="..\Dollop.Plugins.Interface.Desktop\Dollop.Plugins.Interface.Desktop.csproj" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.Interface.Desktop\" />
   </Target>
 
 </Project>

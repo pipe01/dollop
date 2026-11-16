@@ -7,7 +7,7 @@ public class Plugin : IPlugin
 {
     public string ID => "Dollop.Plugins.Library.Jellyfin";
 
-    void IPlugin.OnBuild(IServiceCollection services)
+    void IPlugin.OnRegister(IServiceCollection services)
     {
         services.AddSingleton<IConnection, JellyfinConnection>();
     }

@@ -2,28 +2,7 @@ using Dollop.API;
 
 namespace Dollop.Library;
 
-public interface ILibrary
-{
-    IReadOnlyCollection<Album> AllAlbums { get; }
-    IReadOnlyCollection<Song> AllSongs { get; }
-    IReadOnlyCollection<Playlist> AllPlaylists { get; }
-
-    ILibraryProvider? Provider { get; }
-
-    Task Reload(CancellationToken cancellationToken = default);
-    Task WaitForLoad(CancellationToken cancellationToken = default);
-
-    Task<Album?> LookupAlbum(string id, CancellationToken cancellationToken = default);
-    Task<Song?> LookupSong(string id, CancellationToken cancellationToken = default);
-    Task<Playlist?> LookupPlaylist(string id, CancellationToken cancellationToken = default);
-
-    Task<IReadOnlyList<Song>> GetContainerSongs(string containerID, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<PlaylistItem>> GetPlaylistItems(string playlistID, CancellationToken cancellationToken = default);
-
-    Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default);
-}
-
-internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
+internal class Library : ILibrary
 {
     private readonly Dictionary<string, Album> Albums = [];
     private readonly Dictionary<string, Song> Songs = [];
@@ -35,7 +14,7 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
     public IReadOnlyCollection<Song> AllSongs => Songs.Values;
     public IReadOnlyCollection<Playlist> AllPlaylists => Playlists.Values;
 
-    public ILibraryProvider? Provider => CurrentProvider.Current;
+    public ILibraryProvider? Provider { get; set; }
 
     private event Action? Loaded;
     private bool IsLoaded = false;
@@ -59,7 +38,7 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
         async Task ReloadAlbums()
         {
             Albums.Clear();
-            await foreach (var album in CurrentProvider.Current!.GetAllAlbums(cancellationToken))
+            await foreach (var album in Provider!.GetAllAlbums(cancellationToken))
             {
                 Albums.Add(album.LibraryID, album);
             }
@@ -67,7 +46,7 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
         async Task ReloadSongs()
         {
             Songs.Clear();
-            await foreach (var song in CurrentProvider.Current!.GetAllSongs(cancellationToken))
+            await foreach (var song in Provider!.GetAllSongs(cancellationToken))
             {
                 Songs.Add(song.LibraryID, song);
             }
@@ -75,7 +54,7 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
         async Task ReloadPlaylists()
         {
             Playlists.Clear();
-            await foreach (var playlist in CurrentProvider.Current!.GetAllPlaylists(cancellationToken))
+            await foreach (var playlist in Provider!.GetAllPlaylists(cancellationToken))
             {
                 Playlists.Add(playlist.LibraryID, playlist);
             }
@@ -128,7 +107,7 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
     public async Task<IReadOnlyList<Song>> GetContainerSongs(string containerID, CancellationToken cancellationToken = default)
     {
         if (!ContainerSongs.TryGetValue(containerID, out var songs))
-            ContainerSongs[containerID] = songs = await CurrentProvider.Current!.GetContainerSongs(containerID, cancellationToken).ToArrayAsync(cancellationToken);
+            ContainerSongs[containerID] = songs = await Provider!.GetContainerSongs(containerID, cancellationToken).ToArrayAsync(cancellationToken);
 
         return songs;
     }
@@ -139,5 +118,5 @@ internal class Library(CurrentLibraryProvider CurrentProvider) : ILibrary
     }
 
     public Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default)
-        => CurrentProvider.Current!.DeletePlaylists(ids, cancellationToken);
+        => Provider!.DeletePlaylists(ids, cancellationToken);
 }

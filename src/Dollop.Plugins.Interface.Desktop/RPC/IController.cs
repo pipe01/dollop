@@ -1,4 +1,4 @@
-namespace Dollop.Desktop.RPC;
+namespace Dollop.Plugins.Interface.Desktop.RPC;
 
 public interface IController
 {

@@ -1,13 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Dollop.API;
 
 namespace Dollop;
-
-public interface ISettingsFile
-{
-    JsonObject? GetSection(string name);
-    void WriteSection<T>(string name, T value);
-}
 
 class SettingsFile : ISettingsFile
 {
@@ -42,13 +37,6 @@ class SettingsFile : ISettingsFile
         Current[name] = JsonSerializer.SerializeToNode(value);
         File.WriteAllText(Path, Current.ToJsonString());
     }
-}
-
-public interface ISettingsSection<T> where T : new()
-{
-    T Current { get; }
-
-    void Update(Func<T, T> mutator);
 }
 
 public class SettingsSection<T>(ISettingsFile SettingsFile) : ISettingsSection<T> where T : new()

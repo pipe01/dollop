@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 
-namespace Dollop.Desktop.RPC;
+namespace Dollop.Plugins.Interface.Desktop.RPC;
 
 public interface IRouter
 {

@@ -154,7 +154,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 
 import FallbackImage from "@/components/FallbackImage.vue";
 import { useResetScroll } from "@/utils";
-import { agentFetch } from "@commands";
+// import { agentFetch } from "@commands";
 import { useFocus } from "@vueuse/core";
 
 const mbApi = new MusicBrainzApi({
