@@ -1,7 +1,7 @@
 using Dollop.API;
-using Dollop.Desktop.RPC;
+using Dollop.Plugins.Interface.Desktop.RPC;
 
-namespace Dollop.Library;
+namespace Dollop.Plugins.Interface.Desktop.Controllers;
 
 internal class LibraryController(ILibrary Library) : IController
 {

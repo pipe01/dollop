@@ -2,10 +2,6 @@
 using System.Text.Json;
 using Dollop.API;
 using Dollop.Audio;
-using Dollop.Connection;
-using Dollop.Desktop;
-using Dollop.Desktop.RPC;
-using Dollop.Library;
 using Dollop.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -36,12 +32,10 @@ static class Program
 
     static void Main(string[] args)
     {
-        var generateTsOption = new Option<FileInfo>("--generate-ts");
+        var pluginRegistry = new PluginRegistry();
 
         var rootCommand = new RootCommand();
-        rootCommand.Options.Add(generateTsOption);
-
-        var parsedArgs = rootCommand.Parse(args);
+        pluginRegistry.AddCommands(rootCommand);
 
         var jsonOpts = new JsonSerializerOptions(JsonSerializerOptions.Default)
         {
@@ -56,44 +50,25 @@ static class Program
             o.TimestampFormat = "HH:mm:ss.fff ";
         });
 
-        var pluginRegistry = new PluginRegistry();
-
         builder.Services
             .AddSingleton<IPluginRegistry>(pluginRegistry)
             .AddSingleton<ISettingsFile, SettingsFile>()
             .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>));
 
-        pluginRegistry.OnBuild(builder.Services);
+        pluginRegistry.OnRegister(builder.Services);
 
         builder.Services
-            .AddSingleton<IWindowService, WindowService>()
-            .AddHostedService(sp => sp.GetRequiredService<IWindowService>())
             .AddSingleton(jsonOpts)
-            .AddSingleton<IRouter, Router>()
             .AddSingleton<ILibrary, Library.Library>()
             .AddSingleton<ISongQueue, SongQueue>()
             .AddSingleton<IPlayer, Player>()
-            .AddSingleton<IController, PlayerController>()
-            .AddSingleton<IController, ConnectionController>()
-            .AddSingleton<IController, LibraryController>()
-            .AddSingleton<CurrentLibraryProvider>()
             ;
-
-        pluginRegistry.OnLateBuild(builder.Services);
 
         var host = builder.Build();
 
-        if (parsedArgs.GetValue(generateTsOption) is FileInfo file)
-        {
-            var generator = new TypeScriptGenerator(jsonOpts);
-            host.Services.GetRequiredService<IRouter>().GenerateTypes(generator);
+        pluginRegistry.OnBuilt(host);
 
-            using var writer = file.CreateText();
-            writer.Write(generator.ToString());
-
-            return;
-        }
-
-        host.Run();
+        rootCommand.SetAction(_ => host.RunAsync());
+        rootCommand.Parse(args).Invoke();
     }
 }

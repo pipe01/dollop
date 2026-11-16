@@ -7,7 +7,7 @@ public class Plugin : IPlugin
 {
     public string ID => "Dollop.Plugins.AudioPlayer.Miniaudio";
 
-    void IPlugin.OnBuild(IServiceCollection services)
+    void IPlugin.OnRegister(IServiceCollection services)
     {
         services.AddSingleton<IAudioPlayer, MiniaudioPlayer>();
     }

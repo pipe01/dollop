@@ -1,6 +1,8 @@
+using System.CommandLine;
 using System.Reflection;
 using Dollop.API;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Dollop.Plugins;
 
@@ -40,20 +42,28 @@ class PluginRegistry : IPluginRegistry
         }
     }
 
-    public void OnBuild(IServiceCollection services)
+    public void AddCommands(RootCommand command)
+    {
+        foreach (var plugin in Plugins)
+        {
+            plugin.AddCommands(command);
+        }
+    }
+
+    public void OnRegister(IServiceCollection services)
     {
         foreach (var plugin in Plugins)
         {
             services.AddSingleton(plugin);
-            plugin.OnBuild(services);
+            plugin.OnRegister(services);
         }
     }
 
-    public void OnLateBuild(IServiceCollection services)
+    public void OnBuilt(IHost host)
     {
         foreach (var plugin in Plugins)
         {
-            plugin.OnLateBuild(services);
+            plugin.OnBuilt(host);
         }
     }
 }
