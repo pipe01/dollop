@@ -8,7 +8,7 @@
             "name": "C#: Dollop [Dollop]",
             "type": "dotnet",
             "request": "launch",
-            "projectPath": "/var/home/pipe/repos/dollop-cs/src/Dollop/Dollop.csproj",
+            "projectPath": "${workspaceFolder}/src/Dollop/Dollop.csproj",
             "launchProfileName": "Dollop",
             "launchConfigurationId": "Dollop",
             // "args": [ "generate-ts", "${workspaceFolder}/src/Dollop.Front/src/rpc.generated.ts" ]
