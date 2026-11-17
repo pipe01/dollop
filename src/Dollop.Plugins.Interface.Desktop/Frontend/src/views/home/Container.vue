@@ -35,11 +35,6 @@
               {{ container.title }}
             </span>
           </component>
-          <Copy
-            class="ms-2 inline cursor-pointer not-group-hover:invisible"
-            title="Copy name"
-            @click="copy(container.title, 'title')"
-          />
         </h1>
         <div v-else class="h-10 w-70 animate-pulse rounded-md bg-white/40"></div>
 
@@ -218,7 +213,7 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "reka-ui";
-import { AlertCircle, CaretRight, Clock, Copy, ListPlus, MinusCircle, Play, Plus } from "@boxicons/vue";
+import { AlertCircle, CaretRight, Clock, ListPlus, MinusCircle, Play, Plus } from "@boxicons/vue";
 import { useRouter } from "vue-router";
 
 import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
@@ -319,12 +314,6 @@ watch(
   },
   { immediate: true },
 );
-
-function copy(str: string, what: string) {
-  navigator.clipboard.writeText(str);
-
-  emitter.emit("toast", { message: `Copied ${what} to clipboard`, severity: "info" });
-}
 
 function startPlaySong(index: number) {
   PlayerController.playSong(props.id, index);
