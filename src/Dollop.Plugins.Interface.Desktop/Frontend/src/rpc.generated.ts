@@ -23,6 +23,7 @@ export enum PlaybackStatus {
 }
 export type PlayerState = {
   song?: Song;
+  contextID?: string;
   playbackStatus: PlaybackStatus;
   volume: number;
   loopMode: LoopMode;
@@ -42,6 +43,12 @@ export const PlayerController = {
   },
   seek(time: number,) {
     return call<void>("PlayerController", "Seek", [time]);
+  },
+  skipBackwards({abort}: {abort?: AbortSignal} = {}) {
+    return call<void>("PlayerController", "SkipBackwards", [], abort);
+  },
+  skipForwards({abort}: {abort?: AbortSignal} = {}) {
+    return call<void>("PlayerController", "SkipForwards", [], abort);
   },
   getState() {
     return getObservable<PlayerState>("PlayerController", "get_State", []);

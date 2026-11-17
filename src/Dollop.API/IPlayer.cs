@@ -1,6 +1,6 @@
 namespace Dollop.API;
 
-public record PlayerState(Song? Song, PlaybackStatus PlaybackStatus, float Volume, LoopMode LoopMode);
+public record PlayerState(Song? Song, string? ContextID, PlaybackStatus PlaybackStatus, float Volume, LoopMode LoopMode);
 
 public enum LoopMode
 {
@@ -53,4 +53,14 @@ public interface IPlayer
     /// </summary>
     /// <param name="time">The position relative to the start to seek to.</param>
     void Seek(TimeSpan time);
+
+    /// <summary>
+    /// Skips to the previous song in the queue or restarts the current song if it has been playing for some time.
+    /// </summary>
+    Task SkipBackwards(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Skips to the next song in the queue.
+    /// </summary>
+    Task SkipForwards(CancellationToken cancellationToken = default);
 }

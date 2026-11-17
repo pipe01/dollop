@@ -41,6 +41,13 @@ public interface ISongQueue
     /// Advances the queue and returns the next song to play.
     /// </summary>
     /// <param name="wrappedAround">Whether the context wrapped around.</param>
+    /// <param name="ignoreQueued">Whether to ignore manually queued songs.</param>
     /// <returns>The next song to play, or null if the queue is empty.</returns>
-    Song? GetNext(out bool wrappedAround);
+    Song? Advance(out bool wrappedAround, bool ignoreQueued = false);
+
+    /// <summary>
+    /// Rewinds the queue so that a call to <see cref="Advance"/> would return the previous song.
+    /// </summary>
+    /// <param name="canWrapAround">Whether the queue is allowed to wrap around.</param>
+    void Rewind(bool canWrapAround);
 }
