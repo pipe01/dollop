@@ -8,7 +8,12 @@
     :height="height"
     @error="failed = true"
   />
-  <div v-else v-bind="$attrs" class="grid items-center justify-center bg-[#282828]" :style="{ width: width + 'px', height: height + 'px' }">
+  <div
+    v-else
+    v-bind="$attrs"
+    class="grid items-center justify-center bg-[#282828]"
+    :style="{ width: width + 'px', height: height + 'px' }"
+  >
     <Music class="opacity-50" :width="width ? width * iconSize : 64" :height="height ? height * iconSize : 64" />
   </div>
 </template>

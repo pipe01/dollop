@@ -20,7 +20,11 @@
       </ControlBarAction>
       <ControlBarAction :enabled="canPlay" can-toggle :on="loopMode != LoopMode.None" @update:on="onLoopToggle">
         <Repeat size="sm" />
-        <span v-if="loopMode == LoopMode.Song" class="absolute left-1/2 -translate-x-1/2 -top-0.5 text-xs font-bold bg-black">1</span>
+        <span
+          v-if="loopMode == LoopMode.Song"
+          class="absolute -top-0.5 left-1/2 -translate-x-1/2 bg-black text-xs font-bold"
+          >1</span
+        >
       </ControlBarAction>
     </div>
 
@@ -55,7 +59,7 @@ defineEmits<{
 }>();
 
 const props = defineProps<{
-  status: PlaybackStatus,
+  status: PlaybackStatus;
   positionUpdateTime: number;
   currentDuration?: number;
   currentPosition?: number;
@@ -79,14 +83,18 @@ function updateGuessedPosition() {
 
   frameRequest = requestAnimationFrame(updateGuessedPosition);
 }
-watch(isPlaying, isPlaying => {
-  if (isPlaying && frameRequest === null) {
-    updateGuessedPosition();
-  } else if (!isPlaying && frameRequest !== null) {
-    cancelAnimationFrame(frameRequest);
-    frameRequest = null;
-  }
-}, { immediate: true });
+watch(
+  isPlaying,
+  (isPlaying) => {
+    if (isPlaying && frameRequest === null) {
+      updateGuessedPosition();
+    } else if (!isPlaying && frameRequest !== null) {
+      cancelAnimationFrame(frameRequest);
+      frameRequest = null;
+    }
+  },
+  { immediate: true },
+);
 
 const loopModeOrder = [LoopMode.None, LoopMode.All, LoopMode.Song];
 function onLoopToggle() {

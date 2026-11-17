@@ -18,7 +18,7 @@
         :width="230"
         :height="230"
         :icon-size="0.3"
-        class="self-end shadow-xl rounded-md"
+        class="self-end rounded-md shadow-xl"
         @click="showEditDialog = true"
       />
       <div v-else class="size-57.5 animate-pulse rounded-md bg-white/40"></div>
@@ -213,7 +213,6 @@ import {
   ContextMenuItem,
   ContextMenuPortal,
   ContextMenuRoot,
-  ContextMenuSeparator,
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger,
@@ -227,7 +226,15 @@ import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
 import PlaylistEditDialog from "@/components/PlaylistEditDialog.vue";
 import PlaylistContextMenu from "@/components/contextMenu/PlaylistContextMenu.vue";
 
-import { formatDuration, formatDurationShort, isAlbum, isPlaylist, ItemKind, reloadLibrary, type SongContainer, toast } from "@/utils";
+import {
+  formatDuration,
+  formatDurationShort,
+  isAlbum,
+  isPlaylist,
+  ItemKind,
+  reloadLibrary,
+  type SongContainer,
+} from "@/utils";
 import { useAppStore } from "@/state/app";
 import { emitter, useEmitterOn } from "@/events";
 import FallbackImage from "@/components/FallbackImage.vue";
@@ -559,9 +566,7 @@ function toClipboard(kind: string) {
   // TODO: copy external IDs to clipboard
   // const ids = selectedSongs.value.map((s) => s.provider_ids[kind]).filter(Boolean);
   // const data = ids.join("\n");
-
   // navigator.clipboard.writeText(data);
-
   // emitter.emit("toast", { message: `Copied to clipboard`, severity: "info" });
 }
 
@@ -571,9 +576,9 @@ async function onEditedPlaylist() {
   await reloadLibrary();
 }
 
-useEmitterOn("deleted", item => {
+useEmitterOn("deleted", (item) => {
   if (item.libraryID == container.value?.libraryID) {
     router.push("/home");
   }
-})
+});
 </script>

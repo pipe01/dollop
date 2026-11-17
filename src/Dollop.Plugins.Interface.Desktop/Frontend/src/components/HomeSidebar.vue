@@ -31,11 +31,7 @@
     data-testid="sidebar-albums"
   >
     <template v-slot="{ item, index, searchQuery }">
-      <component
-        v-if="item"
-        :is="isPlaylist(item) ? PlaylistContextMenu : 'div'"
-        :playlist="item"
-      >
+      <component v-if="item" :is="isPlaylist(item) ? PlaylistContextMenu : 'div'" :playlist="item">
         <router-link
           class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6 active:hover:bg-black"
           :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.libraryID } }"
@@ -44,12 +40,7 @@
           data-testid="sidebar-album"
         >
           <div class="relative size-12 overflow-hidden rounded-md">
-            <FallbackImage
-              class="size-full object-cover"
-              :width="48"
-              :height="48"
-              :src="app.getItemArtUrl(item, 48)"
-            />
+            <FallbackImage class="size-full object-cover" :width="48" :height="48" :src="app.getItemArtUrl(item, 48)" />
 
             <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
               <Play pack="filled" size="md" />
