@@ -85,7 +85,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from "vue";
+import { ref } from "vue";
 import { computedAsync, useEventListener } from "@vueuse/core";
 import { VolumeFull } from "@boxicons/vue";
 
@@ -99,25 +99,26 @@ import HomeSidebar from "@/components/HomeSidebar.vue";
 import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
 import { reloadLibrary } from "@/utils";
-import { LibraryController, LoopMode, PlaybackStatus, PlayerController, type PlayerState } from "@/rpc.generated";
-import { throttle } from "lodash";
+import { LibraryController, LoopMode, PlaybackStatus, PlayerController } from "@/rpc.generated";
 import { useSubscription } from "@vueuse/rxjs";
 
 const app = useAppStore();
 
 const showRightPanel = ref(false);
 
+let isFirstLoad = true;
 LibraryController.reload();
-LibraryController.events.on("Loaded", isFirst => {
-  if (!isFirst)
+LibraryController.events.on("Loaded", _ => {
+  if (isFirstLoad)
+    isFirstLoad = false;
+  else
     emitter.emit("toast", { message: "Reloaded library", severity: "info", duration: 1500 });
 });
 
-const throttledReload = throttle(reloadLibrary, 2500);
 useEventListener(window, "keydown", async (e) => {
   if (e.key == "F5") {
     if (e.ctrlKey) location.reload();
-    else throttledReload();
+    else reloadLibrary();
   }
 });
 
