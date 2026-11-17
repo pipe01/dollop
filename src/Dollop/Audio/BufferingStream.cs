@@ -19,8 +19,6 @@ class BufferingStream : Stream
     private long _position;
     public override long Position { get => _position; set => Seek(value, SeekOrigin.Begin); }
 
-    public bool IsCaughtUp => _position >= Buffer.WrittenCount - 1;
-
     private bool DoneDownloading;
 
     private readonly ArrayBufferWriter<byte> Buffer = new();
