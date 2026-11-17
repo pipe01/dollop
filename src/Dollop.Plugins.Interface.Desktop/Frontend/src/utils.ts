@@ -39,10 +39,19 @@ export function isPlaylist(item: JellyfinItem): item is Playlist {
   return "overview" in item;
 }
 
-export function reloadLibrary() {
-  LibraryController.reload();
+let isReloading = false;
+export async function reloadLibrary() {
+  if (isReloading)
+    return;
+  isReloading = true;
 
-  emitter.emit("reload");
+  try {
+    const promise = LibraryController.reload();
+    emitter.emit("reload");
+    await promise;
+  } finally {
+    isReloading = false;
+  }
 }
 
 export function toast(message: string, severity: Severity = "info", link?: RouteLocationRaw) {
@@ -60,7 +69,7 @@ export function useEvent<T extends Record<EventType, unknown>, Event extends key
 export function useEvent<T extends Record<EventType, unknown>, Event extends keyof T>(emitter: Emitter<T>, event: Event, initialValue: T[Event]): Readonly<Ref<T[Event]>>;
 export function useEvent<T extends Record<EventType, unknown>, Event extends keyof T>(emitter: Emitter<T>, event: Event, initialValue?: T[Event]): Ref<T[Event] | undefined> {
   const value = ref(initialValue);
-  
+
   const handler: Handler<T[Event]> = e => value.value = e;
 
   emitter.on(event, handler);
