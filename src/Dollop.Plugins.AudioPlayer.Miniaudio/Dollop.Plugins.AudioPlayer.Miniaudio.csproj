@@ -9,7 +9,7 @@
     <PackageReference Include="JAJ.Packages.MiniAudioEx" Version="4.0.1" />
     <PackageReference Include="NLayer" Version="3.0.1" />
     <PackageReference Include="NVorbis" Version="1.0.0-rc.2" />
-    <PackageReference Include="System.Reactive" Version="7.0.0" />
+    <PackageReference Include="System.Reactive" Version="7.0.0" ExcludeAssets="runtime" />
   </ItemGroup>
 
   <PropertyGroup>

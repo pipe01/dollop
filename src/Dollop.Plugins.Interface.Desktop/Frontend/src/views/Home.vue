@@ -101,6 +101,7 @@ import { emitter } from "@/events";
 import { reloadLibrary } from "@/utils";
 import { LibraryController, PlaybackStatus, PlayerController, type PlayerState } from "@/rpc.generated";
 import { throttle } from "lodash";
+import { useSubscription } from "@vueuse/rxjs";
 
 const app = useAppStore();
 
@@ -120,22 +121,16 @@ useEventListener(window, "keydown", async (e) => {
   }
 });
 
-function gotState(state: PlayerState) {
-  app.playerState = state;
-}
-PlayerController.events.on("StateChanged", gotState);
-onUnmounted(() => PlayerController.events.off("StateChanged", gotState));
-PlayerController.getState().then(gotState);
-
-function gotPosition(time: number) {
+useSubscription(PlayerController.getState().subscribe(s => {
+  console.log(performance.now() / 1000, PlaybackStatus[s.playbackStatus]);
+  app.playerState = s
+}));
+useSubscription(PlayerController.getPosition().subscribe(p => {
   app.playerPosition = {
-    time,
+    time: p,
     updatedAt: performance.now(),
   }
-}
-PlayerController.events.on("PositionChanged", gotPosition);
-onUnmounted(() => PlayerController.events.off("PositionChanged", gotPosition));
-PlayerController.getPosition().then(gotPosition);
+}));
 
 const currentPlayingAlbum = computedAsync(async () => {
   if (app.playerState?.song) return await LibraryController.lookupAlbum(app.playerState.song.albumID);

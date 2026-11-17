@@ -19,7 +19,7 @@ public class Player : IPlayer
     private readonly BehaviorSubject<TimeSpan> Position = new(TimeSpan.Zero);
     IObservable<TimeSpan> IPlayer.Position => Position;
 
-    private readonly BehaviorSubject<LoopMode> LoopMode = new(API.LoopMode.None);
+    private readonly BehaviorSubject<LoopMode> LoopMode = new(API.LoopMode.Song);
     IObservable<LoopMode> IPlayer.LoopMode => LoopMode;
 
     public Player(IAudioPlayer audioPlayer, ILibrary library, ILogger<Player> logger, ISongQueue songQueue)
@@ -52,19 +52,12 @@ public class Player : IPlayer
             .Switch()
             .Subscribe(next =>
             {
-                if (LoopMode.Value == API.LoopMode.Song)
-                {
-                    Seek(TimeSpan.Zero);
-                }
-                else
-                {
-                    Position.OnNext(TimeSpan.Zero);
+                Position.OnNext(TimeSpan.Zero);
 
-                    if (next == null)
-                        AudioPlayer.Stop();
-                    else
-                        AudioPlayer.Load(next.Value.Stream, next.Value.ShouldPlay);
-                }
+                if (next == null)
+                    AudioPlayer.Stop();
+                else
+                    AudioPlayer.Load(next.Value.Stream, next.Value.ShouldPlay);
             });
     }
 
@@ -72,7 +65,10 @@ public class Player : IPlayer
     {
         Logger.LogDebug("Getting next song from queue");
 
-        var next = SongQueue.GetNext(out var wrapped); // TODO: pause if wrapped and not looping
+        bool wrapped = false;
+        var next = LoopMode.Value == API.LoopMode.Song && State.Value.Song != null
+            ? State.Value.Song
+            : SongQueue.GetNext(out wrapped);
 
         State.OnNext(State.Value with { Song = next });
 
