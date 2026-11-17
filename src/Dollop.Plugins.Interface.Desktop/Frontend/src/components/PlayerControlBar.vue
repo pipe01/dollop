@@ -18,8 +18,9 @@
       <ControlBarAction :enabled="canPlay" @click="$emit('next')">
         <SkipNext pack="filled" />
       </ControlBarAction>
-      <ControlBarAction :enabled="canPlay" can-toggle v-model:on="isRepeat">
+      <ControlBarAction :enabled="canPlay" can-toggle :on="loopMode != LoopMode.None" @update:on="onLoopToggle">
         <Repeat size="sm" />
+        <span v-if="loopMode == LoopMode.Song" class="absolute left-1/2 -translate-x-1/2 -top-0.5 text-xs font-bold bg-black">1</span>
       </ControlBarAction>
     </div>
 
@@ -37,13 +38,13 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { Repeat, Shuffle, SkipNext, SkipPrevious } from "@boxicons/vue";
 
 import PlayPauseButton from "../components/PlayPauseButton.vue";
 import TimeBar from "../components/TimeBar.vue";
 
 import ControlBarAction from "./ControlBarAction.vue";
-import { Repeat, Shuffle, SkipNext, SkipPrevious } from "@boxicons/vue";
-import { PlaybackStatus } from "@/rpc.generated.ts";
+import { LoopMode, PlaybackStatus } from "@/rpc.generated.ts";
 
 defineEmits<{
   (ev: "play"): void;
@@ -63,7 +64,7 @@ const props = defineProps<{
 const canPlay = computed(() => props.status != PlaybackStatus.Empty && props.status != PlaybackStatus.Preloading);
 const isPlaying = computed(() => props.status == PlaybackStatus.Playing);
 
-const isRepeat = defineModel<boolean>("isRepeat", { default: false });
+const loopMode = defineModel<LoopMode>("loopMode", { default: LoopMode.None });
 
 const guessedPosition = ref<number>();
 
@@ -86,4 +87,9 @@ watch(isPlaying, isPlaying => {
     frameRequest = null;
   }
 }, { immediate: true });
+
+const loopModeOrder = [LoopMode.None, LoopMode.All, LoopMode.Song];
+function onLoopToggle() {
+  loopMode.value = loopModeOrder[(loopModeOrder.indexOf(loopMode.value) + 1) % loopModeOrder.length];
+}
 </script>

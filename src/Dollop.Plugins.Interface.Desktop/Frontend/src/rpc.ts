@@ -44,8 +44,6 @@ window.external.receiveMessage(msg => {
         case ServerMessageKind.ObservableNotification:
             const notif = JSON.parse(msg.slice(1)) as ObservableNotification;
 
-            console.log(notif);
-
             const subscriber = subscriptions.get(notif.subscriptionID);
             if (subscriber) {
                 switch (notif.kind) {

@@ -66,8 +66,8 @@
         @next="'TODO:'"
         @previous="'TODO:'"
         @seek="onSeek"
-        :is-repeat="false"
-        v-on:update:is-repeat="setLooping"
+        :loop-mode="app.playerState?.loopMode"
+        @update:loop-mode="setLooping"
       />
 
       <div class="flex items-center justify-end pe-2">
@@ -99,7 +99,7 @@ import HomeSidebar from "@/components/HomeSidebar.vue";
 import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
 import { reloadLibrary } from "@/utils";
-import { LibraryController, PlaybackStatus, PlayerController, type PlayerState } from "@/rpc.generated";
+import { LibraryController, LoopMode, PlaybackStatus, PlayerController, type PlayerState } from "@/rpc.generated";
 import { throttle } from "lodash";
 import { useSubscription } from "@vueuse/rxjs";
 
@@ -139,14 +139,14 @@ async function onSeek(pos: number) {
     time: pos,
     updatedAt: performance.now(),
   };
-  PlayerController.seek(pos);
+  await PlayerController.seek(pos);
 }
 
 async function setVolume(volume: number) {
-  PlayerController.setVolume(volume);
+  await PlayerController.setVolume(volume);
 }
 
-async function setLooping(loop: boolean) {
-  // await playerAction({ SetLoop: loop });
+async function setLooping(loopMode: LoopMode) {
+  await PlayerController.setLoopMode(loopMode);
 }
 </script>
