@@ -11,10 +11,10 @@ public record ConnectionOptions(string? ID, string? BaseURL, string? AccessToken
 
 public class ConnectionController(IEnumerable<IConnection> Connections, ISettingsSection<ConnectionOptions> Options, ILibrary Library) : IController
 {
-    public record Connection(string? ID, string Name);
+    public record Connection(string ID, string Name, string Icon);
     public Connection[] GetAvailableConnections()
     {
-        return [.. Connections.Select(c => new Connection(c.ID, c.Name))];
+        return [.. Connections.Select(c => new Connection(c.ID, c.Name, c.Icon))];
     }
 
     private bool TryFindConnection(string id, [MaybeNullWhen(false)] out IConnection connection)

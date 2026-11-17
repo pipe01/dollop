@@ -3,6 +3,11 @@ namespace Dollop.API;
 public interface IConnection
 {
     /// <summary>
+    /// A URL that points to an icon, can be a data URL. Should be at least 32x32px.
+    /// </summary>
+    string Icon { get; }
+
+    /// <summary>
     /// A unique identifier for this connection. This is used to identify the connection in places such as logs.
     /// </summary>
     string ID { get; }
