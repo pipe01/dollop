@@ -1,8 +1,8 @@
 import mitt, { type Emitter, type Handler } from "mitt";
 import { onUnmounted } from "vue";
 import type { RouteLocationRaw } from "vue-router";
-import type { Playlist } from "./generated/types";
 import type { JellyfinItem } from "./utils";
+import type { Playlist } from "./rpc.generated";
 
 export type Severity = "info" | "error";
 export type Toast = {
