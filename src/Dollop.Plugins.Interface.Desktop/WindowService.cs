@@ -43,6 +43,10 @@ public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifeti
                     App.MainWindow = Window;
                     Window!.Show();
                 })
+                .RegisterContentLoadedHandler((_, __) =>
+                {
+                    Router.Reset();
+                })
                 .Load(new Uri("http://localhost:1420"));
 
 #if RELEASE

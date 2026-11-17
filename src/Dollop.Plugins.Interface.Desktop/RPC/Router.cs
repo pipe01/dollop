@@ -1,3 +1,5 @@
+using System.Reactive;
+using System.Reactive.Linq;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
@@ -8,6 +10,8 @@ public interface IRouter
 {
     event Action<string>? EventMessage;
 
+    void Reset();
+
     void GenerateTypes(TypeScriptGenerator generator);
 
     Task<string?> Handle(string message);
@@ -16,7 +20,8 @@ public interface IRouter
 public class Router : IRouter
 {
     public readonly record struct Controller(string Name, IController Instance, Dictionary<string, ControllerMethod> Methods, EventInfo[] Events);
-    public readonly record struct ControllerMethod(string Name, MethodInfo Method, MethodParameter[] Parameters, Type ReturnType, bool IsCancellable);
+    public readonly record struct ControllerMethod(string Name, MethodInfo Method, MethodParameter[] Parameters,
+        Type ReturnType, bool IsCancellable, Type? ObservableItemType);
     public readonly record struct MethodParameter(string Name, Type Type);
 
     public event Action<string>? EventMessage;
@@ -26,6 +31,10 @@ public class Router : IRouter
     private readonly JsonSerializerOptions JsonSerializerOptions;
 
     private readonly Dictionary<int, CancellationTokenSource> RequestCancellations = [];
+
+    private readonly Dictionary<int, IObservable<object?>> Observables = [];
+    private readonly Dictionary<int, IDisposable> ObservableSubscriptions = [];
+    private int ObservableCounter = 0;
 
     public Router(ILogger<Router> logger, IEnumerable<IController> controllers, JsonSerializerOptions serializerOptions)
     {
@@ -59,6 +68,9 @@ public class Router : IRouter
                             ],
                             ReturnType = m.ReturnType,
                             IsCancellable = m.GetParameters().LastOrDefault()?.ParameterType == typeof(CancellationToken),
+                            ObservableItemType =
+                                m.ReturnType.IsGenericType && m.ReturnType.GetGenericTypeDefinition() == typeof(IObservable<>)
+                                    ? m.ReturnType.GetGenericArguments()[0] : null
                         }
                 ),
                 Events = c.GetType().GetEvents(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
@@ -79,8 +91,8 @@ public class Router : IRouter
 
                     var resultType = ev.EventHandlerType!.GetGenericArguments()[0];
 
-                    var getterType = typeof(EventHandlerGetter<>).MakeGenericType(resultType);
-                    var handler = getterType.GetMethod(nameof(EventHandlerGetter<>.GetHandler))!.Invoke(null, [innerHandler]) as Delegate;
+                    var getterType = typeof(GenericsHelper<>).MakeGenericType(resultType);
+                    var handler = getterType.GetMethod(nameof(GenericsHelper<>.GetHandler))!.Invoke(null, [innerHandler]) as Delegate;
 
                     ev.AddEventHandler(controller.Instance, handler);
                 }
@@ -89,6 +101,34 @@ public class Router : IRouter
                     throw new ArgumentException($"Unsupported event handler type: {ev.EventHandlerType}");
                 }
             }
+        }
+    }
+
+    public void Reset()
+    {
+        Logger.LogDebug("Resetting router");
+
+        lock (RequestCancellations)
+        {
+            foreach (var item in RequestCancellations)
+            {
+                item.Value.Cancel();
+            }
+            RequestCancellations.Clear();
+        }
+
+        lock (Observables)
+        {
+            Observables.Clear();
+        }
+
+        lock (ObservableSubscriptions)
+        {
+            foreach (var item in ObservableSubscriptions)
+            {
+                item.Value.Dispose();
+            }
+            ObservableSubscriptions.Clear();
         }
     }
 
@@ -102,6 +142,7 @@ public class Router : IRouter
         generator.GenerateObject(typeof(RPCRequest));
         generator.GenerateObject(typeof(RPCResponse));
         generator.GenerateObject(typeof(ServerEvent));
+        generator.GenerateObject(typeof(ObservableNotification));
         generator.GenerateEnum(typeof(ClientMessageKind));
         generator.GenerateEnum(typeof(ServerMessageKind));
 
@@ -111,7 +152,7 @@ public class Router : IRouter
     private void HandleEvent(object? data, string controller, string eventName)
     {
         var serverEvent = new ServerEvent(controller, eventName, data);
-        var message = (int)ServerMessageKind.Event + JsonSerializer.Serialize(serverEvent, JsonSerializerOptions);
+        var message = EncodeServerMessage(ServerMessageKind.Event, serverEvent);
 
         EventMessage?.Invoke(message);
     }
@@ -133,6 +174,28 @@ public class Router : IRouter
                         cts.Cancel();
                     else
                         Logger.LogDebug("Cancelled non-existing request {}", requestID);
+                }
+                return null;
+
+            case ClientMessageKind.Subscribe:
+                HandleSubscription(message[1..]);
+                return null;
+
+            case ClientMessageKind.Unsubscribe:
+                int observableID = int.Parse(message[1..]);
+                lock (ObservableSubscriptions)
+                {
+                    if (ObservableSubscriptions.TryGetValue(observableID, out var observable))
+                    {
+                        Logger.LogDebug("Unsubscribing from observable ID {}", observableID);
+
+                        ObservableSubscriptions.Remove(observableID);
+                        observable.Dispose();
+                    }
+                    else
+                    {
+                        Logger.LogWarning("Unsubscribed from non-existing observable {}", observableID);
+                    }
                 }
                 return null;
         }
@@ -176,6 +239,22 @@ public class Router : IRouter
                 returnValue = method.ReturnType.GetProperty(nameof(Task<>.Result))?.GetValue(returnValue);
             }
 
+            if (method.ObservableItemType != null)
+            {
+                if (returnValue == null)
+                    return Response(request.RequestID, "Observable returned null", true);
+
+                int observableID = Interlocked.Increment(ref ObservableCounter);
+                IObservable<object?> observable = GenericsHelper.ToObjects(method.ObservableItemType, returnValue!);
+
+                lock (Observables)
+                    Observables.Add(observableID, observable);
+
+                returnValue = observableID;
+
+                Logger.LogDebug("RPC result is observable ID {}", observableID);
+            }
+
             return Response(request.RequestID, returnValue, false);
         }
         catch (TaskCanceledException) when (cts?.IsCancellationRequested == true)
@@ -202,14 +281,69 @@ public class Router : IRouter
         string Response(int requestID, object? data, bool isError)
         {
             var response = new RPCResponse(requestID, isError, data);
-            var responseMessage = JsonSerializer.Serialize(response, JsonSerializerOptions);
-
-            return (int)ServerMessageKind.Response + responseMessage;
+            return EncodeServerMessage(ServerMessageKind.Response, response);
         }
     }
 
-    private class EventHandlerGetter<T>
+    private void HandleSubscription(string message)
+    {
+        var observableID = int.Parse(message);
+
+        IObservable<object?>? observable;
+        lock (Observables)
+        {
+            if (!Observables.TryGetValue(observableID, out observable))
+            {
+                // TODO: send error
+                Logger.LogWarning("Subscription to non-existing observable {}", observableID);
+                return;
+            }
+            Observables.Remove(observableID);
+        }
+
+        Logger.LogDebug("Subscribing to observable ID {}", observableID);
+
+        lock (ObservableSubscriptions)
+        {
+            var disposable = observable.Materialize().Subscribe(n =>
+            {
+                var notif = new ObservableNotification(observableID, n.Kind, n.HasValue ? n.Value : null);
+                var message = EncodeServerMessage(ServerMessageKind.ObservableNotification, notif);
+
+                EventMessage?.Invoke(message);
+            });
+
+            if (!ObservableSubscriptions.TryAdd(observableID, disposable))
+            {
+                disposable.Dispose();
+                Logger.LogWarning("Observable with ID {} is already subscribed", observableID);
+            }
+        }
+    }
+
+    private string EncodeServerMessage<T>(ServerMessageKind kind, T data)
+    {
+        var responseMessage = JsonSerializer.Serialize(data, JsonSerializerOptions);
+
+        return (int)kind + responseMessage;
+    }
+
+    private class GenericsHelper<T>
     {
         public static Action<T> GetHandler(Action<object?> InnerHandler) => o => InnerHandler(o);
+
+        public static IObservable<object?> ToObjects(IObservable<T> original) => original.Select(o => (object?)o);
+    }
+
+    private class GenericsHelper
+    {
+        public static Type Of(Type type) => typeof(GenericsHelper<>).MakeGenericType(type);
+
+        public static IObservable<object?> ToObjects(Type itemType, object original)
+        {
+            return (IObservable<object?>)Of(itemType)
+                .GetMethod(nameof(GenericsHelper<>.ToObjects))!
+                .Invoke(null, [original])!;
+        }
     }
 }

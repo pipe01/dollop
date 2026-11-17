@@ -1,9 +1,11 @@
 import type { Emitter } from "mitt";
-import { ClientMessageKind, Controllers, ServerMessageKind, type RPCRequest, type RPCResponse, type ServerEvent } from "./rpc.generated";
+import { from, mergeMap, Observable, Subscriber } from "rxjs";
+import { ClientMessageKind, Controllers, NotificationKind, ServerMessageKind, type ObservableNotification, type RPCRequest, type RPCResponse, type ServerEvent } from "./rpc.generated";
 
 let requestCounter = 0;
 
 const pendingCalls = new Map<number, (r: RPCResponse) => void>();
+const subscriptions = new Map<number, Subscriber<any>>();
 
 export class RPCError extends Error {
     constructor(message: string) {
@@ -38,20 +40,47 @@ window.external.receiveMessage(msg => {
             if ("events" in controller)
                 (controller.events as Emitter<any>).emit(event.event, event.data);
             break;
+
+        case ServerMessageKind.ObservableNotification:
+            const notif = JSON.parse(msg.slice(1)) as ObservableNotification;
+
+            console.log(notif);
+
+            const subscriber = subscriptions.get(notif.subscriptionID);
+            if (subscriber) {
+                switch (notif.kind) {
+                    case NotificationKind.OnNext:
+                        subscriber.next(notif.data);
+                        break;
+                    case NotificationKind.OnCompleted:
+                        subscriber.complete();
+                        break;
+                    case NotificationKind.OnError:
+                        subscriber.error(notif.data);
+                        break;
+                }
+            } else {
+                console.warn(`Got observable notification for unknown subscription ID ${notif.subscriptionID}`, notif.data);
+            }
+            break;
     }
 });
 
-export async function call(controller: string, method: string, args: any[], abort?: AbortSignal): Promise<any> {
+function sendMessage(kind: ClientMessageKind, data: any) {
+    window.external.sendMessage(kind + JSON.stringify(data));
+}
+
+export async function call<T>(controller: string, method: string, args: any[], abort?: AbortSignal): Promise<T> {
     const requestId = requestCounter++;
 
     const promise = new Promise<RPCResponse>(r => pendingCalls.set(requestId, r));
 
-    window.external.sendMessage(ClientMessageKind.Request + JSON.stringify({
+    sendMessage(ClientMessageKind.Request, {
         requestID: requestId,
         controller,
         method,
         arguments: args,
-    } satisfies RPCRequest));
+    } satisfies RPCRequest);
 
     const cancel = () => window.external.sendMessage(`${ClientMessageKind.Cancel}${requestId}`);
     abort?.addEventListener("abort", cancel, { once: true });
@@ -64,4 +93,24 @@ export async function call(controller: string, method: string, args: any[], abor
         throw new RPCError(String(response.data));
 
     return response.data;
+}
+
+export function getObservable<T>(controller: string, method: string, args: any[]): Observable<T> {
+    let subscribed = false;
+
+    const callObservable = from(call<number>(controller, method, args));
+
+    return callObservable.pipe(
+        mergeMap(observableID => new Observable<T>(subscription => {
+            if (subscribed)
+                throw new Error("Observable can only be subscribed to once");
+            subscribed = true;
+
+            subscriptions.set(observableID, subscription);
+
+            sendMessage(ClientMessageKind.Subscribe, observableID);
+
+            subscription.add(() => sendMessage(ClientMessageKind.Unsubscribe, observableID));
+        }))
+    );
 }

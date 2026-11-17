@@ -9,6 +9,7 @@
   <ItemGroup>
     <PackageReference Include="PhotinoX" Version="5.5.0" />
     <PackageReference Include="System.CommandLine" Version="3.0.0" ExcludeAssets="runtime" />
+    <PackageReference Include="System.Reactive" Version="7.0.0" ExcludeAssets="runtime" />
   </ItemGroup>
 
   <ItemGroup>
