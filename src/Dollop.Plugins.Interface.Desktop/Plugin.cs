@@ -12,9 +12,10 @@ public class Plugin : IPlugin
 {
     public string ID => "Dollop.Plugins.Interface.Desktop";
 
-    private readonly Command GenerateTSCommand = new("generate-ts");
-
     private IHost? Host;
+
+#if DEBUG
+    private readonly Command GenerateTSCommand = new("generate-ts");
 
     public Plugin()
     {
@@ -32,11 +33,11 @@ public class Plugin : IPlugin
             writer.Write(generator.ToString());
         });
     }
-
     public void AddCommands(RootCommand command)
     {
         command.Subcommands.Add(GenerateTSCommand);
     }
+#endif
 
     public void OnRegister(IServiceCollection services)
     {
