@@ -48,7 +48,7 @@ public class Player : IPlayer
             .Zip(AudioPlayer.Status.Skip(1))
             .Do(p => Logger.LogDebug("Player state transition: {} to {}", p.First, p.Second))
             .Where(v => v.First == PlaybackStatus.Playing && v.Second == PlaybackStatus.Empty)
-            .Select(_ => Observable.FromAsync(ct => GetNextStream(ct)))
+            .Select(_ => Observable.FromAsync(ct => GetNextStream(ignoreLoop: false, ct)))
             .Switch()
             .Subscribe(next =>
             {
@@ -61,16 +61,16 @@ public class Player : IPlayer
             });
     }
 
-    private async Task<(Stream Stream, bool ShouldPlay)?> GetNextStream(CancellationToken cancellationToken)
+    private async Task<(Stream Stream, bool ShouldPlay)?> GetNextStream(bool ignoreLoop, CancellationToken cancellationToken)
     {
         Logger.LogDebug("Getting next song from queue");
 
         bool wrapped = false;
-        var next = LoopMode.Value == API.LoopMode.Song && State.Value.Song != null
+        var next = !ignoreLoop && LoopMode.Value == API.LoopMode.Song && State.Value.Song != null
             ? State.Value.Song
             : SongQueue.GetNext(out wrapped);
 
-        State.OnNext(State.Value with { Song = next });
+        State.OnNext(State.Value with { Song = next, PlaybackStatus = PlaybackStatus.Preloading });
 
         if (next == null)
         {
@@ -106,7 +106,7 @@ public class Player : IPlayer
 
             SongQueue.SetContext(context, songIndex);
 
-            var next = await GetNextStream(newCts.Token);
+            var next = await GetNextStream(ignoreLoop: true, newCts.Token);
             if (next != null)
                 AudioPlayer.Load(next.Value.Stream, true);
         }

@@ -121,10 +121,7 @@ useEventListener(window, "keydown", async (e) => {
   }
 });
 
-useSubscription(PlayerController.getState().subscribe(s => {
-  console.log(performance.now() / 1000, PlaybackStatus[s.playbackStatus]);
-  app.playerState = s
-}));
+useSubscription(PlayerController.getState().subscribe(s => app.playerState = s));
 useSubscription(PlayerController.getPosition().subscribe(p => {
   app.playerPosition = {
     time: p,
