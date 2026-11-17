@@ -23,11 +23,11 @@ public class SongQueue : ISongQueue
             Queue.Enqueue(song);
     }
 
-    public Song? GetNext(out bool wrappedAround)
+    public Song? Advance(out bool wrappedAround, bool ignoreQueued = false)
     {
         lock (Lock)
         {
-            if (Queue.TryDequeue(out var next))
+            if (!ignoreQueued && Queue.TryDequeue(out var next))
             {
                 wrappedAround = false;
                 return next;
@@ -61,6 +61,29 @@ public class SongQueue : ISongQueue
         {
             Context = context;
             NextPosition = position;
+        }
+    }
+
+    public void Rewind(bool canWrapAround)
+    {
+        if (Context == null)
+            return;
+
+        lock (Lock)
+        {
+            int currentPos = NextPosition - 1;
+
+            if (currentPos == 0)
+            {
+                if (canWrapAround)
+                    NextPosition = Context.Count - 1;
+                else
+                    NextPosition = currentPos;
+            }
+            else
+            {
+                NextPosition = currentPos - 1;
+            }
         }
     }
 }
