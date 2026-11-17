@@ -1,6 +1,6 @@
 namespace Dollop.API;
 
-public record PlayerState(Song? Song, PlaybackStatus PlaybackStatus, float Volume);
+public record PlayerState(Song? Song, PlaybackStatus PlaybackStatus, float Volume, LoopMode LoopMode);
 
 public enum LoopMode
 {
@@ -23,11 +23,6 @@ public interface IPlayer
     IObservable<TimeSpan> Position { get; }
 
     /// <summary>
-    /// The loop mode of the player.
-    /// </summary>
-    IObservable<LoopMode> LoopMode { get; }
-
-    /// <summary>
     /// Plays a song from a given context and index.
     /// </summary>
     /// <param name="contextID">The ID of the context that contains this song, e.g. a playlist or an album.</param>
@@ -46,6 +41,12 @@ public interface IPlayer
     /// </summary>
     /// <param name="volume">The new volume to set from 0.0 to 1.0 in a linear scale.</param>
     void SetVolume(float volume);
+
+    /// <summary>
+    /// Sets the loop mode of the player.
+    /// </summary>
+    /// <param name="loopMode">The new loop mode to set.</param>
+    void SetLoopMode(LoopMode loopMode);
 
     /// <summary>
     /// Seeks the currently playing audio stream to a position relative to the start.

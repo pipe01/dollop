@@ -1,7 +1,6 @@
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Dollop.API;
-using Dollop.Library;
 using Microsoft.Extensions.Logging;
 
 namespace Dollop.Audio;
@@ -13,14 +12,11 @@ public class Player : IPlayer
     private readonly ILogger Logger;
     private readonly ISongQueue SongQueue;
 
-    private readonly BehaviorSubject<PlayerState> State = new(new(null, PlaybackStatus.Empty, 0));
+    private readonly BehaviorSubject<PlayerState> State = new(new(null, PlaybackStatus.Empty, 0, LoopMode.None));
     IObservable<PlayerState> IPlayer.State => State;
 
     private readonly BehaviorSubject<TimeSpan> Position = new(TimeSpan.Zero);
     IObservable<TimeSpan> IPlayer.Position => Position;
-
-    private readonly BehaviorSubject<LoopMode> LoopMode = new(API.LoopMode.Song);
-    IObservable<LoopMode> IPlayer.LoopMode => LoopMode;
 
     public Player(IAudioPlayer audioPlayer, ILibrary library, ILogger<Player> logger, ISongQueue songQueue)
     {
@@ -66,7 +62,7 @@ public class Player : IPlayer
         Logger.LogDebug("Getting next song from queue");
 
         bool wrapped = false;
-        var next = !ignoreLoop && LoopMode.Value == API.LoopMode.Song && State.Value.Song != null
+        var next = !ignoreLoop && State.Value.LoopMode == LoopMode.Song && State.Value.Song != null
             ? State.Value.Song
             : SongQueue.GetNext(out wrapped);
 
@@ -85,7 +81,7 @@ public class Player : IPlayer
 
         Logger.LogDebug("Got audio stream");
 
-        return (buffered, !wrapped || LoopMode.Value == API.LoopMode.All);
+        return (buffered, !wrapped || State.Value.LoopMode == LoopMode.All);
     }
 
     private CancellationTokenSource? CurrentPlayCancellation;
@@ -127,6 +123,7 @@ public class Player : IPlayer
 
         State.OnNext(State.Value with { Volume = volume });
     }
+    public void SetLoopMode(LoopMode loopMode) => State.OnNext(State.Value with { LoopMode = loopMode });
 
     public void Seek(TimeSpan time)
     {
