@@ -35,7 +35,7 @@
         <router-link
           class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6 active:hover:bg-black"
           :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.libraryID } }"
-          :data-playing="isEqual(app.playerState?.current_context, item.libraryID) ? true : undefined"
+          :data-playing="app.playerState?.contextID == item.libraryID ? true : undefined"
           active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30!"
           data-testid="sidebar-album"
         >
@@ -78,7 +78,6 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { isEqual } from "lodash";
 import { Play } from "@boxicons/vue";
 
 import SongContainerList from "./SongContainerList.vue";

@@ -85,8 +85,8 @@
             :data-selected="!loadingSongs && selectedSongIndices.has(i - 1) ? true : undefined"
             :data-playing="
               songs?.[i - 1] &&
-              app.playerState?.current_track?.id[1] == songs[i - 1].libraryID &&
-              isEqual(app.playerState.current_context, container!.libraryID)
+              app.playerState?.song?.libraryID == songs[i - 1].libraryID &&
+              app.playerState.contextID == container!.libraryID
                 ? true
                 : undefined
             "
@@ -219,7 +219,6 @@ import {
   ContextMenuTrigger,
 } from "reka-ui";
 import { AlertCircle, CaretRight, Clock, Copy, ListPlus, MinusCircle, Play, Plus } from "@boxicons/vue";
-import { isEqual } from "lodash";
 import { useRouter } from "vue-router";
 
 import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
