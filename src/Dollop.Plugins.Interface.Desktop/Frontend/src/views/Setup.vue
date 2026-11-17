@@ -14,14 +14,40 @@
       </div>
 
       <form class="flex flex-col" @submit.prevent="onSubmit">
-        <label for="connection" class="mb-1 text-sm font-semibold">Server type</label>
-        <select
-          id="connection"
-          v-model="connectionId"
-          class="appearance-none mb-3 rounded-sm border border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
-        >
-          <option v-for="conn in availableConnections ?? []" :value="conn.id">{{ conn.name }}</option>
-        </select>
+        <label for="connection" class="mb-1 text-sm font-semibold">Server software</label>
+        <SelectRoot name="connection" v-model="connectionId">
+          <SelectTrigger class="mb-3 rounded-sm border flex justify-between items-center border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white">
+            <SelectValue placeholder="Select a server">
+              <template #default="{ modelValue }">
+                <div class="flex items-center gap-4">
+                  <img :src="availableConnections!.find(c => c.id == modelValue)?.icon" width="32" height="32">
+                  {{ availableConnections!.find(c => c.id == modelValue)?.name }}
+                </div>
+              </template>
+            </SelectValue>
+            <SelectIcon />
+          </SelectTrigger>
+          <SelectPortal>
+            <SelectContent
+              position="popper"
+              :side-offset="4"
+              class="min-w-(--reka-select-trigger-width) z-10 me-2 mt-2 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black"
+            >
+              <SelectViewport class="p-1">
+                <SelectItem
+                  v-for="conn in availableConnections"
+                  :value="conn.id"
+                  class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
+                >
+                <SelectItemText class="leading-6 flex items-center gap-4">
+                    <img :src="conn.icon" width="32" height="32">
+                    {{ conn.name }}
+                  </SelectItemText>
+                </SelectItem>
+              </SelectViewport>
+            </SelectContent>
+          </SelectPortal>
+        </SelectRoot>
 
         <label for="baseUrl" class="mb-1 text-sm font-semibold"> Base URL </label>
         <div class="relative mb-3">
@@ -84,6 +110,7 @@ import { useAppStore } from "../state/app.ts";
 import { emitter } from "@/events.ts";
 import { ConnectionController } from "@/rpc.generated.ts";
 import { useAsyncState } from "@vueuse/core";
+import { SelectContent, SelectIcon, SelectItem, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport } from "reka-ui";
 
 const router = useRouter();
 const redirect = router.currentRoute.value.query.redirect;
@@ -101,7 +128,7 @@ const urlIsValid = ref<boolean | null>(null);
 
 const appState = useAppStore();
 
-const { state: availableConnections } = useAsyncState(() => ConnectionController.getAvailableConnections(), null,{
+const { state: availableConnections } = useAsyncState(() => ConnectionController.getAvailableConnections(), null, {
   onSuccess(data) {
     connectionId.value = data![0].id;
   },

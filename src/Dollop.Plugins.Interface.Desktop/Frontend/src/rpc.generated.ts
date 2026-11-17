@@ -58,8 +58,9 @@ export const PlayerController = {
   },
 }
 export type Connection = {
-  id?: string;
+  id: string;
   name: string;
+  icon: string;
 }
 export const ConnectionController = {
   getAvailableConnections() {
