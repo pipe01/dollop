@@ -47,75 +47,66 @@ public class Player : IPlayer
             .Select(_ => Observable.FromAsync(ct => PlayNextSong(canLoopSong: true, ignoreQueued: false, ct)))
             .Switch()
             .Subscribe();
-        // .Subscribe(next =>
-        // {
-        //     Position.OnNext(TimeSpan.Zero);
+    }
 
-        //     if (next == null)
-        //         AudioPlayer.Stop();
-        //     else
-        //         AudioPlayer.Load(next.Value.Stream, next.Value.ShouldPlay);
-        // });
+    public async Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken = default)
+    {
+        AudioPlayer.SetPaused(true);
+        State.OnNext(State.Value with { ContextID = contextID });
+
+        Logger.LogDebug("Playing context {} at index {}", contextID, songIndex);
+
+        var items = await Library.GetContainerSongs(contextID, cancellationToken);
+        var context = new ListContext(items);
+
+        SongQueue.ClearQueued();
+        SongQueue.SetContext(context, songIndex);
+
+        await PlayNextSong(canLoopSong: false, ignoreQueued: false, cancellationToken);
     }
 
     private CancellationTokenSource? CurrentPlayCancellation;
-    public async Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken = default)
+    private async Task PlayNextSong(bool canLoopSong, bool ignoreQueued, CancellationToken cancellationToken = default)
     {
+        Logger.LogDebug("Getting next song from queue");
+
         using var newCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var prevCts = Interlocked.Exchange(ref CurrentPlayCancellation, newCts);
         prevCts?.Cancel();
 
         try
         {
-            AudioPlayer.SetPaused(true);
-            State.OnNext(State.Value with { ContextID = contextID });
+            bool wrapped = false;
+            var next = canLoopSong && State.Value.LoopMode == LoopMode.Song && State.Value.Song != null
+                ? State.Value.Song
+                : SongQueue.Advance(out wrapped, ignoreQueued);
 
-            Logger.LogDebug("Playing context {} at index {}", contextID, songIndex);
+            State.OnNext(State.Value with { Song = next, PlaybackStatus = PlaybackStatus.Preloading });
 
-            var items = await Library.GetContainerSongs(contextID, newCts.Token);
-            var context = new ListContext(items);
+            if (next == null)
+            {
+                Logger.LogDebug("Queue is empty");
+                AudioPlayer.Stop();
+                return;
+            }
 
-            SongQueue.ClearQueued();
-            SongQueue.SetContext(context, songIndex);
+            Logger.LogDebug("Got song {} from queue, requesting audio stream", next.LibraryID);
 
-            await PlayNextSong(canLoopSong: false, ignoreQueued: false, newCts.Token);
+            var stream = await Library.Provider!.GetAudioStream(next.LibraryID, AudioPlayer.SupportedFormats, newCts.Token);
+            var buffered = new BufferingStream(stream);
+
+            Logger.LogDebug("Got audio stream, loading into player");
+
+            AudioPlayer.Load(buffered, startPlaying: !wrapped || State.Value.LoopMode == LoopMode.All);
         }
         catch (TaskCanceledException)
         {
-            Logger.LogDebug("Cancelled song {} load", songIndex);
+            Logger.LogDebug("Cancelled song load");
         }
         finally
         {
             Interlocked.CompareExchange(ref CurrentPlayCancellation, null, newCts);
         }
-    }
-
-    private async Task PlayNextSong(bool canLoopSong, bool ignoreQueued, CancellationToken cancellationToken = default)
-    {
-        Logger.LogDebug("Getting next song from queue");
-
-        bool wrapped = false;
-        var next = canLoopSong && State.Value.LoopMode == LoopMode.Song && State.Value.Song != null
-            ? State.Value.Song
-            : SongQueue.Advance(out wrapped, ignoreQueued);
-
-        State.OnNext(State.Value with { Song = next, PlaybackStatus = PlaybackStatus.Preloading });
-
-        if (next == null)
-        {
-            Logger.LogDebug("Queue is empty");
-            AudioPlayer.Stop();
-            return;
-        }
-
-        Logger.LogDebug("Got song {} from queue, requesting audio stream", next.LibraryID);
-
-        var stream = await Library.Provider!.GetAudioStream(next.LibraryID, AudioPlayer.SupportedFormats, cancellationToken);
-        var buffered = new BufferingStream(stream);
-
-        Logger.LogDebug("Got audio stream, loading into player");
-
-        AudioPlayer.Load(buffered, startPlaying: !wrapped || State.Value.LoopMode == LoopMode.All);
     }
 
     public void SetPaused(bool paused) => AudioPlayer.SetPaused(paused);
