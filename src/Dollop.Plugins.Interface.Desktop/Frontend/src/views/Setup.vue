@@ -16,12 +16,14 @@
       <form class="flex flex-col" @submit.prevent="onSubmit">
         <label for="connection" class="mb-1 text-sm font-semibold">Server software</label>
         <SelectRoot name="connection" v-model="connectionId">
-          <SelectTrigger class="mb-3 rounded-sm border flex justify-between items-center border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white">
+          <SelectTrigger
+            class="mb-3 flex items-center justify-between rounded-sm border border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
+          >
             <SelectValue placeholder="Select a server">
               <template #default="{ modelValue }">
                 <div class="flex items-center gap-4">
-                  <img :src="availableConnections!.find(c => c.id == modelValue)?.icon" width="32" height="32">
-                  {{ availableConnections!.find(c => c.id == modelValue)?.name }}
+                  <img :src="availableConnections!.find((c) => c.id == modelValue)?.icon" width="32" height="32" />
+                  {{ availableConnections!.find((c) => c.id == modelValue)?.name }}
                 </div>
               </template>
             </SelectValue>
@@ -31,7 +33,7 @@
             <SelectContent
               position="popper"
               :side-offset="4"
-              class="min-w-(--reka-select-trigger-width) z-10 me-2 mt-2 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black"
+              class="z-10 me-2 mt-2 min-w-(--reka-select-trigger-width) rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black"
             >
               <SelectViewport class="p-1">
                 <SelectItem
@@ -39,8 +41,8 @@
                   :value="conn.id"
                   class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
                 >
-                <SelectItemText class="leading-6 flex items-center gap-4">
-                    <img :src="conn.icon" width="32" height="32">
+                  <SelectItemText class="flex items-center gap-4 leading-6">
+                    <img :src="conn.icon" width="32" height="32" />
                     {{ conn.name }}
                   </SelectItemText>
                 </SelectItem>
@@ -110,7 +112,17 @@ import { useAppStore } from "../state/app.ts";
 import { emitter } from "@/events.ts";
 import { ConnectionController } from "@/rpc.generated.ts";
 import { useAsyncState } from "@vueuse/core";
-import { SelectContent, SelectIcon, SelectItem, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport } from "reka-ui";
+import {
+  SelectContent,
+  SelectIcon,
+  SelectItem,
+  SelectItemText,
+  SelectPortal,
+  SelectRoot,
+  SelectTrigger,
+  SelectValue,
+  SelectViewport,
+} from "reka-ui";
 
 const router = useRouter();
 const redirect = router.currentRoute.value.query.redirect;

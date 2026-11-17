@@ -34,10 +34,7 @@
 
     <div class="grid grid-cols-3 items-center">
       <div>
-        <div
-          class="grid grid-cols-[auto_1fr] items-center ps-2"
-          v-if="currentPlayingAlbum && app.playerState?.song"
-        >
+        <div class="grid grid-cols-[auto_1fr] items-center ps-2" v-if="currentPlayingAlbum && app.playerState?.song">
           <img class="size-14 rounded-md object-cover" :src="app.getItemArtUrl(app.playerState.song, 56)" />
 
           <div class="ms-3 flex min-w-0 flex-col font-medium">
@@ -108,11 +105,9 @@ const showRightPanel = ref(false);
 
 let isFirstLoad = true;
 LibraryController.reload();
-LibraryController.events.on("Loaded", _ => {
-  if (isFirstLoad)
-    isFirstLoad = false;
-  else
-    emitter.emit("toast", { message: "Reloaded library", severity: "info", duration: 1500 });
+LibraryController.events.on("Loaded", (_) => {
+  if (isFirstLoad) isFirstLoad = false;
+  else emitter.emit("toast", { message: "Reloaded library", severity: "info", duration: 1500 });
 });
 
 useEventListener(window, "keydown", async (e) => {
@@ -122,13 +117,15 @@ useEventListener(window, "keydown", async (e) => {
   }
 });
 
-useSubscription(PlayerController.getState().subscribe(s => app.playerState = s));
-useSubscription(PlayerController.getPosition().subscribe(p => {
-  app.playerPosition = {
-    time: p,
-    updatedAt: performance.now(),
-  }
-}));
+useSubscription(PlayerController.getState().subscribe((s) => (app.playerState = s)));
+useSubscription(
+  PlayerController.getPosition().subscribe((p) => {
+    app.playerPosition = {
+      time: p,
+      updatedAt: performance.now(),
+    };
+  }),
+);
 
 const currentPlayingAlbum = computedAsync(async () => {
   if (app.playerState?.song) return await LibraryController.lookupAlbum(app.playerState.song.albumID);
