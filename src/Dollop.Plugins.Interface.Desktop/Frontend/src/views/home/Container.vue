@@ -81,7 +81,7 @@
             :data-playing="
               songs?.[i - 1] &&
               app.playerState?.song?.libraryID == songs[i - 1].libraryID &&
-              app.playerState.contextID == container!.libraryID
+              app.playerState.contextID == container?.libraryID
                 ? true
                 : undefined
             "
@@ -232,7 +232,7 @@ import {
 import { useAppStore } from "@/state/app";
 import { emitter, useEmitterOn } from "@/events";
 import FallbackImage from "@/components/FallbackImage.vue";
-import { LibraryController, PlayerController, type Playlist } from "@/rpc.generated";
+import { LibraryController, PlayerController, SongQueueController, type Playlist } from "@/rpc.generated";
 
 const props = defineProps<{
   id: string;
@@ -385,8 +385,7 @@ async function addToQueue() {
   for (const songIndex of [...selectedSongIndices].sort((a, b) => a - b)) {
     const song = songs.value[songIndex];
 
-    // TODO: play song
-    // await playerEnqueueSong(song.id);
+    await SongQueueController.enqueue(song.libraryID);
   }
 
   emitter.emit("toast", { message: "Added to queue", severity: "info" });

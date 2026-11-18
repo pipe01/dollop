@@ -16,6 +16,6 @@ class PlayerController(IPlayer Player) : IController
     public void SetVolume(float volume) => Player.SetVolume(volume);
     public void SetLoopMode(LoopMode loopMode) => Player.SetLoopMode(loopMode);
     public void Seek(float time) => Player.Seek(TimeSpan.FromSeconds(time));
-    public Task SkipBackwards(CancellationToken cancellationToken = default) => Player.SkipBackwards(cancellationToken);
-    public Task SkipForwards(CancellationToken cancellationToken = default) => Player.SkipForwards(cancellationToken);
+    public Task SkipBackwards(CancellationToken cancellationToken) => Player.SkipBackwards(cancellationToken);
+    public Task SkipForwards(CancellationToken cancellationToken) => Player.SkipForwards(cancellationToken);
 }
