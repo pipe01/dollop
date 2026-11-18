@@ -47,7 +47,13 @@ public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifeti
                 {
                     Router.Reset();
                 })
-                .Load(new Uri("http://localhost:1420"));
+#if RELEASE
+                .RegisterCustomSchemeHandler("app", CustomSchemeHandler)
+                .Load(new Uri("app://dollop"))
+#else
+                .Load(new Uri("http://localhost:1420"))
+#endif
+                ;
 
 #if RELEASE
             Window.ContextMenuEnabled = false;
@@ -71,6 +77,23 @@ public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifeti
 
         return Task.CompletedTask;
     }
+
+#if RELEASE
+    private Stream? CustomSchemeHandler(PhotinoWindow window, string scheme, string url, out string? contentType)
+    {
+        if (scheme != "app")
+        {
+            contentType = null;
+            return null;
+        }
+
+        var uri = new Uri(url);
+        var stream = Resources.GetStream(uri.AbsolutePath, out contentType);
+        stream ??= Resources.GetStream("/index.html", out contentType);
+
+        return stream;
+    }
+#endif
 
     public Task StopAsync(CancellationToken cancellationToken)
     {

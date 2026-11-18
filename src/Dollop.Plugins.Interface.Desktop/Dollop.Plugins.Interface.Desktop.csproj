@@ -8,4 +8,8 @@
     <PackageReference Include="System.Reactive" Version="7.0.0" ExcludeAssets="runtime" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Condition="$(Configuration)=='Release'" Include="Frontend/dist/**/*" />
+  </ItemGroup>
+
 </Project>
