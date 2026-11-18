@@ -24,21 +24,26 @@
       </Panel>
 
       <ResizablePanel
-        v-if="showRightPanel"
+        v-if="showNowPlaying || showQueue"
         side="right"
         :max-size="330"
         :min-size="230"
         :starting-size="280"
         class="shrink-0"
       >
-        <Queue @close="showRightPanel = false" />
+      <Queue v-if="showQueue" @close="showQueue = false" />
+      <NowPlaying v-else />
       </ResizablePanel>
     </div>
 
     <div class="grid grid-cols-3 items-center">
       <div>
-        <div class="grid grid-cols-[auto_1fr] items-center ps-2" v-if="currentPlayingAlbum && app.playerState?.song">
-          <img class="size-14 rounded-md object-cover" :src="app.getItemArtUrl(app.playerState.song, 56)" />
+        <div class="grid grid-cols-[auto_1fr] items-center ps-2" v-if="app.playerState?.song">
+          <img
+            class="size-14 cursor-pointer rounded-md object-cover"
+            :src="app.getItemArtUrl(app.playerState.song, 56)"
+            @click="showNowPlaying = true"
+          />
 
           <div class="ms-3 flex min-w-0 flex-col font-medium">
             <p class="truncate text-sm">
@@ -74,7 +79,7 @@
         <button
           class="me-2 cursor-pointer text-gray-400 transition-colors hover:not-active:text-white"
           aria-label="Show queue"
-          @click="showRightPanel = !showRightPanel"
+          @click="showQueue = !showQueue"
         >
           <QueueIcon size="sm" />
         </button>
@@ -110,10 +115,12 @@ import { emitter } from "@/events";
 import { reloadLibrary } from "@/utils";
 import { LibraryController, LoopMode, PlaybackStatus, PlayerController } from "@/rpc.generated";
 import Queue from "./sidebar/Queue.vue";
+import NowPlaying from "./sidebar/NowPlaying.vue";
 
 const app = useAppStore();
 
-const showRightPanel = ref(false);
+const showNowPlaying = ref(false);
+const showQueue = ref(false);
 
 let isFirstLoad = true;
 LibraryController.reload();
