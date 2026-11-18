@@ -19,6 +19,7 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
                 .SetUseOsDefaultSize(false)
                 .SetSize(new(1024, 800))
                 .Center()
+                .SetStatusBarEnabled(false)
                 .RegisterWebMessageReceivedHandler((_, e) =>
                 {
                     Logger.LogTrace("Got message");
