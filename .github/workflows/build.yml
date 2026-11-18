@@ -49,8 +49,6 @@ jobs:
           --no-restore
           -o "out/$RID"
 
-      # - name: TODO: Copy plugins
-
       - name: Package
         run: |
           cd "out/$RID"

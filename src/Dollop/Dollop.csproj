@@ -10,10 +10,19 @@
     <ProjectReference Include="..\Dollop.API\Dollop.API.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PluginProject Include="..\Dollop.Plugins.*\*.csproj" />
+  </ItemGroup>
+
   <Target Name="BuildPlugins" AfterTargets="Build">
-    <MSBuild Projects="..\Dollop.Plugins.Library.Jellyfin\Dollop.Plugins.Library.Jellyfin.csproj" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.Library.Jellyfin\" />
-    <MSBuild Projects="..\Dollop.Plugins.AudioPlayer.Miniaudio\Dollop.Plugins.AudioPlayer.Miniaudio.csproj" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.AudioPlayer.Miniaudio\" />
-    <MSBuild Projects="..\Dollop.Plugins.Interface.Desktop\Dollop.Plugins.Interface.Desktop.csproj" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(TargetDir)plugins/Dollop.Plugins.Interface.Desktop\" />
+    <PropertyGroup>
+      <PluginsDir Condition="'$(Configuration)' == 'Debug'">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)', 'plugins'))</PluginsDir>
+      <PluginsDir Condition="'$(Configuration)' != 'Debug'">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)', 'plugins'))</PluginsDir>
+    </PropertyGroup>
+
+    <MSBuild Projects="@(PluginProject)"
+            Targets="Publish"
+            Properties="Configuration=$(Configuration);SelfContained=false;PublishDir=$(PluginsDir)%(Filename)/" />
   </Target>
 
   <PropertyGroup>
