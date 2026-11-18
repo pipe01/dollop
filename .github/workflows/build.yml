@@ -24,7 +24,7 @@ jobs:
           dotnet-version: 11.0.x
 
       - name: Restore
-        run: dotnet restore src/Dollop -r "$RID"
+        run: dotnet restore -r "$RID"
 
       - name: Publish
         run: >
