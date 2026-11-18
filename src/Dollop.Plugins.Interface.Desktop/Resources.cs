@@ -1,3 +1,5 @@
+#if RELEASE
+
 using System.Net.Mime;
 using System.Reflection;
 
@@ -33,3 +35,5 @@ static class Resources
         return stream;
     }
 }
+
+#endif
