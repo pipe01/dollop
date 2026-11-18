@@ -70,7 +70,7 @@ export const ConnectionController = {
     return call<boolean>("ConnectionController", "PingURL", [connectionID,url]);
   },
   checkSavedAuth() {
-    return call<string>("ConnectionController", "CheckSavedAuth", []);
+    return call<(string | null)>("ConnectionController", "CheckSavedAuth", []);
   },
   logIn(connectionID: string,baseUrl: string,username: string,password: string,) {
     return call<boolean>("ConnectionController", "LogIn", [connectionID,baseUrl,username,password]);
@@ -112,13 +112,13 @@ export const LibraryController = {
     return call<void>("LibraryController", "Reload", [], abort);
   },
   lookupAlbum(id: string,{abort}: {abort?: AbortSignal} = {}) {
-    return call<Album>("LibraryController", "LookupAlbum", [id], abort);
+    return call<(Album | null)>("LibraryController", "LookupAlbum", [id], abort);
   },
   lookupSong(id: string,{abort}: {abort?: AbortSignal} = {}) {
-    return call<Song>("LibraryController", "LookupSong", [id], abort);
+    return call<(Song | null)>("LibraryController", "LookupSong", [id], abort);
   },
   lookupPlaylist(id: string,{abort}: {abort?: AbortSignal} = {}) {
-    return call<Playlist>("LibraryController", "LookupPlaylist", [id], abort);
+    return call<(Playlist | null)>("LibraryController", "LookupPlaylist", [id], abort);
   },
   deletePlaylists(ids: string[],{abort}: {abort?: AbortSignal} = {}) {
     return call<void>("LibraryController", "DeletePlaylists", [ids], abort);
