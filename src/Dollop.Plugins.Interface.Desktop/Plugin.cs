@@ -42,8 +42,7 @@ public class Plugin : IPlugin
     public void OnRegister(IServiceCollection services)
     {
         services
-            .AddSingleton<IWindowService, WindowService>()
-            .AddHostedService(sp => sp.GetRequiredService<IWindowService>())
+            .AddHostedService<WindowService>()
             .AddSingleton<IRouter, Router>()
             .AddSingleton<IController, PlayerController>()
             .AddSingleton<IController, ConnectionController>()

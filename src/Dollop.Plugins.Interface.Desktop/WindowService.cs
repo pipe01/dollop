@@ -5,12 +5,7 @@ using Photino.NET;
 
 namespace Dollop.Plugins.Interface.Desktop;
 
-public interface IWindowService : IHostedService
-{
-    void SendMessage(string message);
-}
-
-public class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router) : IWindowService
+class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router) : IHostedService
 {
     private readonly PhotinoApplication App = new();
     private PhotinoWindow? Window;
