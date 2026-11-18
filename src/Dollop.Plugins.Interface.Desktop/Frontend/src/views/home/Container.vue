@@ -403,7 +403,7 @@ async function addToPlaylist(playlist: Playlist) {
 async function createPlaylist() {
   if (!songs.value || selectedSongs.value.length == 0) return;
 
-  const title = selectedSongs.value[0].title;
+  // const title = selectedSongs.value[0].title;
   // TODO: create playlist
   // const playlist = await libraryCreatePlaylist(
   //   title,
@@ -538,23 +538,6 @@ async function onDragEnd(_e: DragEvent, _index: number) {
 
   document.body.removeChild(currentDrag.value.ghostEl);
   currentDrag.value = null;
-}
-
-const providerIdNames: Record<string, string> = {
-  MusicBrainzAlbum: "MusicBrainz album ID",
-  MusicBrainzAlbumArtist: "MusicBrainz album artist ID",
-  MusicBrainzArtist: "MusicBrainz artist ID",
-  MusicBrainzRecording: "MusicBrainz recording ID",
-  MusicBrainzReleaseGroup: "MusicBrainz release group ID",
-  MusicBrainzTrack: "MusicBrainz track ID",
-};
-
-function toClipboard(kind: string) {
-  // TODO: copy external IDs to clipboard
-  // const ids = selectedSongs.value.map((s) => s.provider_ids[kind]).filter(Boolean);
-  // const data = ids.join("\n");
-  // navigator.clipboard.writeText(data);
-  // emitter.emit("toast", { message: `Copied to clipboard`, severity: "info" });
 }
 
 const showEditDialog = ref(false);
