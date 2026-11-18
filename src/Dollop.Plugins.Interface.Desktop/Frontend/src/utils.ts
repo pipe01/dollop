@@ -39,6 +39,10 @@ export function isPlaylist(item: JellyfinItem): item is Playlist {
   return "overview" in item;
 }
 
+export function isSong(item: JellyfinItem): item is Song {
+  return "mbTrackID" in item;
+}
+
 let isReloading = false;
 export async function reloadLibrary() {
   if (isReloading) return;

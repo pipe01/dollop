@@ -32,29 +32,8 @@
   >
     <template v-slot="{ item, index, searchQuery }">
       <component v-if="item" :is="isPlaylist(item) ? PlaylistContextMenu : 'div'" :playlist="item">
-        <router-link
-          class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6 active:hover:bg-black"
-          :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.libraryID } }"
-          :data-playing="app.playerState?.contextID == item.libraryID ? true : undefined"
-          active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30!"
-          data-testid="sidebar-album"
-        >
-          <div class="relative size-12 overflow-hidden rounded-md">
-            <FallbackImage class="size-full object-cover" :width="48" :height="48" :src="app.getItemArtUrl(item, 48)" />
-
-            <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
-              <Play pack="filled" size="md" />
-            </div>
-          </div>
-
-          <div class="flex min-w-0 flex-col">
-            <p class="truncate text-sm group-data-playing:text-blue-400">
-              <MatchHighlighter :text="item.title" :query="searchQuery" />
-            </p>
-            <p class="truncate text-sm text-white/75">
-              <MatchHighlighter :text="isAlbum(item) ? item.artists.join(', ') : 'Playlist'" :query="searchQuery" />
-            </p>
-          </div>
+        <router-link :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.libraryID } }">
+          <MediumListItem :item="item" :search-query="searchQuery" />
         </router-link>
       </component>
 
@@ -78,21 +57,16 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { Play } from "@boxicons/vue";
 
 import SongContainerList from "./SongContainerList.vue";
 import SmallSearchBox from "@/components/SmallSearchBox.vue";
 
-import { isAlbum, isPlaylist, ItemKind } from "@/utils";
-import MatchHighlighter from "./MatchHighlighter.ts";
-import { useAppStore } from "@/state/app.ts";
+import { isPlaylist, ItemKind } from "@/utils";
 
 import PlaylistContextMenu from "./contextMenu/PlaylistContextMenu.vue";
-import FallbackImage from "./FallbackImage.vue";
+import MediumListItem from "./items/MediumListItem.vue";
 
 type Tab = "Albums" | "Playlists";
-
-const app = useAppStore();
 
 const currentTab = ref<Tab>("Albums");
 

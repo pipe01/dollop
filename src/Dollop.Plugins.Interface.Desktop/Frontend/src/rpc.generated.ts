@@ -139,6 +139,33 @@ export const LibraryController = {
     Loaded: boolean,
   }>(),
 }
+export type SongQueueState = {
+  nextPosition: number;
+  queue: Song[];
+}
+export const SongQueueController = {
+  enqueue(songID: string,{abort}: {abort?: AbortSignal} = {}) {
+    return call<void>("SongQueueController", "Enqueue", [songID], abort);
+  },
+  clearQueued() {
+    return call<void>("SongQueueController", "ClearQueued", []);
+  },
+  getQueued() {
+    return call<Song[]>("SongQueueController", "GetQueued", []);
+  },
+  moveQueued(fromIndex: number,toIndex: number,) {
+    return call<void>("SongQueueController", "MoveQueued", [fromIndex,toIndex]);
+  },
+  removeQueued(index: number,) {
+    return call<void>("SongQueueController", "RemoveQueued", [index]);
+  },
+  getContextSongs(start: number,limit: number,) {
+    return call<(Song[] | null)>("SongQueueController", "GetContextSongs", [start,limit]);
+  },
+  getState() {
+    return getObservable<SongQueueState>("SongQueueController", "get_State", []);
+  },
+}
 export type RPCRequest = {
   requestID: number;
   controller: string;
@@ -180,4 +207,5 @@ export const Controllers = {
   PlayerController,
   ConnectionController,
   LibraryController,
+  SongQueueController,
 }

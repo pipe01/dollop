@@ -7,17 +7,16 @@ public interface ISongContext
     Song Get(int index);
 }
 
+public record SongQueueState(int NextPosition, IReadOnlyCollection<Song> Queue);
+
 public interface ISongQueue
 {
+    IObservable<SongQueueState> State { get; }
+
     /// <summary>
     /// The context that the queue is currently playing from, or null if the queue is empty.
     /// </summary>
     ISongContext? Context { get; }
-
-    /// <summary>
-    /// Index of the next song to play.
-    /// </summary>
-    int NextPosition { get; set; }
 
     /// <summary>
     /// Clears all manually queued songs.
@@ -25,10 +24,28 @@ public interface ISongQueue
     void ClearQueued();
 
     /// <summary>
+    /// Gets a read-only collection of all manually queued songs.
+    /// </summary>
+    IReadOnlyCollection<Song> GetQueued();
+
+    /// <summary>
     /// Manually adds a song to the end of the queue.
     /// </summary>
     /// <param name="song">The song to add.</param>
     void Enqueue(Song song);
+
+    /// <summary>
+    /// Moves a song in the queue from one index to another.
+    /// </summary>
+    /// <param name="fromIndex">The index of the song to move.</param>
+    /// <param name="toIndex">The index to move the song to.</param>
+    void MoveQueued(int fromIndex, int toIndex);
+
+    /// <summary>
+    /// Removes a song from the queue.
+    /// </summary>
+    /// <param name="index">The index of the song to remove.</param>
+    void RemoveQueued(int index);
 
     /// <summary>
     /// Sets the context and position of the queue.

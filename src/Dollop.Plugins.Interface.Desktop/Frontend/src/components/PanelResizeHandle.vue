@@ -2,7 +2,7 @@
   <div
     class="absolute top-0 z-1 h-full w-2 cursor-col-resize"
     :class="handleSide == 'left' ? '-inset-s-2' : '-inset-e-2'"
-    @mousedown="onMouseDown"
+    @pointerdown="onMouseDown"
   ></div>
 </template>
 
@@ -14,28 +14,29 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
+  (e: "resizeStart"): void;
   (e: "resize", delta: number): void;
 }>();
 
-let lastPos: number | null = null;
+let startPos: number | null = null;
 
 useEventListener(document, "mousemove", onMouseMove);
 useEventListener(document, "mouseup", onMouseUp);
 
-function onMouseDown(e: MouseEvent) {
-  lastPos = e.screenX;
+function onMouseDown(e: PointerEvent) {
+  (e.target as HTMLElement).setPointerCapture(e.pointerId);
+
+  startPos = e.screenX;
+  emit("resizeStart");
 }
 
 function onMouseMove(e: MouseEvent) {
-  if (lastPos !== null) {
-    const delta = e.screenX - lastPos;
-    lastPos = e.screenX;
-
-    emit("resize", delta);
+  if (startPos !== null) {
+    emit("resize", e.screenX - startPos);
   }
 }
 
 function onMouseUp() {
-  lastPos = null;
+  startPos = null;
 }
 </script>

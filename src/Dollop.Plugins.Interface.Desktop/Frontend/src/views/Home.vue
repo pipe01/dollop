@@ -26,10 +26,13 @@
       <ResizablePanel
         v-if="showRightPanel"
         side="right"
-        :max-size="400"
-        :min-size="40"
-        class="contain-layout contain-size"
-      ></ResizablePanel>
+        :max-size="330"
+        :min-size="230"
+        :starting-size="280"
+        class="shrink-0"
+      >
+        <Queue @close="showRightPanel = false" />
+      </ResizablePanel>
     </div>
 
     <div class="grid grid-cols-3 items-center">
@@ -68,6 +71,14 @@
       />
 
       <div class="flex items-center justify-end pe-2">
+        <button
+          class="me-2 cursor-pointer text-gray-400 transition-colors hover:not-active:text-white"
+          aria-label="Show queue"
+          @click="showRightPanel = !showRightPanel"
+        >
+          <QueueIcon size="sm" />
+        </button>
+
         <VolumeFull class="me-2 text-gray-400" size="sm" pack="filled" />
         <Slider
           :model-value="app.playerState?.volume ?? 0"
@@ -84,7 +95,8 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { computedAsync, useEventListener } from "@vueuse/core";
-import { VolumeFull } from "@boxicons/vue";
+import { Queue as QueueIcon, VolumeFull } from "@boxicons/vue";
+import { useSubscription } from "@vueuse/rxjs";
 
 import Panel from "@/components/Panel.vue";
 import ResizablePanel from "@/components/ResizablePanel.vue";
@@ -97,7 +109,7 @@ import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
 import { reloadLibrary } from "@/utils";
 import { LibraryController, LoopMode, PlaybackStatus, PlayerController } from "@/rpc.generated";
-import { useSubscription } from "@vueuse/rxjs";
+import Queue from "./sidebar/Queue.vue";
 
 const app = useAppStore();
 
