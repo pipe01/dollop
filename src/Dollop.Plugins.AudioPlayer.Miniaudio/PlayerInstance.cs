@@ -1,11 +1,7 @@
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Dollop.API;
 using MiniAudioEx.Core.AdvancedAPI;
 using MiniAudioEx.Native;
-using NLayer;
-using NVorbis;
 
 namespace Dollop.Plugins.AudioPlayer.Miniaudio;
 
