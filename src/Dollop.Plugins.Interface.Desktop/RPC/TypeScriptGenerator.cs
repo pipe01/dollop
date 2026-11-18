@@ -86,6 +86,12 @@ import mitt from 'mitt';";
         if (method.ObservableItemType == null)
         {
             string returnType = GetTranslatedType(method.ReturnType);
+
+            var ctx = new NullabilityInfoContext();
+            var info = ctx.Create(method.Method.ReturnParameter);
+            if (info.ReadState == NullabilityState.Nullable)
+                returnType = ToNullable(returnType);
+
             builder.AppendLine($"""    return call<{returnType}>("{controller}", "{method.Name}", [{argNames}]{(method.IsCancellable ? ", abort" : "")});""");
         }
         else
@@ -130,7 +136,7 @@ import mitt from 'mitt';";
         {
             var def = type.GetGenericTypeDefinition();
 
-            if (def == typeof(IEnumerable<>) || def == typeof(IReadOnlyList<>))
+            if (def == typeof(IEnumerable<>) || def == typeof(IReadOnlyList<>) || def == typeof(IReadOnlyCollection<>))
                 return GetTranslatedType(type.GetGenericArguments()[0]) + "[]";
             if (def == typeof(Nullable<>))
                 return ToNullable(GetTranslatedType(type.GetGenericArguments()[0]));
