@@ -99,7 +99,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { computedAsync, useEventListener } from "@vueuse/core";
+import { useEventListener } from "@vueuse/core";
 import { Queue as QueueIcon, VolumeFull } from "@boxicons/vue";
 import { useSubscription } from "@vueuse/rxjs";
 
@@ -145,11 +145,6 @@ useSubscription(
     };
   }),
 );
-
-const currentPlayingAlbum = computedAsync(async () => {
-  if (app.playerState?.song) return await LibraryController.lookupAlbum(app.playerState.song.albumID);
-  return null;
-});
 
 async function onSeek(pos: number) {
   app.playerPosition = {
