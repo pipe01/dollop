@@ -22,7 +22,7 @@ public class Router : IRouter
     public readonly record struct Controller(string Name, IController Instance, Dictionary<string, ControllerMethod> Methods, EventInfo[] Events);
     public readonly record struct ControllerMethod(string Name, MethodInfo Method, MethodParameter[] Parameters,
         Type ReturnType, bool IsCancellable, Type? ObservableItemType);
-    public readonly record struct MethodParameter(string Name, Type Type);
+    public readonly record struct MethodParameter(string Name, ParameterInfo Info, Type Type);
 
     public event Action<string>? EventMessage;
 
@@ -64,7 +64,7 @@ public class Router : IRouter
                             Parameters = [..
                                 m.GetParameters()
                                 .Where(p => p.ParameterType != typeof(CancellationToken))
-                                .Select(p => new MethodParameter(p.Name!, p.ParameterType))
+                                .Select(p => new MethodParameter(p.Name!, p, p.ParameterType))
                             ],
                             ReturnType = m.ReturnType,
                             IsCancellable = m.GetParameters().LastOrDefault()?.ParameterType == typeof(CancellationToken),

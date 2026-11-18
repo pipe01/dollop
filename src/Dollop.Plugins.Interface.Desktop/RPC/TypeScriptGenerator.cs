@@ -54,12 +54,8 @@ import mitt from 'mitt';";
         if (@params.Length == 1)
         {
             var paramType = @params[0].ParameterType;
-            var isNullable = info.GenericTypeArguments.Length > 0
-                && info.GenericTypeArguments[0].Type == paramType
-                && info.GenericTypeArguments[0].ReadState == NullabilityState.Nullable;
 
-            var translatedType = GetTranslatedType(paramType);
-            return isNullable ? ToNullable(translatedType) : translatedType;
+            return GetTranslatedType(paramType, info.GenericTypeArguments.FirstOrDefault());
         }
 
         throw new Exception($"Event handler type {eventHandlerType} has more than one parameter");
@@ -73,7 +69,10 @@ import mitt from 'mitt';";
         builder.Append($"  {name}(");
         foreach (var param in method.Parameters)
         {
-            string type = GetTranslatedType(param.Type);
+            var paramCtx = new NullabilityInfoContext();
+            var info = paramCtx.Create(param.Info);
+
+            string type = GetTranslatedType(param.Type, info);
 
             builder.Append($"{param.Name}: {type},");
         }
@@ -83,20 +82,20 @@ import mitt from 'mitt';";
 
         var argNames = string.Join(',', method.Parameters.Select(p => p.Name));
 
+        var ctx = new NullabilityInfoContext();
+        var nullInfo = ctx.Create(method.Method.ReturnParameter);
+
         if (method.ObservableItemType == null)
         {
-            string returnType = GetTranslatedType(method.ReturnType);
-
-            var ctx = new NullabilityInfoContext();
-            var info = ctx.Create(method.Method.ReturnParameter);
-            if (info.ReadState == NullabilityState.Nullable)
-                returnType = ToNullable(returnType);
+            string returnType = GetTranslatedType(method.ReturnType, nullInfo);
 
             builder.AppendLine($"""    return call<{returnType}>("{controller}", "{method.Name}", [{argNames}]{(method.IsCancellable ? ", abort" : "")});""");
         }
         else
         {
-            builder.AppendLine($"""    return getObservable<{GetTranslatedType(method.ObservableItemType)}>("{controller}", "{method.Name}", [{argNames}]);""");
+            var itemNullInfo = nullInfo.GenericTypeArguments.FirstOrDefault();
+
+            builder.AppendLine($"""    return getObservable<{GetTranslatedType(method.ObservableItemType, itemNullInfo)}>("{controller}", "{method.Name}", [{argNames}]);""");
         }
 
         builder.AppendLine("  },");
@@ -122,35 +121,48 @@ import mitt from 'mitt';";
         [typeof(Guid)] = "string",
         [typeof(TimeSpan)] = "string",
     };
-    private string GetTranslatedType(Type type)
+    private string GetTranslatedType(Type type, NullabilityInfo? nullInfo)
     {
-        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Task<>))
-            type = type.GetGenericArguments()[0];
-        else if (type == typeof(Task))
-            type = typeof(void);
+        string innerType = Inner();
+        return ToNullable(innerType, nullInfo);
 
-        if (type.IsArray)
-            return GetTranslatedType(type.GetElementType()!) + "[]";
-
-        if (type.IsGenericType)
+        string Inner()
         {
-            var def = type.GetGenericTypeDefinition();
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Task<>))
+            {
+                type = type.GetGenericArguments()[0];
+                nullInfo = nullInfo?.GenericTypeArguments.FirstOrDefault();
+            }
+            else if (type == typeof(Task))
+            {
+                type = typeof(void);
+                nullInfo = null;
+            }
 
-            if (def == typeof(IEnumerable<>) || def == typeof(IReadOnlyList<>) || def == typeof(IReadOnlyCollection<>))
-                return GetTranslatedType(type.GetGenericArguments()[0]) + "[]";
-            if (def == typeof(Nullable<>))
-                return ToNullable(GetTranslatedType(type.GetGenericArguments()[0]));
-            if (def.FullName!.StartsWith("System.ValueTuple"))
-                throw new Exception($"Tuples are not supported; on type {type}");
+            if (type.IsArray)
+                return GetTranslatedType(type.GetElementType()!, nullInfo?.ElementType) + "[]";
+
+            if (type.IsGenericType)
+            {
+                var def = type.GetGenericTypeDefinition();
+                var argNullInfo = nullInfo?.GenericTypeArguments.FirstOrDefault();
+
+                if (def == typeof(IEnumerable<>) || def == typeof(IReadOnlyList<>) || def == typeof(IReadOnlyCollection<>))
+                    return GetTranslatedType(type.GetGenericArguments()[0], argNullInfo) + "[]";
+                if (def == typeof(Nullable<>))
+                    return ToNullable(GetTranslatedType(type.GetGenericArguments()[0], argNullInfo));
+                if (def.FullName!.StartsWith("System.ValueTuple"))
+                    throw new Exception($"Tuples are not supported; on type {type}");
+            }
+
+            if (PredefinedTypes.TryGetValue(type, out var t))
+                return t;
+
+            if (type.IsEnum)
+                return GenerateEnum(type);
+
+            return GenerateObject(type);
         }
-
-        if (PredefinedTypes.TryGetValue(type, out var t))
-            return t;
-
-        if (type.IsEnum)
-            return GenerateEnum(type);
-
-        return GenerateObject(type);
     }
 
     public string GenerateObject(Type type)
@@ -170,7 +182,7 @@ import mitt from 'mitt';";
 
         foreach (var prop in typeInfo.Properties)
         {
-            string propType = GetTranslatedType(prop.PropertyType);
+            string propType = GetTranslatedType(prop.PropertyType, null);
 
             builder.AppendLine($"  {prop.Name}{(prop.IsGetNullable ? "?" : "")}: {propType};");
         }
@@ -213,4 +225,6 @@ import mitt from 'mitt';";
     }
 
     private static string ToNullable(string type) => $"({type} | null)";
+    private static string ToNullable(string type, NullabilityInfo? nullabilityInfo)
+        => nullabilityInfo?.ReadState == NullabilityState.Nullable ? $"({type} | null)" : type;
 }
