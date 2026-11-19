@@ -4,6 +4,11 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)Dollop.API\Dollop.API.csproj" Private="false" ExcludeAssets="runtime" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" Version="3.0.0" ExcludeAssets="runtime" />
+    <PackageReference Include="System.Reactive" Version="7.0.0" ExcludeAssets="runtime" />
+  </ItemGroup>
+
   <PropertyGroup>
     <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>

@@ -3,7 +3,6 @@
   <Import Project="../Plugin.props" />
 
   <ItemGroup>
-    <PackageReference Include="System.Reactive" Version="7.0.0" />
     <PackageReference Include="Tmds.DBus.Generator" Version="0.95.2" />
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
   </ItemGroup>
