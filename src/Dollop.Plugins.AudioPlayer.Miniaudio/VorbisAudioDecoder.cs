@@ -15,7 +15,15 @@ class VorbisAudioDecoder(Stream Stream) : IAudioDecoder
     public long BytePosition => Stream.Position;
     public long SamplePosition => Reader.SamplePosition;
 
-    public int ReadTimeout { get => Stream.ReadTimeout; set => Stream.ReadTimeout = value; }
+    public int ReadTimeout
+    {
+        get => Stream.CanTimeout ? Stream.ReadTimeout : 0;
+        set
+        {
+            if (Stream.CanTimeout)
+                Stream.ReadTimeout = value;
+        }
+    }
 
     public void Dispose() => Reader.Dispose();
 

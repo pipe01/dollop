@@ -10,11 +10,40 @@ public static class DollopPaths
     public static string DataDir =>
         Ensure(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName));
 
+    public static string CacheDir => Ensure(GetCacheDir());
+
     public static string SettingsFile => Path.Combine(ConfigDir, "settings.json");
 
     private static string Ensure(string dir)
     {
         Directory.CreateDirectory(dir);
         return dir;
+    }
+
+    private static string GetCacheDir()
+    {
+        string baseDir;
+
+        if (OperatingSystem.IsWindows())
+        {
+            baseDir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            baseDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                "Library", "Caches");
+        }
+        else // Linux and other Unix
+        {
+            string? xdg = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");
+            baseDir = !string.IsNullOrEmpty(xdg)
+                ? xdg
+                : Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    ".cache");
+        }
+
+        return Path.Combine(baseDir, AppName);
     }
 }
