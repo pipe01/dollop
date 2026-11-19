@@ -1,6 +1,9 @@
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
+using System.Security.Cryptography;
+using System.Text;
 using Dollop.API;
+using Dollop.Utils;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -89,12 +92,26 @@ public class Player : IPlayer
 
             Logger.LogDebug("Got song {} from queue, requesting audio stream", next.LibraryID);
 
-            var stream = await Library.Provider!.GetAudioStream(next.LibraryID, AudioPlayer.SupportedFormats, newCts.Token);
-            var buffered = new BufferingStream(stream);
+            var cacheKey = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(next.LibraryID))).ToLower();
+            var cachePath = Path.Combine(DollopPaths.CacheDir, cacheKey);
+
+            Stream stream;
+
+            try
+            {
+                stream = File.Open(cachePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+
+                Logger.LogDebug("Found cached file");
+            }
+            catch (FileNotFoundException)
+            {
+                var download = await Library.Provider!.GetAudioStream(next.LibraryID, AudioPlayer.SupportedFormats, newCts.Token);
+                stream = FileCachedStream.Create(download, cachePath);
+            }
 
             Logger.LogDebug("Got audio stream, loading into player");
 
-            AudioPlayer.Load(buffered, startPlaying: !wrapped || State.Value.LoopMode == LoopMode.All);
+            AudioPlayer.Load(stream, startPlaying: !wrapped || State.Value.LoopMode == LoopMode.All);
         }
         catch (TaskCanceledException)
         {
