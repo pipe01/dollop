@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Dollop.API;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Dollop.Audio;
@@ -18,22 +19,18 @@ public class Player : IPlayer
     private readonly BehaviorSubject<TimeSpan> Position = new(TimeSpan.Zero);
     IObservable<TimeSpan> IPlayer.Position => Position;
 
-    public Player(IAudioPlayer audioPlayer, ILibrary library, ILogger<Player> logger, ISongQueue songQueue)
+    public Player(IAudioPlayer audioPlayer, ILibrary library, ILogger<Player> logger, ISongQueue songQueue, IHostApplicationLifetime lifetime)
     {
         AudioPlayer = audioPlayer;
         Library = library;
         Logger = logger;
         SongQueue = songQueue;
 
+        lifetime.ApplicationStopping.Register(() => AudioPlayer.Stop());
+
         State.OnNext(State.Value with { Volume = AudioPlayer.Volume });
 
-        // Only report position when the status changes, otherwise we can just extrapolate it
-        AudioPlayer.Status
-            .WithLatestFrom(AudioPlayer.Position)
-            .DistinctUntilChanged(p => p.First)
-            .Select(p => p.Second)
-            .Do(p => Logger.LogInformation("Position changed {}", p))
-            .Subscribe(Position.OnNext);
+        AudioPlayer.Position.Subscribe(Position.OnNext);
 
         AudioPlayer.Status
             .DistinctUntilChanged()
