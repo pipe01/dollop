@@ -32,6 +32,11 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
                             SendMessage(response);
                     });
                 })
+                .RegisterNavigationStartingHandler((_, __) =>
+                {
+                    Router.Reset();
+                    return NavigationStartingResult.Allow;
+                })
 #if RELEASE
                 .EnableContextMenu(false)
                 .RegisterCustomSchemeHandler("app", CustomSchemeHandler)
