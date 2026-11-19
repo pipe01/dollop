@@ -12,7 +12,7 @@ public class Player : IPlayer
     private readonly ILogger Logger;
     private readonly ISongQueue SongQueue;
 
-    private readonly BehaviorSubject<PlayerState> State = new(new(null, null, PlaybackStatus.Empty, 0, LoopMode.None));
+    private readonly BehaviorSubject<PlayerState> State = new(PlayerState.Empty);
     IObservable<PlayerState> IPlayer.State => State;
 
     private readonly BehaviorSubject<TimeSpan> Position = new(TimeSpan.Zero);
