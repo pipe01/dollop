@@ -12,9 +12,13 @@ import { useRouter } from "vue-router";
 import ToastsView from "./components/ToastsView.vue";
 
 declare global {
-  interface External {
-    sendMessage: (msg: string) => void;
-    receiveMessage: (cb: (msg: string) => void) => void;
+  interface Window {
+    infiniframe: {
+      host: {
+        postData: (data: { id: string, command: "Post" | "Get", data: any, version: 2 }) => void,
+        receiveCallback: (cb: (msg: string) => void) => void,
+      }
+    }
   }
 }
 

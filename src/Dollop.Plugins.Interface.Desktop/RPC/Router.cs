@@ -207,6 +207,9 @@ public class Router : IRouter
         var request = JsonSerializer.Deserialize<RPCRequest>(message, JsonSerializerOptions);
         CancellationTokenSource? cts = null;
 
+        if (Logger.IsEnabled(LogLevel.Trace))
+            Logger.LogTrace("Calling controller {} method {}", request.Controller, request.Method);
+
         try
         {
             if (!Controllers.TryGetValue(request.Controller, out var controller))
