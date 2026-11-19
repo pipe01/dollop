@@ -25,7 +25,7 @@ export class RPCError extends Error {
 
 const asciiZero = "0".charCodeAt(0);
 
-window.external.receiveMessage((msg) => {
+window.infiniframe.host.receiveCallback((msg) => {
   const messageKind = (msg.charCodeAt(0) - asciiZero) as ServerMessageKind;
 
   switch (messageKind) {
@@ -72,8 +72,17 @@ window.external.receiveMessage((msg) => {
   }
 });
 
+function postData(data: string) {
+  window.infiniframe.host.postData({
+    id: "rpc",
+    command: "Post",
+    data,
+    version: 2,
+  });
+}
+
 function sendMessage(kind: ClientMessageKind, data: any) {
-  window.external.sendMessage(kind + JSON.stringify(data));
+  postData(kind + JSON.stringify(data));
 }
 
 export async function call<T>(controller: string, method: string, args: any[], abort?: AbortSignal): Promise<T> {
@@ -88,7 +97,7 @@ export async function call<T>(controller: string, method: string, args: any[], a
     arguments: args,
   } satisfies RPCRequest);
 
-  const cancel = () => window.external.sendMessage(`${ClientMessageKind.Cancel}${requestId}`);
+  const cancel = () => postData(`${ClientMessageKind.Cancel}${requestId}`);
   abort?.addEventListener("abort", cancel, { once: true });
 
   const response = await promise;

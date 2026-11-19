@@ -1,102 +1,79 @@
 using Dollop.Plugins.Interface.Desktop.RPC;
+using InfiniFrame;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Photino.NET;
 
 namespace Dollop.Plugins.Interface.Desktop;
 
 class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router) : IHostedService
 {
-    private readonly PhotinoApplication App = new();
-    private PhotinoWindow? Window;
+    private IInfiniFrameWindow? Window;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        new Thread(() =>
+        var thread = new Thread(() =>
         {
-            Window = new PhotinoWindow()
+            Window = InfiniFrameWindowBuilder.Create()
+                .SetBackgroundColor("#000000")
                 .SetTitle("Dollop")
-                .SetUseOsDefaultSize(false)
-                .SetSize(new(1024, 800))
-                .Center()
-                .SetStatusBarEnabled(false)
-                .RegisterWebMessageReceivedHandler((_, e) =>
+                .SetSize(1024, 720)
+#if RELEASE
+                .EnableContextMenu(false)
+                .RegisterWebMessagePostHandler("rpc", (_, message) =>
                 {
+                    if (message == null)
+                        return;
+
                     Logger.LogTrace("Got message");
 
                     Task.Run(async () =>
                     {
-                        var response = await Router.Handle(e.Message);
+                        var response = await Router.Handle(message);
 
                         if (response != null)
                             SendMessage(response);
                     });
                 })
-                .RegisterInitialContentLoadedHandler((_, _) =>
-                {
-                    Logger.LogInformation("Initial content loaded");
-
-                    App.MainWindow = Window;
-                    Window!.Show();
-                })
-                .RegisterContentLoadedHandler((_, __) =>
-                {
-                    Router.Reset();
-                })
-#if RELEASE
                 .RegisterCustomSchemeHandler("app", CustomSchemeHandler)
-                .Load(new Uri("app://dollop"))
+                .SetStartPageUrl("app://dollop")
 #else
-                .Load(new Uri("http://localhost:1420"))
+                .SetStartPageUrl("http://localhost:1420")
 #endif
-                ;
+                .Build();
 
-#if RELEASE
-            Window.ContextMenuEnabled = false;
-#endif
+            Router.EventMessage += SendMessage;
 
-            App.RegisterStartupHandler((_, _) =>
-            {
-                Window.Initialize();
-            });
-
-            Router.EventMessage += msg => Window.SendWebMessage(msg);
-
-            App.Run();
-            Window = null;
+            Window.WaitForClose();
 
             AppLifetime.StopApplication();
         })
         {
             IsBackground = true,
-        }.Start();
+        };
+
+        if (OperatingSystem.IsWindows())
+            thread.SetApartmentState(ApartmentState.STA);
+
+        thread.Start();
 
         return Task.CompletedTask;
     }
 
 #if RELEASE
-    private Stream? CustomSchemeHandler(PhotinoWindow window, string scheme, string url, out string? contentType)
+    private (Stream? Data, string? ContentType) CustomSchemeHandler(IInfiniFrameWindow window, string url)
     {
-        if (scheme != "app")
-        {
-            contentType = null;
-            return null;
-        }
-
         var uri = new Uri(url);
-        var stream = Resources.GetStream(uri.AbsolutePath, out contentType);
+        var stream = Resources.GetStream(uri.AbsolutePath, out var contentType);
         stream ??= Resources.GetStream("/index.html", out contentType);
 
-        return stream;
+        return (stream, contentType);
     }
 #endif
 
-    public Task StopAsync(CancellationToken cancellationToken)
+    public async Task StopAsync(CancellationToken cancellationToken)
     {
-        Window?.Close();
-        App?.Shutdown();
-
-        return Task.CompletedTask;
+        if (Window != null)
+            await Window.CloseAsync(cancellationToken);
     }
 
     public void SendMessage(string message)
