@@ -17,8 +17,6 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
                 .SetBackgroundColor("#000000")
                 .SetTitle("Dollop")
                 .SetSize(1024, 720)
-#if RELEASE
-                .EnableContextMenu(false)
                 .RegisterWebMessagePostHandler("rpc", (_, message) =>
                 {
                     if (message == null)
@@ -34,6 +32,8 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
                             SendMessage(response);
                     });
                 })
+#if RELEASE
+                .EnableContextMenu(false)
                 .RegisterCustomSchemeHandler("app", CustomSchemeHandler)
                 .SetStartPageUrl("app://dollop")
 #else
@@ -42,6 +42,8 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
                 .Build();
 
             Router.EventMessage += SendMessage;
+
+            Logger.LogDebug("Waiting for window close");
 
             Window.WaitForClose();
 
@@ -53,6 +55,8 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
 
         if (OperatingSystem.IsWindows())
             thread.SetApartmentState(ApartmentState.STA);
+
+        Logger.LogDebug("Starting window thread");
 
         thread.Start();
 
