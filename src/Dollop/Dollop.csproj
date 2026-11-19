@@ -12,14 +12,19 @@
 
   <ItemGroup>
     <PluginProject Include="..\Dollop.Plugins.*\*.csproj" />
+
+    <!-- Exclude the MPRIS plugin if we aren't building for Linux -->
+    <PluginProject Remove="..\Dollop.Plugins.Interface.MPRIS\*.csproj" Condition="'$(DollopOS)' != 'linux'" />
   </ItemGroup>
 
   <Target Name="BuildPlugins" AfterTargets="Build">
+    <!-- When on debug mode we want the plugins to go to the bin/Debug/netX.0/plugins folder, but when publishing they should go to the publishing output folder instead -->
     <PropertyGroup>
       <PluginsDir Condition="'$(Configuration)' == 'Debug'">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)', 'plugins'))</PluginsDir>
       <PluginsDir Condition="'$(Configuration)' != 'Debug'">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)', 'plugins'))</PluginsDir>
     </PropertyGroup>
 
+    <!-- Force SelfContained=false, otherwise plugins will each pull the whole .NET runtime -->
     <MSBuild Projects="@(PluginProject)"
             Targets="Publish"
             Properties="Configuration=$(Configuration);SelfContained=false;PublishDir=$(PluginsDir)%(Filename)/" />
@@ -27,7 +32,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <OutputType Condition="$(RuntimeIdentifier.StartsWith('win'))">WinExe</OutputType>
+    <OutputType Condition="'$(DollopOS)' == 'windows'">WinExe</OutputType>
   </PropertyGroup>
 
 </Project>

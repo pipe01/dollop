@@ -9,4 +9,19 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- From the runtime identifier when one is given (-r) -->
+    <DollopOS Condition="$(RuntimeIdentifier.StartsWith('linux'))">linux</DollopOS>
+    <DollopOS Condition="$(RuntimeIdentifier.StartsWith('win'))">windows</DollopOS>
+    <DollopOS Condition="$(RuntimeIdentifier.StartsWith('osx'))">macos</DollopOS>
+
+    <!-- No runtime identifier, fall back to the machine doing the build -->
+    <DollopOS Condition="'$(DollopOS)' == '' And '$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Linux'))">linux</DollopOS>
+    <DollopOS Condition="'$(DollopOS)' == '' And '$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">windows</DollopOS>
+    <DollopOS Condition="'$(DollopOS)' == '' And '$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">macos</DollopOS>
+
+    <!-- Anything else -->
+    <DollopOS Condition="'$(DollopOS)' == ''">unknown</DollopOS>
+  </PropertyGroup>
+
 </Project>

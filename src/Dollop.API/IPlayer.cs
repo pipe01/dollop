@@ -1,6 +1,9 @@
 namespace Dollop.API;
 
-public record PlayerState(Song? Song, string? ContextID, PlaybackStatus PlaybackStatus, float Volume, LoopMode LoopMode);
+public record PlayerState(Song? Song, string? ContextID, PlaybackStatus PlaybackStatus, float Volume, LoopMode LoopMode)
+{
+    public static readonly PlayerState Empty = new(null, null, PlaybackStatus.Empty, 0, LoopMode.None);
+}
 
 public enum LoopMode
 {
