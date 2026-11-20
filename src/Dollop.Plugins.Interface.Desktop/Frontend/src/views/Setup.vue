@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-panel flex h-screen justify-center overflow-y-auto pt-10">
+  <div class="bg-surface flex h-screen justify-center overflow-y-auto pt-10">
     <div v-if="isCheckingStored">
       <h1>Connecting to server</h1>
     </div>
@@ -17,7 +17,7 @@
         <label for="connection" class="mb-1 text-sm font-semibold">Server software</label>
         <SelectRoot name="connection" v-model="connectionId">
           <SelectTrigger
-            class="mb-3 flex items-center justify-between rounded-sm border border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
+            class="mb-3 flex items-center justify-between rounded-sm border border-muted p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
           >
             <SelectValue placeholder="Select a server">
               <template #default="{ modelValue }">
@@ -33,7 +33,7 @@
             <SelectContent
               position="popper"
               :side-offset="4"
-              class="z-10 me-2 mt-2 min-w-(--reka-select-trigger-width) rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black"
+              class="z-10 me-2 mt-2 min-w-(--reka-select-trigger-width) rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black"
             >
               <SelectViewport class="p-1">
                 <SelectItem
@@ -58,7 +58,7 @@
             id="baseUrl"
             v-model="baseUrl"
             required
-            class="w-full rounded-sm border border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
+            class="w-full rounded-sm border border-muted p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
             placeholder="https://myserver.com"
           />
 
@@ -77,7 +77,7 @@
           id="username"
           v-model="username"
           required
-          class="mb-3 rounded-sm border border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
+          class="mb-3 rounded-sm border border-muted p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
         />
 
         <label for="password" class="mb-1 text-sm font-semibold">Password</label>
@@ -85,7 +85,7 @@
           type="password"
           id="password"
           v-model="password"
-          class="mb-3 rounded-sm border border-[#7c7c7c] p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
+          class="mb-3 rounded-sm border border-muted p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
         />
 
         <button

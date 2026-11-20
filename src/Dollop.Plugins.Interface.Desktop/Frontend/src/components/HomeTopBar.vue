@@ -6,7 +6,7 @@
       </router-link>
     </div>
     <!-- <div class="flex items-center justify-center">
-      <div class="flex gap-2 rounded-full bg-[#282828]">
+      <div class="flex gap-2 rounded-full bg-surface-raised">
         <router-link
           :to="{ name: 'dashboard' }"
           class="cursor-pointer rounded-full bg-white px-3 py-2 font-semibold text-black"
@@ -22,13 +22,13 @@
     <div class="flex items-center justify-end">
       <DropdownMenuRoot>
         <DropdownMenuTrigger>
-          <button class="grid size-12 cursor-pointer items-center justify-center rounded-full bg-[#1f1f1f]">
+          <button class="grid size-12 cursor-pointer items-center justify-center rounded-full bg-surface-deep">
             <User pack="filled" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent
-            class="z-10 me-2 mt-2 min-w-60 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black"
+            class="z-10 me-2 mt-2 min-w-60 rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black"
           >
             <DropdownMenuItem
               class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"

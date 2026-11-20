@@ -9,7 +9,7 @@
       <Search size="sm" />
     </label>
 
-    <div v-if="isShown" class="animate-appear-right h-full rounded-md bg-[#2a2a2a] ps-8">
+    <div v-if="isShown" class="animate-appear-right h-full rounded-md bg-surface-raised ps-8">
       <div class="grid h-full w-38 grid-cols-[1fr_auto]">
         <input
           class="h-full min-w-0 text-sm outline-none"

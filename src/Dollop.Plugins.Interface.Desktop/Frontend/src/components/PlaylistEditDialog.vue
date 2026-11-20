@@ -3,7 +3,7 @@
     <DialogPortal>
       <DialogOverlay class="fixed inset-0 z-30 bg-black/70" />
       <DialogContent class="fixed inset-0 z-31 grid items-center justify-center" @escapeKeyDown.prevent="closeDialog">
-        <form class="color-white relative w-120 rounded-lg bg-[#282828] p-5 pt-4 outline-0" @submit.prevent="save">
+        <form class="color-white relative w-120 rounded-lg bg-surface-raised p-5 pt-4 outline-0" @submit.prevent="save">
           <DialogTitle class="mb-5 text-2xl font-bold">Edit details</DialogTitle>
 
           <button
@@ -36,13 +36,13 @@
 
             <input
               type="text"
-              class="rounded-sm bg-[#3d3d3d] p-2 text-sm"
+              class="rounded-sm bg-control p-2 text-sm"
               placeholder="Add a name"
               v-model="pickedTitle"
             />
 
             <textarea
-              class="rounded-sm bg-[#3d3d3d] p-2 text-sm"
+              class="rounded-sm bg-control p-2 text-sm"
               v-model="pickedOverview"
               placeholder="Add an optional overview"
             ></textarea>
