@@ -92,6 +92,6 @@ class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvider Log
                 throw new UnsuccessfulHTTPResponseException(e.ResponseStatusCode);
         }
 
-        return new JellyfinLibraryProvider(client, requestAdapter, LoggerProvider.CreateLogger(nameof(JellyfinLibraryProvider)));
+        return new JellyfinLibraryProvider(client, url, requestAdapter, LoggerProvider.CreateLogger(nameof(JellyfinLibraryProvider)));
     }
 }

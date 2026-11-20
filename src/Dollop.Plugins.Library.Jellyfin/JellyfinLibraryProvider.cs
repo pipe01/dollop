@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Web;
 using Dollop.API;
 using Jellyfin.Sdk;
 using Jellyfin.Sdk.Generated.Items;
@@ -8,7 +9,7 @@ using Microsoft.Kiota.Abstractions;
 
 namespace Dollop.Plugins.Library.Jellyfin;
 
-internal class JellyfinLibraryProvider(JellyfinApiClient client, IRequestAdapter RequestAdapter, ILogger Logger) : ILibraryProvider
+internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL, IRequestAdapter RequestAdapter, ILogger Logger) : ILibraryProvider
 {
     public JellyfinApiClient Client => client;
 
@@ -39,6 +40,31 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, IRequestAdapter
         }
     }
 
+    private string GetImageURL(string itemId, int? size, string? tag)
+    {
+        var url = $"{BaseURL}/Items/{itemId}/Images/Primary";
+        if (size.HasValue || tag != null)
+        {
+            var query = HttpUtility.ParseQueryString(string.Empty);
+            if (size.HasValue)
+                query["maxWidth"] = size.Value.ToString();
+            if (tag != null)
+                query["tag"] = tag;
+            url += "?" + query.ToString();
+        }
+        return url;
+    }
+
+    private ImageSet GetImageSet(BaseItemDto item)
+    {
+        var id = item.Id!.Value.ToString();
+
+        object? tag = null;
+        item.ImageTags?.AdditionalData.TryGetValue("Primary", out tag);
+
+        return new(GetImageURL(id, null, tag?.ToString()), GetImageURL(id, 64, tag?.ToString()));
+    }
+
     public async IAsyncEnumerable<Album> GetAllAlbums([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         await foreach (var item in GetPagedAsync("all albums", c =>
@@ -50,14 +76,17 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, IRequestAdapter
             if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzReleaseGroup", out var mbID))
                 mbID = Guid.Empty;
 
+            var id = item.Id!.Value.ToString();
+
             yield return new(
-                Id: item.Id!.Value.ToString(),
+                Id: id,
                 MBReleaseGroupID: (Guid)mbID,
                 Title: item.Name!,
                 Artists: [.. item.Artists!],
                 Year: item.ProductionYear ?? 0,
                 TotalSeconds: ((float)item.RunTimeTicks!) / 10_000_000,
-                SongCount: item.ChildCount!.Value
+                SongCount: item.ChildCount!.Value,
+                PrimaryImage: GetImageSet(item)
             );
         }
     }
@@ -90,7 +119,8 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, IRequestAdapter
                 Title: item.Name!,
                 TotalSeconds: ((float)item.RunTimeTicks!) / 10_000_000,
                 SongCount: item.ChildCount!.Value,
-                Overview: item.Overview
+                Overview: item.Overview,
+                PrimaryImage: GetImageSet(item)
             );
         }
     }
@@ -130,7 +160,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, IRequestAdapter
         }
     }
 
-    private static Song ToSong(BaseItemDto item, Guid mbID)
+    private Song ToSong(BaseItemDto item, Guid mbID)
     {
         return new(
                 Id: item.Id!.Value.ToString(),
@@ -138,7 +168,8 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, IRequestAdapter
                 Title: item.Name!,
                 Artists: [.. item.Artists!],
                 AlbumID: item.AlbumId.ToString()!,
-                Duration: ((float)item.RunTimeTicks!) / 10_000_000
+                Duration: ((float)item.RunTimeTicks!) / 10_000_000,
+                PrimaryImage: GetImageSet(item)
             );
     }
 

@@ -21,7 +21,7 @@
           <div class="grid grid-cols-[auto_1fr] grid-rows-[auto_1fr] gap-4">
             <div class="relative row-span-2 size-45 shadow-xl/50">
               <FallbackImage
-                :src="pickedImage?.blobUrl ?? app.getItemArtUrl(playlist)"
+                :src="pickedImage?.blobUrl ?? playlist.primaryImage.full"
                 class="size-full object-cover"
               />
 

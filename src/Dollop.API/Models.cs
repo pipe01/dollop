@@ -1,6 +1,13 @@
 namespace Dollop.API;
 
 /// <summary>
+/// Represents a set of images for a library item, including a full-size image and a thumbnail.
+/// </summary>
+/// <param name="Full">A URL that points to the full-size representation of the image.</param>
+/// <param name="Thumbnail">A URL that points to a small representation of the image, ideally around 64x64px.</param>
+public record ImageSet(string? Full, string? Thumbnail);
+
+/// <summary>
 /// Represents an album in the library.
 /// </summary>
 /// <param name="Id">The ID of the album within its library.</param>
@@ -10,7 +17,8 @@ namespace Dollop.API;
 /// <param name="Year">The year the album was released.</param>
 /// <param name="TotalSeconds">The total duration of the album in seconds.</param>
 /// <param name="SongCount">The number of songs in the album.</param>
-public record Album(string Id, Guid MBReleaseGroupID, string Title, string[] Artists, int Year, float TotalSeconds, int SongCount);
+/// <param name="PrimaryImage">The primary image for the album.</param>
+public record Album(string Id, Guid MBReleaseGroupID, string Title, string[] Artists, int Year, float TotalSeconds, int SongCount, ImageSet PrimaryImage);
 
 /// <summary>
 /// Represents a song in the library.
@@ -21,7 +29,8 @@ public record Album(string Id, Guid MBReleaseGroupID, string Title, string[] Art
 /// <param name="Artists">The artists of the song.</param>
 /// <param name="AlbumID">The ID of the album to which the song belongs.</param>
 /// <param name="Duration">The duration of the song in seconds.</param>
-public record Song(string Id, Guid MBTrackID, string Title, string[] Artists, string AlbumID, float Duration);
+/// <param name="PrimaryImage">The primary image for the song.</param>
+public record Song(string Id, Guid MBTrackID, string Title, string[] Artists, string AlbumID, float Duration, ImageSet PrimaryImage);
 
 /// <summary>
 /// Represents a playlist in the library.
@@ -31,7 +40,8 @@ public record Song(string Id, Guid MBTrackID, string Title, string[] Artists, st
 /// <param name="TotalSeconds">The total duration of the playlist in seconds.</param>
 /// <param name="SongCount">The number of songs in the playlist.</param>
 /// <param name="Overview">A brief user-editable overview of the playlist.</param>
-public record Playlist(string Id, string Title, float TotalSeconds, int SongCount, string? Overview);
+/// <param name="PrimaryImage">The primary image for the playlist.</param>
+public record Playlist(string Id, string Title, float TotalSeconds, int SongCount, string? Overview, ImageSet PrimaryImage);
 
 /// <summary>
 /// Represents an item in a playlist, which consists of a song and its associated item ID.
