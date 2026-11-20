@@ -66,10 +66,11 @@ class JellyfinInterface(IPlayer Player, ILibrary Library) : IHostedService
         return Task.CompletedTask;
     }
 
-    public Task StopAsync(CancellationToken cancellationToken)
+    public async Task StopAsync(CancellationToken cancellationToken)
     {
-        Subscription?.Dispose();
+        if (Library.Provider is JellyfinLibraryProvider provider)
+            await provider.Client.Sessions.Playing.Stopped.PostAsync(new(), cancellationToken: cancellationToken);
 
-        return Task.CompletedTask;
+        Subscription?.Dispose();
     }
 }
