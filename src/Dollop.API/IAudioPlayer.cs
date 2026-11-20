@@ -1,5 +1,8 @@
 namespace Dollop.API;
 
+/// <summary>
+/// Represents an audio player that can play audio streams.
+/// </summary>
 public interface IAudioPlayer
 {
     /// <summary>
@@ -7,7 +10,17 @@ public interface IAudioPlayer
     /// </summary>
     AudioFormat[]? SupportedFormats { get; }
 
+    /// <summary>
+    /// An observable sequence of the player's playback status.
+    /// Must be hot.
+    /// </summary>
     IObservable<PlaybackStatus> Status { get; }
+
+    /// <summary>
+    /// An observable sequence of the player's current position in the audio stream.
+    /// It is recommended to throttle this observable to a reasonable frequency, e.g. 5Hz.
+    /// Must be hot.
+    /// </summary>
     IObservable<TimeSpan> Position { get; }
 
     /// <summary>
@@ -30,7 +43,7 @@ public interface IAudioPlayer
     /// <summary>
     /// Pauses or unpauses the audio stream playback.
     /// </summary>
-    /// <param name="paused">If <tt>true</tt>, the audio will be paused. If <tt>false</tt>, it will be unpaused.</param>
+    /// <param name="paused">If <c>true</c>, the audio will be paused. If <c>false</c>, it will be unpaused.</param>
     void SetPaused(bool paused);
 
     /// <summary>

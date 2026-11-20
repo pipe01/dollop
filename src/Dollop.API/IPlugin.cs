@@ -4,6 +4,18 @@ using Microsoft.Extensions.Hosting;
 
 namespace Dollop.API;
 
+/// <summary>
+/// Represents a plugin that can be loaded by Dollop. Plugins can register services with the DI container, add commands to the CLI, and perform additional setup after the DI container has been built.
+/// 
+/// <para>
+/// A plugin's methods are called in the following order on startup:
+/// <list type="bullet">
+///     <item><see cref="AddCommands" /> as soon as the app starts.</item>
+///     <item><see cref="OnRegister" /> when building the service collection.</item>
+///     <item><see cref="OnBuilt" /> after the service host is built.</item>
+/// </list>
+/// </para>
+/// </summary>
 public interface IPlugin
 {
     /// <summary>
@@ -11,6 +23,10 @@ public interface IPlugin
     /// </summary>
     string ID { get; }
 
+    /// <summary>
+    /// Adds commands to the CLI.
+    /// </summary>
+    /// <param name="command">The root command to add sub-commands to.</param>
     void AddCommands(RootCommand command) { }
 
     /// <summary>

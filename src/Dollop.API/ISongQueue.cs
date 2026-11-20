@@ -1,16 +1,39 @@
 namespace Dollop.API;
 
+/// <summary>
+/// Represents a context in which a song can be found in, e.g. an album or a playlist.
+/// </summary>
 public interface ISongContext
 {
+    /// <summary>
+    /// Gets the number of songs in this context.
+    /// </summary>
     int Count { get; }
 
+    /// <summary>
+    /// Gets the song at the given index in this context.
+    /// </summary>
+    /// <param name="index">The index of the song to get.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if the index is out of range.</exception>
     Song Get(int index);
 }
 
+/// <summary>
+/// Represents the state of a song queue.
+/// </summary>
+/// <param name="NextPosition">The position of the next song to play.</param>
+/// <param name="Queue">The list of manually queued songs.</param>
 public record SongQueueState(int NextPosition, IReadOnlyCollection<Song> Queue);
 
+/// <summary>
+/// Represents a succession of songs that are read from an <see cref="ISongContext"/> or from a manual queue of songs.
+/// The queue has priority over the context when the next song is requested, and the context is only used when the queue is empty.
+/// </summary>
 public interface ISongQueue
 {
+    /// <summary>
+    /// Gets the current state of the song queue.
+    /// </summary>
     IObservable<SongQueueState> State { get; }
 
     /// <summary>
@@ -56,14 +79,16 @@ public interface ISongQueue
 
     /// <summary>
     /// Advances the queue and returns the next song to play.
+    /// If the queue is not empty and <paramref name="ignoreQueued"/> is <c>false</c>, a song is dequeued and returned.
+    /// Otherwise, the song in the context at <see cref="SongQueueState.NextPosition"/> is returned and advanced.
     /// </summary>
     /// <param name="wrappedAround">Whether the context wrapped around.</param>
     /// <param name="ignoreQueued">Whether to ignore manually queued songs.</param>
-    /// <returns>The next song to play, or null if the queue is empty.</returns>
+    /// <returns>The next song to play, or <c>null</c> if the queue is empty.</returns>
     Song? Advance(out bool wrappedAround, bool ignoreQueued = false);
 
     /// <summary>
-    /// Rewinds the queue so that a call to <see cref="Advance"/> would return the previous song.
+    /// Rewinds the context so that a call to <see cref="Advance"/> would return the previous song (ignoring the manual queue).
     /// </summary>
     /// <param name="canWrapAround">Whether the queue is allowed to wrap around.</param>
     void Rewind(bool canWrapAround);

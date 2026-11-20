@@ -1,5 +1,8 @@
 namespace Dollop.API;
 
+/// <summary>
+/// Represents a provider for a music library, e.g. a local file system or a cloud service like Jellyfin.
+/// </summary>
 public interface ILibraryProvider
 {
     /// <summary>
