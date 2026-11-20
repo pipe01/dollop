@@ -5,7 +5,7 @@
     </ContextMenuTrigger>
 
     <ContextMenuPortal>
-      <ContextMenuContent class="min-w-60 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
+      <ContextMenuContent class="min-w-60 rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black">
         <ContextMenuItem
           class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
           @select="showDeleteDialog = true"

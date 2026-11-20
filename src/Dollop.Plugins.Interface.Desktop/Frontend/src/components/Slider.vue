@@ -10,7 +10,7 @@
     :data-disabled="disabled ? 'disabled' : undefined"
   >
     <!-- Outer bar -->
-    <div class="pointer-events-none h-1 w-full overflow-hidden rounded-full bg-[#4d4d4d]">
+    <div class="pointer-events-none h-1 w-full overflow-hidden rounded-full bg-track">
       <!-- Inner bar -->
       <div
         class="h-full rounded-e-full bg-white group-hover:bg-brand-600"
@@ -28,7 +28,7 @@
     <!-- Tooltip -->
     <div
       ref="tooltip"
-      class="pointer-events-none rounded-sm bg-[#2b2b2b] px-1.5 text-sm not-group-hover:invisible"
+      class="pointer-events-none rounded-sm bg-surface-raised px-1.5 text-sm not-group-hover:invisible"
       :style="floatingStyles"
     >
       {{

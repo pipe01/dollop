@@ -53,7 +53,7 @@
     </div>
 
     <div
-      class="to-panel flex flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
+      class="to-surface flex flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
       :style="{ '--tw-gradient-from': hslToCSS(accentColor, 0.15) }"
       ref="itemsContainer"
     >
@@ -134,7 +134,7 @@
           </div>
         </ContextMenuTrigger>
         <ContextMenuPortal>
-          <ContextMenuContent class="min-w-60 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
+          <ContextMenuContent class="min-w-60 rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black">
             <ContextMenuSub>
               <ContextMenuSubTrigger class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10">
                 <Plus class="me-2 inline" size="xs" />
@@ -142,7 +142,7 @@
                 <CaretRight class="ms-auto -me-1" size="sm" />
               </ContextMenuSubTrigger>
               <ContextMenuPortal>
-                <ContextMenuSubContent class="w-70 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
+                <ContextMenuSubContent class="w-70 rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black">
                   <ContextMenuPlaylistList class="p-1" @picked="(p) => addToPlaylist(p)" @create-new="createPlaylist" />
                 </ContextMenuSubContent>
               </ContextMenuPortal>
@@ -174,7 +174,7 @@
                 <CaretRight class="ms-auto -me-1" size="sm" />
               </ContextMenuSubTrigger>
               <ContextMenuPortal>
-                <ContextMenuSubContent class="w-70 rounded-sm bg-[#282828] p-1 text-sm shadow-lg shadow-black">
+                <ContextMenuSubContent class="w-70 rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black">
                   <ContextMenuItem
                     v-for="kind in Object.keys(songs![i - 1].provider_ids).sort()"
                     class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
@@ -448,7 +448,7 @@ function onDragStart(e: DragEvent, index: number) {
   e.dataTransfer?.items.add(tooltip, "text/plain");
 
   const preview = document.createElement("div");
-  preview.className = "bg-[#3b3b3b] text-white p-2 inline-block opacity-50 max-w-50";
+  preview.className = "bg-control text-white p-2 inline-block opacity-50 max-w-50";
   preview.textContent = tooltip;
   document.body.appendChild(preview);
 

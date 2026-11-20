@@ -2,7 +2,7 @@
   <img
     v-if="!failed"
     v-bind="$attrs"
-    class="bg-[#282828]"
+    class="bg-surface-raised"
     :src="src"
     :width="width"
     :height="height"
@@ -11,7 +11,7 @@
   <div
     v-else
     v-bind="$attrs"
-    class="grid items-center justify-center bg-[#282828]"
+    class="grid items-center justify-center bg-surface-raised"
     :style="{ width: width + 'px', height: height + 'px' }"
   >
     <Music class="opacity-50" :width="width ? width * iconSize : 64" :height="height ? height * iconSize : 64" />

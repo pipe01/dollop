@@ -33,8 +33,8 @@ const brandRGB = ref<RGB>([30, 180, 255]);
 const foregroundHex = computed(() => {
   return Math.abs(APCAcontrast(whiteY, sRGBtoY(brandRGB.value)) as number) >=
     Math.abs(APCAcontrast(blackY, sRGBtoY(brandRGB.value)) as number)
-      ? "#fff"
-      : "#000";
+      ? "white"
+      : "black";
 });
 
 watchEffect(() => {

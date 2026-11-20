@@ -4,7 +4,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-panel: #121212;
+  --color-surface: #121212;
+  --color-surface-raised: #282828;
+  --color-surface-deep: #1f1f1f;
+  --color-control: #3d3d3d;
+  --color-track: #4d4d4d;
+  --color-muted: #7c7c7c;
+  --color-subtle: #b3b3b3;
+
   --font-sans:
     "Figtree Variable", "Noto Sans JP Variable", "Noto Sans KR Variable", ui-sans-serif, system-ui, sans-serif;
 
@@ -75,4 +82,4 @@
   --color-brand-950: color-mix(in oklab, var(--brand), black 80%);
 }
 
-@utility text-brand { color: var(--brand-fg, #fff); }
+@utility text-brand { color: var(--brand-fg, white); }
