@@ -1,5 +1,8 @@
 namespace Dollop.API;
 
+/// <summary>
+/// Represents the current playback status of the player.
+/// </summary>
 public enum PlaybackStatus
 {
     /// <summary>

@@ -1,5 +1,8 @@
 namespace Dollop.API;
 
+/// <summary>
+/// Represents a type of library server, which can be used to obtain a library provider for a given URL and authentication token.
+/// </summary>
 public interface IConnection
 {
     /// <summary>
@@ -22,7 +25,7 @@ public interface IConnection
     /// </summary>
     /// <param name="url">The URL to check.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
-    /// <returns><tt>true</tt> if the URL points to a valid instance, <tt>false</tt> otherwise.</returns>
+    /// <returns><c>true</c> if the URL points to a valid instance, <c>false</c> otherwise.</returns>
     Task<bool> CheckURLAsync(string url, CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -1,17 +1,46 @@
 namespace Dollop.API;
 
+/// <summary>
+/// Represents the current state of the player, excluding the playback position, which is represented separately in <see cref="IPlayer.Position"/>.
+/// </summary>
+/// <param name="Song">The currently playing song, or null if none is loaded.</param>
+/// <param name="ContextID">The context that is currently active, e.g. an album or a playlist.</param>
+/// <param name="PlaybackStatus">The current playback status.</param>
+/// <param name="Volume">The current volume, from 0.0 to 1.0 in a linear scale.</param>
+/// <param name="LoopMode">The current loop mode.</param>
 public record PlayerState(Song? Song, string? ContextID, PlaybackStatus PlaybackStatus, float Volume, LoopMode LoopMode)
 {
+    /// <summary>
+    /// An empty player state, representing a player that is not playing anything.
+    /// </summary>
     public static readonly PlayerState Empty = new(null, null, PlaybackStatus.Empty, 0, LoopMode.None);
 }
 
+/// <summary>
+/// Represents a loop mode for the player.
+/// </summary>
 public enum LoopMode
 {
+    /// <summary>
+    /// No looping, the player will stop when it reaches the end of the context.
+    /// </summary>
     None,
+
+    /// <summary>
+    /// Loop the current song, the player will restart the song when it reaches the end.
+    /// </summary>
     Song,
+
+    /// <summary>
+    /// Loop the current context, the player will restart the context when it reaches the end.
+    /// </summary>
     All,
 }
 
+/// <summary>
+/// Represents a player capable of playing songs from a context in a music library.
+/// <remarks>This interface is not meant to be implemented by plugins.</remarks>
+/// </summary>
 public interface IPlayer
 {
     /// <summary>
@@ -22,7 +51,6 @@ public interface IPlayer
     /// <summary>
     /// The position of the player in the currently playing song.
     /// </summary>
-    /// <value></value>
     IObservable<TimeSpan> Position { get; }
 
     /// <summary>
@@ -36,7 +64,7 @@ public interface IPlayer
     /// <summary>
     /// Pauses or unpauses the currently playing audio stream playback.
     /// </summary>
-    /// <param name="paused">If <tt>true</tt>, the audio will be paused. If <tt>false</tt>, it will be unpaused.</param>
+    /// <param name="paused">If <c>true</c>, the audio will be paused. If <c>false</c>, it will be unpaused.</param>
     void SetPaused(bool paused);
 
     /// <summary>
