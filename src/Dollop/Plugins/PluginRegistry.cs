@@ -50,8 +50,13 @@ class PluginRegistry : IPluginRegistry
         }
     }
 
+    private bool CalledOnRegister;
     public void OnRegister(IServiceCollection services)
     {
+        if (CalledOnRegister)
+            throw new InvalidOperationException($"{nameof(OnRegister)} has already been called");
+        CalledOnRegister = true;
+
         foreach (var plugin in Plugins)
         {
             services.AddSingleton(plugin);
@@ -59,8 +64,13 @@ class PluginRegistry : IPluginRegistry
         }
     }
 
+    private bool CalledOnBuilt;
     public void OnBuilt(IHost host)
     {
+        if (CalledOnBuilt)
+            throw new InvalidOperationException($"{nameof(OnBuilt)} has already been called");
+        CalledOnBuilt = true;
+
         foreach (var plugin in Plugins)
         {
             plugin.OnBuilt(host);
