@@ -8,8 +8,10 @@ using Microsoft.Kiota.Abstractions;
 
 namespace Dollop.Plugins.Library.Jellyfin;
 
-internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, IRequestAdapter RequestAdapter, ILogger Logger) : ILibraryProvider
+internal class JellyfinLibraryProvider(JellyfinApiClient client, IRequestAdapter RequestAdapter, ILogger Logger) : ILibraryProvider
 {
+    public JellyfinApiClient Client => client;
+
     private async IAsyncEnumerable<BaseItemDto> GetPagedAsync(string what, Action<ItemsRequestBuilder.ItemsRequestBuilderGetQueryParameters> cfg, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         int cursor = 0;
@@ -17,7 +19,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, IReques
         {
             Logger.LogDebug("Fetching {} starting at {}", what, cursor);
 
-            var results = await JellyfinClient.Items.GetAsync(r =>
+            var results = await Client.Items.GetAsync(r =>
             {
                 cfg(r.QueryParameters);
                 r.QueryParameters.StartIndex = cursor;
@@ -142,7 +144,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, IReques
 
     private Task DeleteItems(IEnumerable<string> ids, CancellationToken cancellationToken = default)
     {
-        return JellyfinClient.Items.DeleteAsync(r => r.QueryParameters.Ids = [.. ids.Select(i => new Guid?(Guid.Parse(i)))], cancellationToken);
+        return Client.Items.DeleteAsync(r => r.QueryParameters.Ids = [.. ids.Select(i => new Guid?(Guid.Parse(i)))], cancellationToken);
     }
 
     public Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default) => DeleteItems(ids, cancellationToken);
@@ -153,13 +155,13 @@ internal class JellyfinLibraryProvider(JellyfinApiClient JellyfinClient, IReques
         {
             Logger.LogInformation("Requesting audio stream with no format preference");
 
-            return JellyfinClient.Audio[Guid.Parse(songID)].Stream.GetAsync(cancellationToken: cancellationToken)!;
+            return Client.Audio[Guid.Parse(songID)].Stream.GetAsync(cancellationToken: cancellationToken)!;
         }
 
         var format = supportedFormats[0];
         Logger.LogInformation("Requesting audio stream with container {}, codec {}, sample rate {}", format.Container, format.Codec, format.MaxSampleRate);
 
-        var request = JellyfinClient.Audio[Guid.Parse(songID)].Universal.ToGetRequestInformation(r =>
+        var request = Client.Audio[Guid.Parse(songID)].Universal.ToGetRequestInformation(r =>
         {
             r.QueryParameters.Container = [format.Container.ToString()];
             r.QueryParameters.AudioCodec = format.Codec.ToString();

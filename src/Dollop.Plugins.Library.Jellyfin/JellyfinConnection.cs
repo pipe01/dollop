@@ -6,7 +6,7 @@ using Microsoft.Kiota.Abstractions;
 
 namespace Dollop.Plugins.Library.Jellyfin;
 
-public class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvider LoggerProvider) : IConnection
+class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvider LoggerProvider) : IConnection
 {
     public string ID => "jellyfin";
     public string Name => "Jellyfin";

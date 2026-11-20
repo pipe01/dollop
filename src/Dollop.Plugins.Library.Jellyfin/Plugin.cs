@@ -9,6 +9,8 @@ public class Plugin : IPlugin
 
     void IPlugin.OnRegister(IServiceCollection services)
     {
-        services.AddSingleton<IConnection, JellyfinConnection>();
+        services
+            .AddSingleton<IConnection, JellyfinConnection>()
+            .AddHostedService<JellyfinInterface>();
     }
 }
