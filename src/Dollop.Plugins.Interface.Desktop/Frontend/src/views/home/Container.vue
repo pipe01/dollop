@@ -73,8 +73,8 @@
               'pointer-events-none': loadingSongs,
               'rounded-b-none': selectedSongIndices.has(i),
               'rounded-t-none': selectedSongIndices.has(i - 2),
-              'border-t-4 border-t-blue-500': currentDrag?.index == i - 1 && currentDrag.side == 'top',
-              'border-b-4 border-b-blue-500': currentDrag?.index == i - 1 && currentDrag.side == 'bottom',
+              'border-t-4 border-t-brand-500': currentDrag?.index == i - 1 && currentDrag.side == 'top',
+              'border-b-4 border-b-brand-500': currentDrag?.index == i - 1 && currentDrag.side == 'bottom',
             }"
             data-song
             :data-selected="!loadingSongs && selectedSongIndices.has(i - 1) ? true : undefined"
@@ -94,7 +94,7 @@
           >
             <div class="grid items-center px-4 opacity-80">
               <span
-                class="group-hover:hidden group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-blue-300"
+                class="group-hover:hidden group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300"
                 >{{ i }}</span
               >
               <span class="-ms-1.5 not-group-hover:hidden" @click="startPlaySong(i - 1)">
@@ -113,7 +113,7 @@
                   />
 
                   <div>
-                    <p class="group-data-playing:text-blue-400 group-data-playing:group-data-selected:text-sky-300">
+                    <p class="group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300">
                       {{ songs[i - 1].title }}
                     </p>
                     <p class="text-sm text-white/70">{{ songs[i - 1].artists.join(", ") }}</p>

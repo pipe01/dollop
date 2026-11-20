@@ -7,6 +7,8 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref, watchEffect } from "vue";
+import { APCAcontrast, sRGBtoY } from "apca-w3";
 import { useRouter } from "vue-router";
 
 import ToastsView from "./components/ToastsView.vue";
@@ -21,6 +23,24 @@ declare global {
     }
   }
 }
+
+type RGB = [number, number, number];
+
+const whiteY = sRGBtoY([255, 255, 255]);
+const blackY = sRGBtoY([0, 0, 0]);
+
+const brandRGB = ref<RGB>([30, 180, 255]);
+const foregroundHex = computed(() => {
+  return Math.abs(APCAcontrast(whiteY, sRGBtoY(brandRGB.value)) as number) >=
+    Math.abs(APCAcontrast(blackY, sRGBtoY(brandRGB.value)) as number)
+      ? "#fff"
+      : "#000";
+});
+
+watchEffect(() => {
+  document.documentElement.style.setProperty("--brand", `rgb(${brandRGB.value.join(",")})`);
+  document.documentElement.style.setProperty("--brand-fg", foregroundHex.value);
+});
 
 const router = useRouter();
 const previous = location.pathname != "/" ? location.pathname + location.search : undefined;

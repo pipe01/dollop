@@ -6,7 +6,7 @@
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 640 640"
-      class="scale-87 rotate-35 text-black transition-colors group-hover:text-blue-600"
+      class="scale-87 rotate-35 text-black transition-colors group-hover:text-brand-700"
     >
       <!--!Font Awesome Free v7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc. -->
       <path

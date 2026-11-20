@@ -90,7 +90,7 @@
 
         <button
           type="submit"
-          class="mt-3 cursor-pointer rounded-full bg-blue-500 p-3 font-semibold text-black transition hover:bg-blue-400 hover:not-active:not-disabled:scale-105 disabled:cursor-not-allowed disabled:bg-blue-900"
+          class="mt-3 cursor-pointer rounded-full bg-brand-500 p-3 font-semibold text-black transition hover:bg-brand-400 hover:not-active:not-disabled:scale-105 disabled:cursor-not-allowed disabled:bg-brand-900"
           :disabled="isLoading"
         >
           Continue

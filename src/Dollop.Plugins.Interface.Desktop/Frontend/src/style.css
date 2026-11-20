@@ -60,3 +60,19 @@
     }
   }
 }
+
+@theme inline {
+  --color-brand-50:  color-mix(in oklab, var(--brand), white 92%);
+  --color-brand-100: color-mix(in oklab, var(--brand), white 84%);
+  --color-brand-200: color-mix(in oklab, var(--brand), white 68%);
+  --color-brand-300: color-mix(in oklab, var(--brand), white 48%);
+  --color-brand-400: color-mix(in oklab, var(--brand), white 26%);
+  --color-brand-500: var(--brand);
+  --color-brand-600: color-mix(in oklab, var(--brand), black 14%);
+  --color-brand-700: color-mix(in oklab, var(--brand), black 30%);
+  --color-brand-800: color-mix(in oklab, var(--brand), black 46%);
+  --color-brand-900: color-mix(in oklab, var(--brand), black 62%);
+  --color-brand-950: color-mix(in oklab, var(--brand), black 80%);
+}
+
+@utility text-brand { color: var(--brand-fg, #fff); }
