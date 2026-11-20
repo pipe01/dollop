@@ -69,7 +69,6 @@ import { readFile } from "@tauri-apps/plugin-fs";
 
 import FallbackImage from "./FallbackImage.vue";
 
-import { useAppStore } from "@/state/app.ts";
 import { InfoCircle, Pencil, X } from "@boxicons/vue";
 import { emitter } from "@/events.ts";
 import type { Playlist } from "@/rpc.generated.ts";
@@ -85,8 +84,6 @@ const emit = defineEmits<{
 const props = defineProps<{
   playlist: Playlist;
 }>();
-
-const app = useAppStore();
 
 const isOpen = defineModel<boolean>("open", { required: true });
 
