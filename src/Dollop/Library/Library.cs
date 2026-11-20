@@ -119,6 +119,13 @@ internal class Library : ILibrary
         throw new NotImplementedException();
     }
 
-    public Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default)
-        => ProviderOrThrow.DeletePlaylists(ids, cancellationToken);
+    public async Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default)
+    {
+        await ProviderOrThrow.DeletePlaylists(ids, cancellationToken);
+
+        foreach (var id in ids)
+        {
+            Playlists.Remove(id);
+        }
+    }
 }

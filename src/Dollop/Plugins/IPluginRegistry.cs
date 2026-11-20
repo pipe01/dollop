@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-namespace Dollop.API;
+namespace Dollop.Plugins;
 
 public interface IPluginRegistry
 {
