@@ -16,6 +16,8 @@ internal class Library : ILibrary
 
     public ILibraryProvider? Provider { get; set; }
 
+    private ILibraryProvider ProviderOrThrow => Provider ?? throw new InvalidOperationException("Library provider is not set.");
+
     private event Action? Loaded;
     private bool IsLoaded = false;
     private readonly SemaphoreSlim ReloadLock = new(1, 1);
@@ -38,7 +40,7 @@ internal class Library : ILibrary
         async Task ReloadAlbums()
         {
             Albums.Clear();
-            await foreach (var album in Provider!.GetAllAlbums(cancellationToken))
+            await foreach (var album in ProviderOrThrow.GetAllAlbums(cancellationToken))
             {
                 Albums.Add(album.Id, album);
             }
@@ -46,7 +48,7 @@ internal class Library : ILibrary
         async Task ReloadSongs()
         {
             Songs.Clear();
-            await foreach (var song in Provider!.GetAllSongs(cancellationToken))
+            await foreach (var song in ProviderOrThrow.GetAllSongs(cancellationToken))
             {
                 Songs.Add(song.Id, song);
             }
@@ -54,7 +56,7 @@ internal class Library : ILibrary
         async Task ReloadPlaylists()
         {
             Playlists.Clear();
-            await foreach (var playlist in Provider!.GetAllPlaylists(cancellationToken))
+            await foreach (var playlist in ProviderOrThrow.GetAllPlaylists(cancellationToken))
             {
                 Playlists.Add(playlist.Id, playlist);
             }
@@ -107,7 +109,7 @@ internal class Library : ILibrary
     public async Task<IReadOnlyList<Song>> GetContainerSongs(string containerID, CancellationToken cancellationToken = default)
     {
         if (!ContainerSongs.TryGetValue(containerID, out var songs))
-            ContainerSongs[containerID] = songs = await Provider!.GetContainerSongs(containerID, cancellationToken).ToArrayAsync(cancellationToken);
+            ContainerSongs[containerID] = songs = await ProviderOrThrow.GetContainerSongs(containerID, cancellationToken).ToArrayAsync(cancellationToken);
 
         return songs;
     }
@@ -118,5 +120,5 @@ internal class Library : ILibrary
     }
 
     public Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default)
-        => Provider!.DeletePlaylists(ids, cancellationToken);
+        => ProviderOrThrow.DeletePlaylists(ids, cancellationToken);
 }
