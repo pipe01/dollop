@@ -39,9 +39,11 @@
     <div class="grid grid-cols-3 items-center">
       <div>
         <div class="grid grid-cols-[auto_1fr] items-center ps-2" v-if="app.playerState?.song">
-          <img
+          <FallbackImage
             class="size-14 cursor-pointer rounded-md object-cover"
-            :src="app.getItemArtUrl(app.playerState.song, 56)"
+            :src="app.playerState.song.primaryImage.thumbnail"
+            :width="56"
+            :height="56"
             @click="showNowPlaying = true"
           />
 
@@ -116,6 +118,7 @@ import { reloadLibrary } from "@/utils";
 import { LibraryController, LoopMode, PlaybackStatus, PlayerController } from "@/rpc.generated";
 import Queue from "./sidebar/Queue.vue";
 import NowPlaying from "./sidebar/NowPlaying.vue";
+import FallbackImage from "@/components/FallbackImage.vue";
 
 const app = useAppStore();
 

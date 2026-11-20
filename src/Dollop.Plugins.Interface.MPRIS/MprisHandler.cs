@@ -207,7 +207,7 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
             ["xesam:title"] = state.Song.Title,
             ["xesam:album"] = songAlbum?.Title ?? "Unknown",
             ["xesam:artist"] = VariantValue.Array(state.Song.Artists),
-            // TODO: set mpris:artUrl
+            ["mpris:artUrl"] = state.Song.PrimaryImage.Full ?? "",
         };
 
         Connection.EmitPropertiesChanged(Path, this,

@@ -6,7 +6,7 @@
     data-testid="sidebar-album"
   >
     <div class="relative size-12 overflow-hidden rounded-md">
-      <FallbackImage class="size-full object-cover" :width="48" :height="48" :src="app.getItemArtUrl(item, 48)" />
+      <FallbackImage class="size-full object-cover" :width="48" :height="48" :src="item.primaryImage.thumbnail" />
 
       <div class="absolute inset-0 flex items-center justify-center bg-black/40 not-group-hover:invisible">
         <Play pack="filled" size="md" />

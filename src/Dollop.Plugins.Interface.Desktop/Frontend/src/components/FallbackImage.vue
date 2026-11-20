@@ -1,6 +1,6 @@
 <template>
   <img
-    v-if="!failed"
+    v-if="!failed && src"
     v-bind="$attrs"
     class="bg-surface-raised"
     :src="src"
@@ -23,7 +23,7 @@ import { ref } from "vue";
 import { Music } from "@boxicons/vue";
 
 const { iconSize = 0.5 } = defineProps<{
-  src: string;
+  src: string | null | undefined;
   width?: number;
   height?: number;
   iconSize?: number;

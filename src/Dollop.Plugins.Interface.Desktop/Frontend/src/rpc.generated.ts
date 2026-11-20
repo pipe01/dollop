@@ -6,6 +6,10 @@ export enum LoopMode {
   Song = 1,
   All = 2,
 }
+export type ImageSet = {
+  full?: string;
+  thumbnail?: string;
+}
 export type Song = {
   id: string;
   mbTrackID: string;
@@ -13,6 +17,7 @@ export type Song = {
   artists: string[];
   albumID: string;
   duration: number;
+  primaryImage: ImageSet;
 }
 export enum PlaybackStatus {
   Empty = 0,
@@ -87,6 +92,7 @@ export type Album = {
   year: number;
   totalSeconds: number;
   songCount: number;
+  primaryImage: ImageSet;
 }
 export type Playlist = {
   id: string;
@@ -94,6 +100,7 @@ export type Playlist = {
   totalSeconds: number;
   songCount: number;
   overview?: string;
+  primaryImage: ImageSet;
 }
 export type PageWithTotal_Album = {
   page: Album[];

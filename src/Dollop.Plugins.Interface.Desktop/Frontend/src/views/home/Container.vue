@@ -73,8 +73,8 @@
               'pointer-events-none': loadingSongs,
               'rounded-b-none': selectedSongIndices.has(i),
               'rounded-t-none': selectedSongIndices.has(i - 2),
-              'border-t-4 border-t-brand-500': currentDrag?.index == i - 1 && currentDrag.side == 'top',
-              'border-b-4 border-b-brand-500': currentDrag?.index == i - 1 && currentDrag.side == 'bottom',
+              'border-t-brand-500 border-t-4': currentDrag?.index == i - 1 && currentDrag.side == 'top',
+              'border-b-brand-500 border-b-4': currentDrag?.index == i - 1 && currentDrag.side == 'bottom',
             }"
             data-song
             :data-selected="!loadingSongs && selectedSongIndices.has(i - 1) ? true : undefined"
@@ -94,7 +94,7 @@
           >
             <div class="grid items-center px-4 opacity-80">
               <span
-                class="group-hover:hidden group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300"
+                class="group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300 group-hover:hidden"
                 >{{ i }}</span
               >
               <span class="-ms-1.5 not-group-hover:hidden" @click="startPlaySong(i - 1)">
@@ -106,7 +106,7 @@
                 <div class="flex items-center">
                   <img
                     v-if="showAlbumCovers"
-                    :src="app.getItemArtUrl(songs[i - 1], 40)"
+                    :src="songs[i - 1].primaryImage.thumbnail"
                     class="me-2.5 rounded-md"
                     width="40"
                     height="40"
@@ -134,7 +134,7 @@
           </div>
         </ContextMenuTrigger>
         <ContextMenuPortal>
-          <ContextMenuContent class="min-w-60 rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black">
+          <ContextMenuContent class="bg-surface-raised min-w-60 rounded-sm p-1 text-sm shadow-lg shadow-black">
             <ContextMenuSub>
               <ContextMenuSubTrigger class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10">
                 <Plus class="me-2 inline" size="xs" />
@@ -142,7 +142,7 @@
                 <CaretRight class="ms-auto -me-1" size="sm" />
               </ContextMenuSubTrigger>
               <ContextMenuPortal>
-                <ContextMenuSubContent class="w-70 rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black">
+                <ContextMenuSubContent class="bg-surface-raised w-70 rounded-sm p-1 text-sm shadow-lg shadow-black">
                   <ContextMenuPlaylistList class="p-1" @picked="(p) => addToPlaylist(p)" @create-new="createPlaylist" />
                 </ContextMenuSubContent>
               </ContextMenuPortal>
@@ -299,7 +299,9 @@ watch(
     if (coverUrl.value) URL.revokeObjectURL(coverUrl.value);
     coverUrl.value = undefined;
 
-    const resp = await fetch(app.getItemArtUrl(container!));
+    if (!container!.primaryImage.full) return;
+
+    const resp = await fetch(container!.primaryImage.full);
     const blob = await resp.blob();
 
     const dataUrl = URL.createObjectURL(blob);
