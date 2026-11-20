@@ -95,7 +95,7 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
 
     bool IMediaPlayer2Properties.HasTrackList => false;
 
-    string IMediaPlayer2Properties.Identity => "Dollop 2";
+    string IMediaPlayer2Properties.Identity => "Dollop";
 
     string IMediaPlayer2Properties.DesktopEntry => "";
 
