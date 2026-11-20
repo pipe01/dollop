@@ -202,7 +202,7 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
 
         Metadata = state.Song == null ? [] : new()
         {
-            ["mpris:trackid"] = new ObjectPath("/track/" + ObjectPathCleaner.Replace(state.Song.LibraryID, "")),
+            ["mpris:trackid"] = new ObjectPath("/track/" + ObjectPathCleaner.Replace(state.Song.Id, "")),
             ["mpris:length"] = (long)(state.Song.Duration * 1_000_000),
             ["xesam:title"] = state.Song.Title,
             ["xesam:album"] = songAlbum?.Title ?? "Unknown",

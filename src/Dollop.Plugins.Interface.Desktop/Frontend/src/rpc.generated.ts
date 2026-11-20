@@ -7,7 +7,7 @@ export enum LoopMode {
   All = 2,
 }
 export type Song = {
-  libraryID: string;
+  id: string;
   mbTrackID: string;
   title: string;
   artists: string[];
@@ -80,7 +80,7 @@ export const ConnectionController = {
   },
 }
 export type Album = {
-  libraryID: string;
+  id: string;
   mbReleaseGroupID: string;
   title: string;
   artists: string[];
@@ -89,7 +89,7 @@ export type Album = {
   songCount: number;
 }
 export type Playlist = {
-  libraryID: string;
+  id: string;
   title: string;
   totalSeconds: number;
   songCount: number;

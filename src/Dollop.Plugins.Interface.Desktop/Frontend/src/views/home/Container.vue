@@ -65,7 +65,7 @@
         </div>
       </div>
 
-      <ContextMenuRoot v-for="i in container?.songCount ?? 15" :key="songs?.[i - 1]?.libraryID ?? ''">
+      <ContextMenuRoot v-for="i in container?.songCount ?? 15" :key="songs?.[i - 1]?.id ?? ''">
         <ContextMenuTrigger>
           <div
             class="group grid h-14 grid-cols-[3em_1fr_auto] rounded-sm font-medium hover:bg-white/15 data-selected:bg-white/35"
@@ -80,8 +80,8 @@
             :data-selected="!loadingSongs && selectedSongIndices.has(i - 1) ? true : undefined"
             :data-playing="
               songs?.[i - 1] &&
-              app.playerState?.song?.libraryID == songs[i - 1].libraryID &&
-              app.playerState.contextID == container?.libraryID
+              app.playerState?.song?.id == songs[i - 1].id &&
+              app.playerState.contextID == container?.id
                 ? true
                 : undefined
             "
@@ -321,14 +321,14 @@ function startPlaySong(index: number) {
 
 const itemsContainerEl = useTemplateRef("itemsContainer");
 const selectedSongIndices = reactive(new Set<number>());
-const selectedSongIds = computed(() => [...selectedSongIndices].map((i) => songs.value![i].libraryID));
+const selectedSongIds = computed(() => [...selectedSongIndices].map((i) => songs.value![i].id));
 const selectedSongs = computed(() => [...selectedSongIndices].map((i) => songs.value![i]));
 
 function selectIds(ids: string[]) {
   if (!songs.value) return;
 
   for (const id of ids) {
-    const index = songs.value.findIndex((s) => s.libraryID == id);
+    const index = songs.value.findIndex((s) => s.id == id);
     if (index >= 0) selectedSongIndices.add(index);
   }
 }
@@ -385,7 +385,7 @@ async function addToQueue() {
   for (const songIndex of [...selectedSongIndices].sort((a, b) => a - b)) {
     const song = songs.value[songIndex];
 
-    await SongQueueController.enqueue(song.libraryID);
+    await SongQueueController.enqueue(song.id);
   }
 
   emitter.emit("toast", { message: "Added to queue", severity: "info" });
@@ -547,7 +547,7 @@ async function onEditedPlaylist() {
 }
 
 useEmitterOn("deleted", (item) => {
-  if (item.libraryID == container.value?.libraryID) {
+  if (item.id == container.value?.id) {
     router.push("/home");
   }
 });
