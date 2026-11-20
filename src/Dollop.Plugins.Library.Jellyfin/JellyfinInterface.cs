@@ -40,20 +40,20 @@ class JellyfinInterface(IPlayer Player, ILibrary Library) : IHostedService
                     (null, null) => (false, false, false),
                     (null, _) => (false, false, true),
                     (_, null) => (true, false, false),
-                    (var a, var b) => a.LibraryID == b.LibraryID ? (false, true, false) : (true, false, true),
+                    (var a, var b) => a.Id == b.Id ? (false, true, false) : (true, false, true),
                 };
 
                 if (send_stop)
-                    await client.Sessions.Playing.Stopped.PostAsync(new() { ItemId = Guid.Parse(oldState.Song!.LibraryID) }, cancellationToken: ct);
+                    await client.Sessions.Playing.Stopped.PostAsync(new() { ItemId = Guid.Parse(oldState.Song!.Id) }, cancellationToken: ct);
 
                 if (send_start)
-                    await client.Sessions.Playing.PostAsync(new() { ItemId = Guid.Parse(newState.Song!.LibraryID) }, cancellationToken: ct);
+                    await client.Sessions.Playing.PostAsync(new() { ItemId = Guid.Parse(newState.Song!.Id) }, cancellationToken: ct);
 
                 if (send_progress)
                 {
                     await client.Sessions.Playing.Progress.PostAsync(new()
                     {
-                        ItemId = Guid.Parse(newState.Song!.LibraryID),
+                        ItemId = Guid.Parse(newState.Song!.Id),
                         PositionTicks = (long?)(position.TotalMicroseconds * 10),
                         IsPaused = newState.PlaybackStatus != PlaybackStatus.Playing,
                         IsMuted = newState.Volume < 0.001,

@@ -32,7 +32,7 @@
   >
     <template v-slot="{ item, index, searchQuery }">
       <component v-if="item" :is="isPlaylist(item) ? PlaylistContextMenu : 'div'" :playlist="item">
-        <router-link :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.libraryID } }">
+        <router-link :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.id } }">
           <MediumListItem :item="item" :search-query="searchQuery" />
         </router-link>
       </component>

@@ -75,7 +75,7 @@ const props = defineProps<{
 const showDeleteDialog = ref(false);
 
 async function deletePlaylist() {
-  await LibraryController.deletePlaylists([props.playlist.libraryID]);
+  await LibraryController.deletePlaylists([props.playlist.id]);
   emitter.emit("deleted", props.playlist);
 
   await reloadLibrary();

@@ -90,9 +90,9 @@ public class Player : IPlayer
                 return;
             }
 
-            Logger.LogDebug("Got song {} from queue, requesting audio stream", next.LibraryID);
+            Logger.LogDebug("Got song {} from queue, requesting audio stream", next.Id);
 
-            var cacheKey = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(next.LibraryID))).ToLower();
+            var cacheKey = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(next.Id))).ToLower();
             var cachePath = Path.Combine(DollopPaths.CacheDir, cacheKey);
 
             Stream stream;
@@ -105,7 +105,7 @@ public class Player : IPlayer
             }
             catch (FileNotFoundException)
             {
-                var download = await Library.Provider!.GetAudioStream(next.LibraryID, AudioPlayer.SupportedFormats, newCts.Token);
+                var download = await Library.Provider!.GetAudioStream(next.Id, AudioPlayer.SupportedFormats, newCts.Token);
                 stream = FileCachedStream.Create(download, cachePath);
             }
 

@@ -11,7 +11,7 @@ export const useAppStore = defineStore("app", {
     };
   },
   actions: {
-    getItemArtUrl(item: { libraryID: string; image_tag?: string | null }, maxSize?: number) {
+    getItemArtUrl(item: { id: string; image_tag?: string | null }, maxSize?: number) {
       const query = new URLSearchParams();
       if (item.image_tag) query.set("tag", item.image_tag);
 
@@ -20,7 +20,7 @@ export const useAppStore = defineStore("app", {
         query.set("maxHeight", String(maxSize));
       }
 
-      return `${this.baseUrl}/Items/${item.libraryID}/Images/Primary?${query}`;
+      return `${this.baseUrl}/Items/${item.id}/Images/Primary?${query}`;
     },
   },
 });

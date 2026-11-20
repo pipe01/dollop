@@ -51,7 +51,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, IRequestAdapter
                 mbID = Guid.Empty;
 
             yield return new(
-                LibraryID: item.Id!.Value.ToString(),
+                Id: item.Id!.Value.ToString(),
                 MBReleaseGroupID: (Guid)mbID,
                 Title: item.Name!,
                 Artists: [.. item.Artists!],
@@ -86,7 +86,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, IRequestAdapter
         }, cancellationToken))
         {
             yield return new(
-                LibraryID: item.Id!.Value.ToString(),
+                Id: item.Id!.Value.ToString(),
                 Title: item.Name!,
                 TotalSeconds: ((float)item.RunTimeTicks!) / 10_000_000,
                 SongCount: item.ChildCount!.Value,
@@ -133,7 +133,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, IRequestAdapter
     private static Song ToSong(BaseItemDto item, Guid mbID)
     {
         return new(
-                LibraryID: item.Id!.Value.ToString(),
+                Id: item.Id!.Value.ToString(),
                 MBTrackID: mbID,
                 Title: item.Name!,
                 Artists: [.. item.Artists!],

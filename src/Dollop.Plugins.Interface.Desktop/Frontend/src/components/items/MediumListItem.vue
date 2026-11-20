@@ -43,7 +43,7 @@ const props = defineProps<{
 const app = useAppStore();
 
 const isPlaying = computed(() => {
-  if (isSong(props.item)) return app.playerState?.song?.libraryID == props.item.libraryID;
-  return app.playerState?.contextID == props.item.libraryID;
+  if (isSong(props.item)) return app.playerState?.song?.id == props.item.id;
+  return app.playerState?.contextID == props.item.id;
 });
 </script>

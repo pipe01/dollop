@@ -32,7 +32,7 @@
         </div>
 
         <TransitionGroup name="list" tag="div">
-          <MediumListItem v-for="item in state!.queue" :key="item.libraryID" :item="item" />
+          <MediumListItem v-for="item in state!.queue" :key="item.id" :item="item" />
         </TransitionGroup>
       </div>
 
@@ -40,14 +40,14 @@
         <h3 class="mb-2 px-2 font-bold">
           Next from:
           <router-link
-            :to="{ name: isAlbum(context) ? 'album' : 'playlist', params: { id: context.libraryID } }"
+            :to="{ name: isAlbum(context) ? 'album' : 'playlist', params: { id: context.id } }"
             class="hover:underline"
           >
             {{ context.title }}
           </router-link>
         </h3>
 
-        <MediumListItem v-for="item in nextUp" :key="item.libraryID" :item="item" />
+        <MediumListItem v-for="item in nextUp" :key="item.id" :item="item" />
       </div>
     </div>
   </div>

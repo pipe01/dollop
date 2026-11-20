@@ -40,7 +40,7 @@ internal class Library : ILibrary
             Albums.Clear();
             await foreach (var album in Provider!.GetAllAlbums(cancellationToken))
             {
-                Albums.Add(album.LibraryID, album);
+                Albums.Add(album.Id, album);
             }
         }
         async Task ReloadSongs()
@@ -48,7 +48,7 @@ internal class Library : ILibrary
             Songs.Clear();
             await foreach (var song in Provider!.GetAllSongs(cancellationToken))
             {
-                Songs.Add(song.LibraryID, song);
+                Songs.Add(song.Id, song);
             }
         }
         async Task ReloadPlaylists()
@@ -56,7 +56,7 @@ internal class Library : ILibrary
             Playlists.Clear();
             await foreach (var playlist in Provider!.GetAllPlaylists(cancellationToken))
             {
-                Playlists.Add(playlist.LibraryID, playlist);
+                Playlists.Add(playlist.Id, playlist);
             }
         }
     }
