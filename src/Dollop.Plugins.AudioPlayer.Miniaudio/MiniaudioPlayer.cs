@@ -17,7 +17,7 @@ class MiniaudioPlayer(ILogger<MiniaudioPlayer> Logger) : IAudioPlayer
             Instance?.Volume = value;
             field = value;
         }
-    } = 0.1f;
+    } = 0.5f;
 
     public IObservable<TimeSpan> Position => InstanceSubject.Where(s => s != null).SelectMany(s => s!.Position);
 
