@@ -15,13 +15,13 @@
         <HomeSidebar />
       </ResizablePanel>
 
-      <Panel class="grow overflow-y-auto">
+      <div class="bg-surface relative rounded-lg grow overflow-y-auto" ref="centerPanel">
         <router-view v-slot="{ Component, route }">
           <Suspense>
             <component :is="Component" :key="route.path"></component>
           </Suspense>
         </router-view>
-      </Panel>
+      </div>
 
       <ResizablePanel
         v-if="showNowPlaying || showQueue"
@@ -100,12 +100,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, useTemplateRef } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { Queue as QueueIcon, VolumeFull } from "@boxicons/vue";
 import { useSubscription } from "@vueuse/rxjs";
 
-import Panel from "@/components/Panel.vue";
 import ResizablePanel from "@/components/ResizablePanel.vue";
 import HomeTopBar from "@/components/HomeTopBar.vue";
 import PlayerControlBar from "@/components/PlayerControlBar.vue";
@@ -114,13 +113,16 @@ import HomeSidebar from "@/components/HomeSidebar.vue";
 
 import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
-import { reloadLibrary } from "@/utils";
+import { reloadLibrary, resetScrollOnNavigate } from "@/utils";
 import { LibraryController, LoopMode, PlaybackStatus, PlayerController } from "@/rpc.generated";
 import Queue from "./sidebar/Queue.vue";
 import NowPlaying from "./sidebar/NowPlaying.vue";
 import FallbackImage from "@/components/FallbackImage.vue";
 
 const app = useAppStore();
+
+const centerPanel = useTemplateRef("centerPanel");
+resetScrollOnNavigate(centerPanel);
 
 const showNowPlaying = ref(false);
 const showQueue = ref(false);

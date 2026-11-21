@@ -61,7 +61,7 @@ export function toast(message: string, severity: Severity = "info", link?: Route
   emitter.emit("toast", { message, severity, link });
 }
 
-export function useResetScroll(el: Ref<HTMLElement | undefined>) {
+export function resetScrollOnNavigate<T extends HTMLElement>(el: Ref<T | undefined | null>) {
   const router = useRouter();
   watch(router.currentRoute, () => {
     if (el.value) el.value.scrollTop = 0;
