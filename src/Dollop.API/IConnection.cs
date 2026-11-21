@@ -1,6 +1,49 @@
 namespace Dollop.API;
 
 /// <summary>
+/// Represents the kind of an authentication field.
+/// </summary>
+public enum AuthenticationFieldKind
+{
+    /// <summary>
+    /// Represents a field that accepts an email address.
+    /// </summary>
+    Email,
+
+    /// <summary>
+    /// Represents a field that accepts free form text.
+    /// </summary>
+    Text,
+
+    /// <summary>
+    /// Represents a field that accepts a password.
+    /// </summary>
+    Password,
+
+    /// <summary>
+    /// Represents a field that accepts a number.
+    /// </summary>
+    Number,
+}
+
+/// <summary>
+/// Represents a field that is used for authenticating with a connection.
+/// </summary>
+/// <param name="Id">The unique identifier for the authentication field.</param>
+/// <param name="Kind">The kind of the authentication field.</param>
+/// <param name="Label">The human-readable label for the authentication field.</param>
+/// <param name="Required">Indicates if the authentication field is required.</param>
+public record AuthenticationField(string Id, AuthenticationFieldKind Kind, string Label, bool Required);
+
+/// <summary>
+/// Represents a method for authenticating with a connection.
+/// </summary>
+/// <param name="Id">The unique identifier for the authentication method.</param>
+/// <param name="Name">The human-readable name for the authentication method.</param>
+/// <param name="Fields">The fields that the authentication method uses.</param>
+public record ConnectionAuthenticationMethod(string Id, string Name, AuthenticationField[] Fields);
+
+/// <summary>
 /// Represents a type of library server, which can be used to obtain a library provider for a given URL and authentication token.
 /// </summary>
 public interface IConnection
@@ -21,6 +64,12 @@ public interface IConnection
     string Name { get; }
 
     /// <summary>
+    /// Gets the authentication methods that this connection supports.
+    /// These will be displayed to the user in the setup phase.
+    /// </summary>
+    IReadOnlyCollection<ConnectionAuthenticationMethod> GetConnectionAuthenticationMethods();
+
+    /// <summary>
     /// Checks if the URL points to a valid instance of a library that this connection supports.
     /// </summary>
     /// <param name="url">The URL to check.</param>
@@ -33,11 +82,14 @@ public interface IConnection
     /// This token may later be used with <see cref="GetProviderAsync"/> to get a library provider for the given URL.
     /// </summary>
     /// <param name="url">The URL of the library to authenticate with.</param>
-    /// <param name="username">The username to use for authentication.</param>
-    /// <param name="password">The password to use for authentication.</param>
+    /// <param name="authMethodId">The ID of this authentication method as returned by <see cref="GetConnectionAuthenticationMethods"/>.</param>
+    /// <param name="fieldValues">
+    ///     The values for each field returned by <see cref="GetConnectionAuthenticationMethods"/>,
+    ///     where each key in the dictionary coincides with the ID of an <see cref="AuthenticationField"/>.
+    /// </param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>An authentication token.</returns>
-    Task<string> GetAuthTokenAsync(string url, string username, string password, CancellationToken cancellationToken = default);
+    Task<string> GetAuthTokenAsync(string url, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets a library provider for the given URL and authentication token.

@@ -157,10 +157,20 @@ import mitt from 'mitt';";
             if (type.IsGenericType)
             {
                 var def = type.GetGenericTypeDefinition();
-                var argNullInfo = nullInfo?.GenericTypeArguments.FirstOrDefault();
 
                 if (def == typeof(Nullable<>))
+                {
+                    var argNullInfo = nullInfo?.GenericTypeArguments.FirstOrDefault();
                     return ToNullable(GetTranslatedType(type.GetGenericArguments()[0], argNullInfo));
+                }
+
+                if (def == typeof(Dictionary<,>) || def == typeof(IReadOnlyDictionary<,>) || def == typeof(IDictionary<,>))
+                {
+                    var argsNullInfo = nullInfo?.GenericTypeArguments.ToArray();
+                    var genericArgs = type.GetGenericArguments();
+                    return $"Record<{GetTranslatedType(genericArgs[0], argsNullInfo?[0])}, {GetTranslatedType(genericArgs[1], argsNullInfo?[1])}>";
+                }
+
                 if (def.FullName!.StartsWith("System.ValueTuple"))
                     throw new Exception($"Tuples are not supported; on type {type}");
             }

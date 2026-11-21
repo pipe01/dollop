@@ -17,17 +17,21 @@ public class ConnectionController(IEnumerable<IConnection> Connections, ISetting
         return [.. Connections.Select(c => new Connection(c.ID, c.Name, c.Icon))];
     }
 
-    private bool TryFindConnection(string id, [MaybeNullWhen(false)] out IConnection connection)
+    private bool TryFindConnection(string id, [NotNullWhen(true)] out IConnection? connection)
     {
         connection = Connections.FirstOrDefault(c => c.ID == id);
         return connection != null;
     }
 
+    private IConnection GetConnection(string id)
+        => TryFindConnection(id, out var connection) ? connection : throw new ArgumentException($"Unknown connection {id}", nameof(id));
+
+    public IReadOnlyCollection<ConnectionAuthenticationMethod> GetConnectionAuthenticationMethods(string connectionID)
+        => GetConnection(connectionID).GetConnectionAuthenticationMethods();
+
     public async Task<bool> PingURL(string connectionID, string url)
     {
-        if (!TryFindConnection(connectionID, out var connection))
-            throw new ArgumentException($"Unknown connection {connectionID}", nameof(connectionID));
-
+        var connection = GetConnection(connectionID);
         var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
         return await connection.CheckURLAsync(url, cts.Token);
@@ -47,12 +51,11 @@ public class ConnectionController(IEnumerable<IConnection> Connections, ISetting
         return null;
     }
 
-    public async Task<bool> LogIn(string connectionID, string baseUrl, string username, string password)
+    public async Task<bool> LogIn(string connectionID, string baseUrl, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues)
     {
-        if (!TryFindConnection(connectionID, out var connection))
-            throw new ArgumentException($"Unknown connection {connectionID}", nameof(connectionID));
+        var connection = GetConnection(connectionID);
 
-        var token = await connection.GetAuthTokenAsync(baseUrl, username, password);
+        var token = await connection.GetAuthTokenAsync(baseUrl, authMethodId, fieldValues);
 
         if (token != null)
         {
