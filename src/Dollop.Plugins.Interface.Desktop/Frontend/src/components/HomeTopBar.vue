@@ -2,7 +2,7 @@
   <div class="grid h-full w-full grid-cols-[auto_1fr_auto]">
     <div class="flex items-center ps-4">
       <router-link :to="{ name: 'dashboard' }">
-        <AppIcon :size="32 / 48" />
+        <img src="../../public/icon.svg" width="45" height="45">
       </router-link>
     </div>
     <!-- <div class="flex items-center justify-center">
@@ -54,7 +54,6 @@ import {
   DropdownMenuTrigger,
 } from "reka-ui";
 
-import AppIcon from "./AppIcon.vue";
 import { ConnectionController } from "@/rpc.generated.ts";
 
 const router = useRouter();

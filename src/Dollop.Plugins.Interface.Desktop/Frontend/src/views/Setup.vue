@@ -4,7 +4,7 @@
       <h1>Connecting to server</h1>
     </div>
     <div v-else class="animate-appear-down flex w-80 flex-col">
-      <AppIcon class="mb-5 self-center" />
+      <img src="../../public/icon.svg" width="80" height="80" class="mb-5 self-center">
 
       <h1 class="mb-5 text-center text-4xl font-bold tracking-tighter">Welcome back</h1>
 
@@ -105,8 +105,6 @@ import { ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import debounce from "lodash/debounce";
 import { AlertCircle, CheckCircle } from "@boxicons/vue";
-
-import AppIcon from "../components/AppIcon.vue";
 
 import { useAppStore } from "../state/app.ts";
 import { emitter } from "@/events.ts";

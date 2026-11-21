@@ -29,7 +29,7 @@ type RGB = [number, number, number];
 const whiteY = sRGBtoY([255, 255, 255]);
 const blackY = sRGBtoY([0, 0, 0]);
 
-const brandRGB = ref<RGB>([30, 180, 255]);
+const brandRGB = ref<RGB>([0xFF, 0x6C, 0xA5]);
 const foregroundHex = computed(() => {
   return Math.abs(APCAcontrast(whiteY, sRGBtoY(brandRGB.value)) as number) >=
     Math.abs(APCAcontrast(blackY, sRGBtoY(brandRGB.value)) as number)
