@@ -73,6 +73,8 @@ class PlayerInstance : IDisposable
             throw new MiniaudioException("initializing device", result);
         }
 
+        Device.SetMasterVolume(0);
+
         result = Device.Start();
         if (result != ma_result.success)
         {
