@@ -1,6 +1,6 @@
 <template>
   <div class="flex h-80 flex-col overflow-y-auto">
-    <ContextMenuLabel class="relative h-8 bg-control text-white/65 hover:bg-white/20">
+    <ContextMenuLabel class="bg-control relative h-8 text-white/65 hover:bg-white/20">
       <label class="absolute z-1 flex size-8 items-center justify-center rounded-full" for="contextMenuPlaylists">
         <Search size="sm" />
       </label>

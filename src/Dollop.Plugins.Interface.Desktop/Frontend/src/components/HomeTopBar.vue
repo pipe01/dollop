@@ -2,7 +2,7 @@
   <div class="grid h-full w-full grid-cols-[auto_1fr_auto]">
     <div class="flex items-center ps-4">
       <router-link :to="{ name: 'dashboard' }">
-        <img src="../../public/icon.svg" width="45" height="45">
+        <img src="../../public/icon.svg" width="45" height="45" />
       </router-link>
     </div>
     <!-- <div class="flex items-center justify-center">
@@ -22,13 +22,13 @@
     <div class="flex items-center justify-end">
       <DropdownMenuRoot>
         <DropdownMenuTrigger>
-          <button class="grid size-12 cursor-pointer items-center justify-center rounded-full bg-surface-deep">
+          <button class="bg-surface-deep grid size-12 cursor-pointer items-center justify-center rounded-full">
             <User pack="filled" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent
-            class="z-10 me-2 mt-2 min-w-60 rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black"
+            class="bg-surface-raised z-10 me-2 mt-2 min-w-60 rounded-sm p-1 text-sm shadow-lg shadow-black"
           >
             <DropdownMenuItem
               class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"

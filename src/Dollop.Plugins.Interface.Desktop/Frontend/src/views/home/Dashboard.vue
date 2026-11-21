@@ -28,7 +28,7 @@
 
                 <span class="truncate font-medium">{{ item.title }}</span>
                 <span class="truncate text-sm text-white/75">
-                  {{ (isAlbum(item) || isSong(item)) ? item.artists[0] : "Playlist" }}
+                  {{ isAlbum(item) || isSong(item) ? item.artists[0] : "Playlist" }}
                 </span>
               </template>
               <template v-else>

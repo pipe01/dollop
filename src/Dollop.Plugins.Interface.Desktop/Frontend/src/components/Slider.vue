@@ -10,10 +10,10 @@
     :data-disabled="disabled ? 'disabled' : undefined"
   >
     <!-- Outer bar -->
-    <div class="pointer-events-none h-1 w-full overflow-hidden rounded-full bg-track">
+    <div class="bg-track pointer-events-none h-1 w-full overflow-hidden rounded-full">
       <!-- Inner bar -->
       <div
-        class="h-full rounded-e-full bg-white group-hover:bg-brand-600"
+        class="group-hover:bg-brand-600 h-full rounded-e-full bg-white"
         :style="{ width: clampedValue * 100 + '%' }"
       ></div>
     </div>
@@ -28,7 +28,7 @@
     <!-- Tooltip -->
     <div
       ref="tooltip"
-      class="pointer-events-none rounded-sm bg-surface-raised px-1.5 text-sm not-group-hover:invisible"
+      class="bg-surface-raised pointer-events-none rounded-sm px-1.5 text-sm not-group-hover:invisible"
       :style="floatingStyles"
     >
       {{

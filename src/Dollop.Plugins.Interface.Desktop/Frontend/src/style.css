@@ -69,7 +69,7 @@
 }
 
 @theme inline {
-  --color-brand-50:  color-mix(in oklab, var(--brand), white 92%);
+  --color-brand-50: color-mix(in oklab, var(--brand), white 92%);
   --color-brand-100: color-mix(in oklab, var(--brand), white 84%);
   --color-brand-200: color-mix(in oklab, var(--brand), white 68%);
   --color-brand-300: color-mix(in oklab, var(--brand), white 48%);
@@ -82,4 +82,6 @@
   --color-brand-950: color-mix(in oklab, var(--brand), black 80%);
 }
 
-@utility text-brand { color: var(--brand-fg, white); }
+@utility text-brand {
+  color: var(--brand-fg, white);
+}

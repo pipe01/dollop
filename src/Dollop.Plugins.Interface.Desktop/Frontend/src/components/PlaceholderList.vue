@@ -36,14 +36,16 @@ const emit = defineEmits<{
   (ev: "loadMore"): void;
 }>();
 
-const filteredItems = computed(() => props.filter ? props.items.filter((i) => props.filter!(i, props.query)) : props.items);
+const filteredItems = computed(() =>
+  props.filter ? props.items.filter((i) => props.filter!(i, props.query)) : props.items,
+);
 
 const scroller = useTemplateRef("scroller");
 
 const loadMargin = 400;
 
 const { x: scrollLeft, y: scrollTop } = useScroll(scroller);
-const axisScroll = computed(() => props.orientation === "vertical" ? scrollTop.value : scrollLeft.value);
+const axisScroll = computed(() => (props.orientation === "vertical" ? scrollTop.value : scrollLeft.value));
 
 watch([scroller, axisScroll, filteredItems, () => props.placeholderCount], () => {
   nextTick(() => {

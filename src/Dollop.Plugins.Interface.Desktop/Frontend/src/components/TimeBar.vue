@@ -1,6 +1,6 @@
 <template>
   <div class="flex items-center" :class="{ 'pointer-events-none': !enabled }">
-    <span class="w-10 text-end text-xs text-subtle">{{ enabled ? formatDurationShort(position!) : "--:--" }}</span>
+    <span class="text-subtle w-10 text-end text-xs">{{ enabled ? formatDurationShort(position!) : "--:--" }}</span>
 
     <Slider
       :model-value="enabled ? props.position! / props.duration! : 0"
@@ -12,7 +12,7 @@
       :disabled="!canSeek"
     />
 
-    <span @click="timeLeftMode = !timeLeftMode" class="w-10 text-xs text-subtle">{{
+    <span @click="timeLeftMode = !timeLeftMode" class="text-subtle w-10 text-xs">{{
       enabled
         ? timeLeftMode
           ? "-" + formatDurationShort(duration! - position!)

@@ -11,7 +11,7 @@
   >
     <slot />
 
-    <div v-if="on" class="absolute bottom-0 left-1/2 -translate-x-1/2 text-xl leading-0 text-brand-600">•</div>
+    <div v-if="on" class="text-brand-600 absolute bottom-0 left-1/2 -translate-x-1/2 text-xl leading-0">•</div>
   </div>
 </template>
 

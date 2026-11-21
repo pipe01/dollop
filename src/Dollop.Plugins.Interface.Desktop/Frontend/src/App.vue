@@ -17,10 +17,10 @@ declare global {
   interface Window {
     infiniframe: {
       host: {
-        postData: (data: { id: string, command: "Post" | "Get", data: any, version: 2 }) => void,
-        receiveCallback: (cb: (msg: string) => void) => void,
-      }
-    }
+        postData: (data: { id: string; command: "Post" | "Get"; data: any; version: 2 }) => void;
+        receiveCallback: (cb: (msg: string) => void) => void;
+      };
+    };
   }
 }
 
@@ -29,12 +29,12 @@ type RGB = [number, number, number];
 const whiteY = sRGBtoY([255, 255, 255]);
 const blackY = sRGBtoY([0, 0, 0]);
 
-const brandRGB = ref<RGB>([0xFF, 0x6C, 0xA5]);
+const brandRGB = ref<RGB>([0xff, 0x6c, 0xa5]);
 const foregroundHex = computed(() => {
   return Math.abs(APCAcontrast(whiteY, sRGBtoY(brandRGB.value)) as number) >=
     Math.abs(APCAcontrast(blackY, sRGBtoY(brandRGB.value)) as number)
-      ? "white"
-      : "black";
+    ? "white"
+    : "black";
 });
 
 watchEffect(() => {

@@ -11,9 +11,9 @@
 </template>
 
 <script setup lang="ts">
-import { DockRightArrow } from '@boxicons/vue';
+import { DockRightArrow } from "@boxicons/vue";
 
-import { useAppStore } from '@/state/app';
+import { useAppStore } from "@/state/app";
 
 const app = useAppStore();
 </script>

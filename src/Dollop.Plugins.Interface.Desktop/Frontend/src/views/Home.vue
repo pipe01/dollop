@@ -15,7 +15,7 @@
         <HomeSidebar />
       </ResizablePanel>
 
-      <div class="bg-surface relative rounded-lg grow overflow-y-auto" ref="centerPanel">
+      <div class="bg-surface relative grow overflow-y-auto rounded-lg" ref="centerPanel">
         <router-view v-slot="{ Component, route }">
           <Suspense>
             <component :is="Component" :key="route.path"></component>
@@ -31,8 +31,8 @@
         :starting-size="280"
         class="shrink-0"
       >
-      <Queue v-if="showQueue" @close="showQueue = false" />
-      <NowPlaying v-else />
+        <Queue v-if="showQueue" @close="showQueue = false" />
+        <NowPlaying v-else />
       </ResizablePanel>
     </div>
 
