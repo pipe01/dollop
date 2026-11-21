@@ -31,7 +31,11 @@ public class FileCachedStream : Stream
         Writer = writer;
         FinalPath = finalPath;
 
-        new Thread(Download) { IsBackground = true }.Start();
+        new Thread(Download)
+        {
+            Name = $"{nameof(FileCachedStream)} download thread",
+            IsBackground = true,
+        }.Start();
     }
 
     public static FileCachedStream Create(Stream inner, string cachePath)
