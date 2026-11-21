@@ -1,10 +1,11 @@
 using System.Reactive.Linq;
 using Dollop.API;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Dollop.Plugins.Library.Jellyfin;
 
-class JellyfinInterface(IPlayer Player, ILibrary Library) : IHostedService
+class JellyfinInterface(IPlayer Player, ILibrary Library, ILogger<JellyfinInterface> Logger) : IHostedService
 {
     private IDisposable? Subscription;
 
@@ -43,21 +44,28 @@ class JellyfinInterface(IPlayer Player, ILibrary Library) : IHostedService
                     (var a, var b) => a.Id == b.Id ? (false, true, false) : (true, false, true),
                 };
 
-                if (send_stop)
-                    await client.Sessions.Playing.Stopped.PostAsync(new() { ItemId = Guid.Parse(oldState.Song!.Id) }, cancellationToken: ct);
-
-                if (send_start)
-                    await client.Sessions.Playing.PostAsync(new() { ItemId = Guid.Parse(newState.Song!.Id) }, cancellationToken: ct);
-
-                if (send_progress)
+                try
                 {
-                    await client.Sessions.Playing.Progress.PostAsync(new()
+                    if (send_stop)
+                        await client.Sessions.Playing.Stopped.PostAsync(new() { ItemId = Guid.Parse(oldState.Song!.Id) }, cancellationToken: ct);
+
+                    if (send_start)
+                        await client.Sessions.Playing.PostAsync(new() { ItemId = Guid.Parse(newState.Song!.Id) }, cancellationToken: ct);
+
+                    if (send_progress)
                     {
-                        ItemId = Guid.Parse(newState.Song!.Id),
-                        PositionTicks = (long?)(position.TotalMicroseconds * 10),
-                        IsPaused = newState.PlaybackStatus != PlaybackStatus.Playing,
-                        IsMuted = newState.Volume < 0.001,
-                    }, cancellationToken: ct);
+                        await client.Sessions.Playing.Progress.PostAsync(new()
+                        {
+                            ItemId = Guid.Parse(newState.Song!.Id),
+                            PositionTicks = (long?)(position.TotalMicroseconds * 10),
+                            IsPaused = newState.PlaybackStatus != PlaybackStatus.Playing,
+                            IsMuted = newState.Volume < 0.001,
+                        }, cancellationToken: ct);
+                    }
+                }
+                catch (Exception e)
+                {
+                    Logger.LogWarning(e, "Failed to send playback status to Jellyfin");
                 }
             }))
             .Switch()
