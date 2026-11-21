@@ -29,6 +29,7 @@ type RGB = [number, number, number];
 const whiteY = sRGBtoY([255, 255, 255]);
 const blackY = sRGBtoY([0, 0, 0]);
 
+// TODO: prevent setting to a shade of green that is too similar to the one that shall not be named
 const brandRGB = ref<RGB>([0xff, 0x6c, 0xa5]);
 const foregroundHex = computed(() => {
   return Math.abs(APCAcontrast(whiteY, sRGBtoY(brandRGB.value)) as number) >=
