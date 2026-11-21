@@ -51,7 +51,7 @@
             <p class="truncate text-sm">
               <router-link
                 class="hover:underline"
-                :to="{ name: 'album', params: { id: app.playerState.song.albumID[1] } }"
+                :to="{ name: 'album', params: { id: app.playerState.song.albumID } }"
               >
                 {{ app.playerState.song.title }}
               </router-link>

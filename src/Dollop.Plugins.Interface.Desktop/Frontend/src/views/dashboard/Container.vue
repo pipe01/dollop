@@ -416,7 +416,7 @@ async function createPlaylist() {
   // backend clears that cache when creating a playlist
   emitter.emit("reload");
 
-  // toast(`Created ${title}`, "info", { name: "playlist", params: { id: playlist.id[1] } });
+  // toast(`Created ${title}`, "info", { name: "playlist", params: { id: playlist.id } });
 }
 
 async function removeFromPlaylist() {
@@ -429,7 +429,7 @@ async function removeFromPlaylist() {
   // });
 
   container.value = { ...container.value, songCount: container.value.songCount - toRemove.length };
-  // songs.value = songs.value.filter((s) => !toRemove.includes(s.id[1]));
+  // songs.value = songs.value.filter((s) => !toRemove.includes(s.id));
 
   selectedSongIndices.clear();
 }
