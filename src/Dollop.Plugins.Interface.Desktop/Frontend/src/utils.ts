@@ -32,7 +32,7 @@ export function formatDurationShort(seconds: number): string {
 }
 
 export function isAlbum(item: JellyfinItem): item is Album {
-  return "artists" in item;
+  return "mbReleaseGroupID" in item;
 }
 
 export function isPlaylist(item: JellyfinItem): item is Playlist {
@@ -90,4 +90,15 @@ export function useEvent<T extends Record<EventType, unknown>, Event extends key
   onUnmounted(() => emitter.off(event, handler));
 
   return value as any;
+}
+
+export function linkToItem(item: JellyfinItem): RouteLocationRaw {
+  if (isAlbum(item))
+    return { name: "album", params: { id: item.id } };
+  if (isSong(item))
+    return { name: "album", params: { id: item.albumID } }; // TODO: link to album with song selected
+  if (isPlaylist(item))
+    return { name: "playlist", params: { id: item.id } };
+
+  throw new Error(`Unknown item type: ${JSON.stringify(item)}`);
 }

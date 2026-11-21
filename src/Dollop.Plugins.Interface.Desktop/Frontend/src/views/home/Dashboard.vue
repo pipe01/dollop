@@ -12,7 +12,12 @@
           :placeholder-count="sectionItems[sectionIndex] ? 0 : itemsPerRow"
         >
           <template #item="{ item }">
-            <div class="group relative flex w-48 min-w-0 flex-col rounded-lg p-3" :class="{ 'cursor-pointer': item }">
+            <component
+              :is="item ? RouterLink : 'div'"
+              class="group relative flex w-48 min-w-0 flex-col rounded-lg p-3"
+              :class="{ 'cursor-pointer': item }"
+              :to="item ? linkToItem(item) : ''"
+            >
               <template v-if="item">
                 <!-- Background hover highlight -->
                 <div
@@ -32,7 +37,7 @@
                 <div class="mb-1 h-4 w-28 animate-pulse rounded-sm bg-white/30" />
                 <div class="h-4 w-15 animate-pulse rounded-sm bg-white/30" />
               </template>
-            </div>
+            </component>
           </template>
         </PlaceholderList>
       </div>
@@ -43,10 +48,11 @@
 <script setup lang="ts">
 import { useAsyncState } from "@vueuse/core";
 import { ref, watch } from "vue";
+import { RouterLink } from "vue-router";
 
 import { LibraryController } from "@/rpc.generated";
 import FallbackImage from "@/components/FallbackImage.vue";
-import { isAlbum } from "@/utils";
+import { isAlbum, linkToItem } from "@/utils";
 import { useEmitterOn } from "@/events";
 import PlaceholderList from "@/components/PlaceholderList.vue";
 
