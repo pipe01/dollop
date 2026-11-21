@@ -55,6 +55,7 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
             AppLifetime.StopApplication();
         })
         {
+            Name = "Window thread",
             IsBackground = true,
         };
 
