@@ -2,11 +2,12 @@
   <img
     v-if="!failed && src"
     v-bind="$attrs"
-    class="bg-surface-raised"
+    class="bg-surface-raised object-cover"
     :src="src"
     :width="width"
     :height="height"
     @error="failed = true"
+    :style="{ width: width + 'px', height: height + 'px' }"
   />
   <div
     v-else

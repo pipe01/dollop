@@ -41,4 +41,10 @@ internal class LibraryController(ILibrary Library) : IController
 
     public Task<IReadOnlyList<Song>> GetContainerSongs(string containerID, CancellationToken cancellationToken = default)
         => Library.GetContainerSongs(containerID, cancellationToken);
+
+    public Task<IReadOnlyCollection<ILibraryProvider.HomeScreenSection>> GetHomeScreenSections()
+        => Library.Provider!.GetHomeScreenSections();
+
+    public Task<IReadOnlyCollection<LibraryItem>> GetHomeScreenSectionItems(string sectionId, int limit)
+        => Library.Provider!.GetHomeScreenSectionItems(sectionId, limit);
 }

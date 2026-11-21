@@ -4,7 +4,7 @@
       <HomeTopBar />
     </div>
 
-    <div class="flex min-h-0 gap-2">
+    <div class="flex min-h-0 min-w-0 gap-2">
       <ResizablePanel
         side="left"
         :max-size="400"
@@ -15,7 +15,7 @@
         <HomeSidebar />
       </ResizablePanel>
 
-      <Panel side="center" class="grow overflow-y-auto">
+      <Panel class="grow overflow-y-auto">
         <router-view v-slot="{ Component, route }">
           <Suspense>
             <component :is="Component" :key="route.path"></component>

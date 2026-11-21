@@ -6,6 +6,13 @@ namespace Dollop.API;
 public interface ILibraryProvider
 {
     /// <summary>
+    /// Represents a section of the home screen, which consists of a title and a set of library items.
+    /// </summary>
+    /// <param name="Id">The ID of this section, only used to identify the section when calling <see cref="GetHomeScreenSectionItems"/>.</param>
+    /// <param name="Title">The title of the home screen section.</param>
+    public record HomeScreenSection(string Id, string Title);
+
+    /// <summary>
     /// Gets all albums in the library.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token to use.</param>
@@ -62,4 +69,17 @@ public interface ILibraryProvider
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>A stream of the audio data.</returns>
     Task<Stream> GetAudioStream(string songID, AudioFormat[]? supportedFormats, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the sections to show on the home screen, e.g. frequent songs, recently added, etc.
+    /// </summary>
+    Task<IReadOnlyCollection<HomeScreenSection>> GetHomeScreenSections();
+
+    /// <summary>
+    /// The library items to show in the home section identified by <paramref name="sectionId"/>.
+    /// </summary>
+    /// <param name="sectionId">The section ID as returned by <see cref="GetHomeScreenSections"/>.</param>
+    /// <param name="limit">The maximum number of items to return.</param>
+    /// <returns></returns>
+    Task<IReadOnlyCollection<LibraryItem>> GetHomeScreenSectionItems(string sectionId, int limit);
 }

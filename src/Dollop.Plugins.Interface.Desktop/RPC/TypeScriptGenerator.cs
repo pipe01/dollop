@@ -1,6 +1,9 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Schema;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Dollop.Plugins.Interface.Desktop.RPC;
 
@@ -139,16 +142,23 @@ import mitt from 'mitt';";
                 nullInfo = null;
             }
 
-            if (type.IsArray)
-                return GetTranslatedType(type.GetElementType()!, nullInfo?.ElementType) + "[]";
+            var info = type == typeof(void) ? null : JsonTypeInfo.CreateJsonTypeInfo(type, SerializerOptions);
+
+            if (info?.Kind == JsonTypeInfoKind.Enumerable && info.ElementType != null)
+                return GetTranslatedType(info.ElementType, nullInfo?.ElementType ?? nullInfo?.GenericTypeArguments.FirstOrDefault()) + "[]";
+
+            if (info?.Kind == JsonTypeInfoKind.Union)
+            {
+                return "(" + string.Join(" | ", type.GetConstructors()
+                    .Select(c => c.GetParameters()[0].ParameterType)
+                    .Select(t => GetTranslatedType(t, null))) + ")";
+            }
 
             if (type.IsGenericType)
             {
                 var def = type.GetGenericTypeDefinition();
                 var argNullInfo = nullInfo?.GenericTypeArguments.FirstOrDefault();
 
-                if (def == typeof(IEnumerable<>) || def == typeof(IReadOnlyList<>) || def == typeof(IReadOnlyCollection<>))
-                    return GetTranslatedType(type.GetGenericArguments()[0], argNullInfo) + "[]";
                 if (def == typeof(Nullable<>))
                     return ToNullable(GetTranslatedType(type.GetGenericArguments()[0], argNullInfo));
                 if (def.FullName!.StartsWith("System.ValueTuple"))

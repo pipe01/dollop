@@ -73,21 +73,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
         }, cancellationToken))
         {
-            if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzReleaseGroup", out var mbID))
-                mbID = Guid.Empty;
-
-            var id = item.Id!.Value.ToString();
-
-            yield return new(
-                Id: id,
-                MBReleaseGroupID: (Guid)mbID,
-                Title: item.Name!,
-                Artists: [.. item.Artists!],
-                Year: item.ProductionYear ?? 0,
-                TotalSeconds: ((float)item.RunTimeTicks!) / 10_000_000,
-                SongCount: item.ChildCount!.Value,
-                PrimaryImage: GetImageSet(item)
-            );
+            yield return ParseAlbum(item);
         }
     }
 
@@ -99,10 +85,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
         }, cancellationToken))
         {
-            if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzTrack", out var mbID))
-                mbID = Guid.Empty;
-
-            yield return ToSong(item, (Guid)mbID);
+            yield return ParseSong(item);
         }
     }
 
@@ -114,14 +97,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             c.Fields = [ItemFields.ChildCount];
         }, cancellationToken))
         {
-            yield return new(
-                Id: item.Id!.Value.ToString(),
-                Title: item.Name!,
-                TotalSeconds: ((float)item.RunTimeTicks!) / 10_000_000,
-                SongCount: item.ChildCount!.Value,
-                Overview: item.Overview,
-                PrimaryImage: GetImageSet(item)
-            );
+            yield return ParsePlaylist(item);
         }
     }
 
@@ -134,10 +110,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             c.ParentId = Guid.Parse(containerID);
         }, cancellationToken))
         {
-            if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzTrack", out var mbID))
-                mbID = Guid.Empty;
-
-            yield return ToSong(item, (Guid)mbID);
+            yield return ParseSong(item);
         }
     }
 
@@ -150,27 +123,11 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             c.ParentId = Guid.Parse(playlistID);
         }, cancellationToken))
         {
-            if (!item.ProviderIds!.AdditionalData.TryGetValue("MusicBrainzTrack", out var mbID))
-                mbID = Guid.Empty;
-
             yield return new(
-                Song: ToSong(item, (Guid)mbID),
+                Song: ParseSong(item),
                 ItemID: item.PlaylistItemId!
             );
         }
-    }
-
-    private Song ToSong(BaseItemDto item, Guid mbID)
-    {
-        return new(
-                Id: item.Id!.Value.ToString(),
-                MBTrackID: mbID,
-                Title: item.Name!,
-                Artists: [.. item.Artists!],
-                AlbumID: item.AlbumId.ToString()!,
-                Duration: ((float)item.RunTimeTicks!) / 10_000_000,
-                PrimaryImage: GetImageSet(item)
-            );
     }
 
     private Task DeleteItems(IEnumerable<string> ids, CancellationToken cancellationToken = default)
@@ -199,5 +156,117 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             r.QueryParameters.MaxAudioSampleRate = format.MaxSampleRate;
         });
         return RequestAdapter.SendPrimitiveAsync<Stream>(request, cancellationToken: cancellationToken)!;
+    }
+
+    private const string SectionContinueListening = "continue-listening";
+    private const string SectionMostPlayed = "most-played";
+    private const string SectionRecentlyAdded = "recently-added";
+
+    public async Task<IReadOnlyCollection<ILibraryProvider.HomeScreenSection>> GetHomeScreenSections()
+    {
+        return
+        [
+            new(SectionContinueListening, "Continue listening"),
+            new(SectionMostPlayed, "Most played"),
+            new(SectionRecentlyAdded, "Recently added")
+        ];
+    }
+
+    public async Task<IReadOnlyCollection<LibraryItem>> GetHomeScreenSectionItems(string sectionId, int limit)
+    {
+        return sectionId switch
+        {
+            SectionContinueListening =>
+                [..
+                    (await client.Items.GetAsync(c =>
+                    {
+                        c.QueryParameters.Limit = limit;
+                        c.QueryParameters.IncludeItemTypes = [BaseItemKind.Audio];
+                        c.QueryParameters.SortBy = [ItemSortBy.DatePlayed];
+                        c.QueryParameters.SortOrder = [SortOrder.Descending];
+                        c.QueryParameters.Filters = [ItemFilter.IsPlayed];
+                    }))!.Items!.Select(ParseLibraryItem)
+                ],
+            SectionMostPlayed =>
+                [..
+                    (await client.Items.GetAsync(c =>
+                    {
+                        c.QueryParameters.Limit = limit;
+                        c.QueryParameters.IncludeItemTypes = [BaseItemKind.Playlist, BaseItemKind.MusicAlbum];
+                        c.QueryParameters.SortBy = [ItemSortBy.PlayCount];
+                        c.QueryParameters.SortOrder = [SortOrder.Descending];
+                        c.QueryParameters.Filters = [ItemFilter.IsPlayed];
+                    }))!.Items!.Select(ParseLibraryItem)
+                ],
+            SectionRecentlyAdded =>
+                [..
+                    (await client.Items.Latest.GetAsync(c =>
+                    {
+                        c.QueryParameters.Limit = limit;
+                        c.QueryParameters.IncludeItemTypes = [BaseItemKind.MusicAlbum];
+                    }))!.Select(ParseLibraryItem)
+                ],
+            _ => throw new ArgumentException($"Unknown home screen section ID: {sectionId}", nameof(sectionId)),
+        };
+    }
+
+    private Album ParseAlbum(BaseItemDto item)
+    {
+        var id = item.Id!.Value.ToString();
+
+        Guid mbID = Guid.Empty;
+        if (item.ProviderIds?.AdditionalData.TryGetValue("MusicBrainzReleaseGroup", out var v) == true)
+            mbID = (Guid)v;
+
+        return new(
+            Id: id,
+            MBReleaseGroupID: mbID,
+            Title: item.Name!,
+            Artists: [.. item.Artists!],
+            Year: item.ProductionYear ?? 0,
+            TotalSeconds: ((float)item.RunTimeTicks!) / 10_000_000,
+            SongCount: item.ChildCount ?? 0,
+            PrimaryImage: GetImageSet(item)
+        );
+    }
+
+    private Song ParseSong(BaseItemDto item)
+    {
+        Guid mbID = Guid.Empty;
+        if (item.ProviderIds?.AdditionalData.TryGetValue("MusicBrainzTrack", out var v) == true)
+            mbID = (Guid)v;
+
+        return new(
+            Id: item.Id!.Value.ToString(),
+            MBTrackID: mbID,
+            Title: item.Name!,
+            Artists: [.. item.Artists!],
+            AlbumID: item.AlbumId.ToString()!,
+            Duration: ((float)item.RunTimeTicks!) / 10_000_000,
+            PrimaryImage: GetImageSet(item)
+        );
+    }
+
+    private Playlist ParsePlaylist(BaseItemDto item)
+    {
+        return new(
+            Id: item.Id!.Value.ToString(),
+            Title: item.Name!,
+            TotalSeconds: ((float)item.RunTimeTicks!) / 10_000_000,
+            SongCount: item.ChildCount!.Value,
+            Overview: item.Overview,
+            PrimaryImage: GetImageSet(item)
+        );
+    }
+
+    private LibraryItem ParseLibraryItem(BaseItemDto item)
+    {
+        return item.Type!.Value switch
+        {
+            BaseItemDto_Type.MusicAlbum => ParseAlbum(item),
+            BaseItemDto_Type.Audio => ParseSong(item),
+            BaseItemDto_Type.Playlist => ParsePlaylist(item),
+            _ => throw new ArgumentException($"Unknown library item type: {item.Type}", nameof(item))
+        };
     }
 }

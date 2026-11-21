@@ -1,7 +1,8 @@
 <template>
   <PlaceholderList
-    class="grow"
-    :item-height="itemHeight"
+    class="grow flex-col overflow-y-scroll"
+    orientation="vertical"
+    :item-size="itemHeight"
     :items="allItems"
     :query="searchQuery"
     :filter="filter"

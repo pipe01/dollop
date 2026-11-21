@@ -114,6 +114,10 @@ export type PageWithTotal_Playlist = {
   page: Playlist[];
   total: number;
 }
+export type HomeScreenSection = {
+  id: string;
+  title: string;
+}
 export const LibraryController = {
   reload({abort}: {abort?: AbortSignal} = {}) {
     return call<void>("LibraryController", "Reload", [], abort);
@@ -141,6 +145,12 @@ export const LibraryController = {
   },
   getContainerSongs(containerID: string,{abort}: {abort?: AbortSignal} = {}) {
     return call<Song[]>("LibraryController", "GetContainerSongs", [containerID], abort);
+  },
+  getHomeScreenSections() {
+    return call<HomeScreenSection[]>("LibraryController", "GetHomeScreenSections", []);
+  },
+  getHomeScreenSectionItems(sectionId: string,limit: number,) {
+    return call<(Album | Song | Playlist)[]>("LibraryController", "GetHomeScreenSectionItems", [sectionId,limit]);
   },
   events: mitt<{
     Loaded: boolean,
