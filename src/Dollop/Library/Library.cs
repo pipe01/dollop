@@ -1,8 +1,9 @@
 using Dollop.API;
+using Microsoft.Extensions.Logging;
 
 namespace Dollop.Library;
 
-internal class Library : ILibrary
+internal class Library(ILogger<Library> Logger) : ILibrary
 {
     private readonly Dictionary<string, Album> Albums = [];
     private readonly Dictionary<string, Song> Songs = [];
@@ -23,6 +24,8 @@ internal class Library : ILibrary
     private readonly SemaphoreSlim ReloadLock = new(1, 1);
     public async Task Reload(CancellationToken cancellationToken = default)
     {
+        Logger.LogInformation("Reloading library cache");
+
         await ReloadLock.WaitAsync(cancellationToken);
         try
         {
@@ -121,6 +124,8 @@ internal class Library : ILibrary
 
     public async Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default)
     {
+        Logger.LogInformation("Deleting playlists {}", ids);
+
         await ProviderOrThrow.DeletePlaylists(ids, cancellationToken);
 
         foreach (var id in ids)
