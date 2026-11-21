@@ -27,8 +27,8 @@
                 <FallbackImage :src="item.primaryImage.full" :width="170" :height="170" class="mb-3 rounded-md" />
 
                 <span class="truncate font-medium">{{ item.title }}</span>
-                <span v-if="isAlbum(item)" class="truncate text-sm text-white/75">
-                  {{ item.artists[0] }}
+                <span class="truncate text-sm text-white/75">
+                  {{ (isAlbum(item) || isSong(item)) ? item.artists[0] : "Playlist" }}
                 </span>
               </template>
               <template v-else>
@@ -52,7 +52,7 @@ import { RouterLink } from "vue-router";
 
 import { LibraryController } from "@/rpc.generated";
 import FallbackImage from "@/components/FallbackImage.vue";
-import { isAlbum, linkToItem } from "@/utils";
+import { isAlbum, isSong, linkToItem } from "@/utils";
 import { useEmitterOn } from "@/events";
 import PlaceholderList from "@/components/PlaceholderList.vue";
 

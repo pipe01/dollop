@@ -1,5 +1,5 @@
 <template>
-  <Panel :style="{ width: size + 'px' }" class="relative">
+  <div :style="{ width: size + 'px' }" class="bg-surface relative rounded-lg">
     <slot />
 
     <PanelResizeHandle
@@ -7,13 +7,12 @@
       @resize-start="resizeStartSize = size"
       @resize="onResize"
     />
-  </Panel>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from "vue";
 
-import Panel from "./Panel.vue";
 import PanelResizeHandle from "./PanelResizeHandle.vue";
 
 const props = withDefaults(
