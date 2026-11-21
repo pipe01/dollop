@@ -14,22 +14,24 @@
           <template #item="{ item }">
             <component
               :is="item ? RouterLink : 'div'"
-              class="group relative flex w-48 min-w-0 flex-col rounded-lg p-3"
+              class="group relative block w-48 min-w-0 rounded-lg p-3"
               :class="{ 'cursor-pointer': item }"
               :to="item ? linkToItem(item) : ''"
             >
               <template v-if="item">
                 <!-- Background hover highlight -->
                 <div
-                  class="absolute inset-3 rounded-lg transition-[background-color,inset] duration-200 ease-[cubic-bezier(0.3,0,0,1)] group-hover:inset-0 group-hover:bg-white/5"
+                  class="absolute inset-3 rounded-lg transition-[background-color,inset] duration-200 ease-[cubic-bezier(0.3,0,0,1)] group-hover:inset-0 group-hover:group-not-active:bg-white/5 group-active:bg-black"
                 />
 
-                <FallbackImage :src="item.primaryImage.full" :width="170" :height="170" class="mb-3 rounded-md" />
+                <div class="relative flex flex-col">
+                  <FallbackImage :src="item.primaryImage.full" :width="170" :height="170" class="mb-3 rounded-md" />
 
-                <span class="truncate font-medium">{{ item.title }}</span>
-                <span class="truncate text-sm text-white/75">
-                  {{ isAlbum(item) || isSong(item) ? item.artists[0] : "Playlist" }}
-                </span>
+                  <span class="truncate font-medium">{{ item.title }}</span>
+                  <span class="truncate text-sm text-white/75">
+                    {{ isAlbum(item) || isSong(item) ? item.artists[0] : "Playlist" }}
+                  </span>
+                </div>
               </template>
               <template v-else>
                 <div class="mb-3 size-42.5 animate-pulse rounded-md bg-white/30" />
