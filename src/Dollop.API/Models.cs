@@ -50,3 +50,8 @@ public record Playlist(string Id, string Title, float TotalSeconds, int SongCoun
 /// <param name="Song">The song that this item represents.</param>
 /// <param name="ItemID">The ID of the item in the playlist.</param>
 public record PlaylistItem(Song Song, string ItemID);
+
+/// <summary>
+/// Represents a library item, which can be an album, song, or playlist.
+/// </summary>
+public readonly union LibraryItem(Album, Song, Playlist);

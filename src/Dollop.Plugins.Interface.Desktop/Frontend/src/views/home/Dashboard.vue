@@ -1,11 +1,74 @@
 <template>
-  <div>
-    <h1>Dashboard</h1>
-    <router-link :to="{ name: 'album', params: { id: 'asdasd' } }">Invalid album</router-link>
-    <hr />
+  <div class="flex min-w-0 flex-col gap-4 py-6">
+    <section v-for="(section, sectionIndex) in sections" :key="section.id" class="w-full max-w-full min-w-0">
+      <h2 class="mb-3 ps-8 text-2xl font-bold">{{ section.title }}</h2>
+
+      <div class="w-full min-w-0 scrollbar-none overflow-x-auto">
+        <PlaceholderList
+          class="w-max px-5"
+          :item-size="192"
+          :items="sectionItems[sectionIndex] ?? []"
+          orientation="horizontal"
+          :placeholder-count="sectionItems[sectionIndex] ? 0 : itemsPerRow"
+        >
+          <template #item="{ item }">
+            <div class="group relative flex w-48 min-w-0 flex-col rounded-lg p-3" :class="{ 'cursor-pointer': item }">
+              <template v-if="item">
+                <!-- Background hover highlight -->
+                <div
+                  class="absolute inset-3 rounded-lg transition-[background-color,inset] duration-200 ease-[cubic-bezier(0.3,0,0,1)] group-hover:inset-0 group-hover:bg-white/5"
+                />
+
+                <FallbackImage :src="item.primaryImage.full" :width="170" :height="170" class="mb-3 rounded-md" />
+
+                <span class="truncate font-medium">{{ item.title }}</span>
+                <span v-if="isAlbum(item)" class="truncate text-sm text-white/75">
+                  {{ item.artists[0] }}
+                </span>
+              </template>
+              <template v-else>
+                <div class="mb-3 size-42.5 animate-pulse rounded-md bg-white/30" />
+
+                <div class="mb-1 h-4 w-28 animate-pulse rounded-sm bg-white/30" />
+                <div class="h-4 w-15 animate-pulse rounded-sm bg-white/30" />
+              </template>
+            </div>
+          </template>
+        </PlaceholderList>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-// import { playerAction } from "@commands";
+import { useAsyncState } from "@vueuse/core";
+import { ref, watch } from "vue";
+
+import { LibraryController } from "@/rpc.generated";
+import FallbackImage from "@/components/FallbackImage.vue";
+import { isAlbum } from "@/utils";
+import { useEmitterOn } from "@/events";
+import PlaceholderList from "@/components/PlaceholderList.vue";
+
+const itemsPerRow = 15;
+
+const { state: sections, execute } = useAsyncState(() => LibraryController.getHomeScreenSections(), []);
+
+const sectionItems = ref<Awaited<ReturnType<typeof LibraryController.getHomeScreenSectionItems>>[]>([]);
+
+useEmitterOn("reload", () => {
+  sectionItems.value = [];
+  execute();
+});
+
+watch(sections, (sections) => {
+  console.log("reloaded sections");
+  for (let i = 0; i < sections.length; i++) {
+    const section = sections[i];
+
+    LibraryController.getHomeScreenSectionItems(section.id, itemsPerRow).then((items) => {
+      sectionItems.value[i] = items;
+    });
+  }
+});
 </script>
