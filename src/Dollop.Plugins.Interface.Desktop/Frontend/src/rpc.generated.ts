@@ -67,9 +67,29 @@ export type Connection = {
   name: string;
   icon: string;
 }
+export enum AuthenticationFieldKind {
+  Email = 0,
+  Text = 1,
+  Password = 2,
+  Number = 3,
+}
+export type AuthenticationField = {
+  id: string;
+  kind: AuthenticationFieldKind;
+  label: string;
+  required: boolean;
+}
+export type ConnectionAuthenticationMethod = {
+  id: string;
+  name: string;
+  fields: AuthenticationField[];
+}
 export const ConnectionController = {
   getAvailableConnections() {
     return call<Connection[]>("ConnectionController", "GetAvailableConnections", []);
+  },
+  getConnectionAuthenticationMethods(connectionID: string,) {
+    return call<ConnectionAuthenticationMethod[]>("ConnectionController", "GetConnectionAuthenticationMethods", [connectionID]);
   },
   pingURL(connectionID: string,url: string,) {
     return call<boolean>("ConnectionController", "PingURL", [connectionID,url]);
@@ -77,8 +97,8 @@ export const ConnectionController = {
   checkSavedAuth() {
     return call<(string | null)>("ConnectionController", "CheckSavedAuth", []);
   },
-  logIn(connectionID: string,baseUrl: string,username: string,password: string,) {
-    return call<boolean>("ConnectionController", "LogIn", [connectionID,baseUrl,username,password]);
+  logIn(connectionID: string,baseUrl: string,authMethodId: string,fieldValues: Record<string, (string | null)>,) {
+    return call<boolean>("ConnectionController", "LogIn", [connectionID,baseUrl,authMethodId,fieldValues]);
   },
   logOut() {
     return call<void>("ConnectionController", "LogOut", []);

@@ -51,7 +51,18 @@
           </SelectPortal>
         </SelectRoot>
 
-        <label for="baseUrl" class="mb-1 text-sm font-semibold"> Base URL </label>
+        <template v-if="availableMethods && availableMethods.length > 1">
+          <label for="authMethod" class="mb-1 text-sm font-semibold">Authentication method</label>
+          <select
+            name="authMethod"
+            class="border-muted mb-3 w-full appearance-none rounded-sm border p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
+            v-model="authMethodId"
+          >
+            <option v-for="method in availableMethods" :value="method.id">{{ method.name }}</option>
+          </select>
+        </template>
+
+        <label for="baseUrl" class="mb-1 text-sm font-semibold">Base URL</label>
         <div class="relative mb-3">
           <input
             type="text"
@@ -71,22 +82,16 @@
           />
         </div>
 
-        <label for="username" class="mb-1 text-sm font-semibold">Username</label>
-        <input
-          type="text"
-          id="username"
-          v-model="username"
-          required
-          class="border-muted mb-3 rounded-sm border p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
-        />
-
-        <label for="password" class="mb-1 text-sm font-semibold">Password</label>
-        <input
-          type="password"
-          id="password"
-          v-model="password"
-          class="border-muted mb-3 rounded-sm border p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
-        />
+        <template v-for="field in chosenAuthMethod?.fields">
+          <label :for="field.id" class="mb-1 text-sm font-semibold">{{field.label}}</label>
+          <input
+            :type="fieldKindToInputType(field.kind)"
+            :id="field.id"
+            v-model="fields[field.id]"
+            :required="field.required ? true : undefined"
+            class="border-muted mb-3 rounded-sm border p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
+          />
+        </template>
 
         <button
           type="submit"
@@ -101,15 +106,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import debounce from "lodash/debounce";
 import { AlertCircle, CheckCircle } from "@boxicons/vue";
 
-import { useAppStore } from "../state/app.ts";
 import { emitter } from "@/events.ts";
-import { ConnectionController } from "@/rpc.generated.ts";
-import { useAsyncState } from "@vueuse/core";
+import { AuthenticationFieldKind, ConnectionController } from "@/rpc.generated.ts";
+import { computedAsync, useAsyncState } from "@vueuse/core";
 import {
   SelectContent,
   SelectIcon,
@@ -130,24 +134,50 @@ const isLoading = ref(false);
 const error = ref<string>();
 
 const connectionId = ref("");
+const authMethodId = ref("");
 const baseUrl = ref("");
-const username = ref("");
-const password = ref("");
+const fields = ref<Record<string, string | null>>({});
 
 const urlIsValid = ref<boolean | null>(null);
 
-const appState = useAppStore();
-
-const { state: availableConnections } = useAsyncState(() => ConnectionController.getAvailableConnections(), null, {
+const { state: availableConnections } = useAsyncState(() => ConnectionController.getAvailableConnections(), [], {
   onSuccess(data) {
     connectionId.value = data![0].id;
   },
 });
 
+const availableMethods = computedAsync(async () => {
+  if (!connectionId.value) return null;
+
+  try {
+    return await ConnectionController.getConnectionAuthenticationMethods(connectionId.value);
+  } catch (e) {
+    console.warn("failed to get available connection methods", e);
+    return null;
+  }
+});
+watch(availableMethods, methods => authMethodId.value = methods?.[0].id ?? "");
+
+const chosenAuthMethod = computed(() => availableMethods.value?.find(m => m.id == authMethodId.value));
+watch(chosenAuthMethod, method => {
+  if (method)
+    fields.value = Object.fromEntries(method.fields.map(f => [f.id, ""]));
+});
+
+function fieldKindToInputType(fieldType: AuthenticationFieldKind) {
+  switch (fieldType) {
+    case AuthenticationFieldKind.Password:
+      return "password";
+    case AuthenticationFieldKind.Number:
+      return "number";
+    default:
+      return "text";
+  }
+}
+
 ConnectionController.checkSavedAuth()
   .then((baseUrl) => {
     if (baseUrl) {
-      appState.baseUrl = baseUrl;
       router.replace(typeof redirect === "string" ? redirect : "/");
     } else {
       isCheckingStored.value = false;
@@ -190,8 +220,7 @@ async function onSubmit() {
   isLoading.value = true;
 
   try {
-    await ConnectionController.logIn(connectionId.value, baseUrl.value, username.value, password.value);
-    appState.baseUrl = baseUrl.value;
+    await ConnectionController.logIn(connectionId.value, baseUrl.value, authMethodId.value, fields.value);
 
     router.replace({ name: "dashboard" });
   } catch (e: any) {

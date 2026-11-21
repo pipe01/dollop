@@ -26,6 +26,20 @@ class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvider Log
         return (apiClient, requestAdapter);
     }
 
+    private const string AuthMethodWithPassword = "with-password";
+    private const string AuthFieldUsername = "username";
+    private const string AuthFieldPassword = "password";
+
+    public IReadOnlyCollection<ConnectionAuthenticationMethod> GetConnectionAuthenticationMethods()
+    {
+        return [
+            new(AuthMethodWithPassword, "Username and password", [
+                new(AuthFieldUsername, AuthenticationFieldKind.Text, "Username", true),
+                new(AuthFieldPassword, AuthenticationFieldKind.Password, "Password", false),
+            ]),
+        ];
+    }
+
     public async Task<bool> CheckURLAsync(string url, CancellationToken cancellationToken = default)
     {
         Logger.LogDebug("Checking Jellyfin server at {}", url);
@@ -44,8 +58,16 @@ class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvider Log
         }
     }
 
-    public async Task<string> GetAuthTokenAsync(string url, string username, string password, CancellationToken cancellationToken = default)
+    public async Task<string> GetAuthTokenAsync(string url, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues, CancellationToken cancellationToken = default)
     {
+        if (authMethodId != AuthMethodWithPassword)
+            throw new InvalidAuthMethodException(authMethodId);
+
+        if (!fieldValues.TryGetValue(AuthFieldUsername, out var username))
+            throw new MissingAuthFieldException(AuthFieldUsername);
+        if (!fieldValues.TryGetValue(AuthFieldPassword, out var password))
+            throw new MissingAuthFieldException(AuthFieldPassword);
+
         Logger.LogDebug("Logging into Jellyfin server at {}", url);
 
         var (client, _) = GetClient(url, null);
