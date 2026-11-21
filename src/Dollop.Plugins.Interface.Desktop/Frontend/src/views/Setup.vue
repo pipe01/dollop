@@ -148,7 +148,7 @@ ConnectionController.checkSavedAuth()
   .then((baseUrl) => {
     if (baseUrl) {
       appState.baseUrl = baseUrl;
-      router.replace(typeof redirect === "string" ? redirect : "/home");
+      router.replace(typeof redirect === "string" ? redirect : "/");
     } else {
       isCheckingStored.value = false;
     }

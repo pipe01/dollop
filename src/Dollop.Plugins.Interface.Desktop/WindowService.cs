@@ -40,9 +40,9 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
 #if RELEASE
                 .EnableContextMenu(false)
                 .RegisterCustomSchemeHandler("app", CustomSchemeHandler)
-                .SetStartPageUrl("app://dollop")
+                .SetStartPageUrl("app://dollop/setup")
 #else
-                .SetStartPageUrl("http://localhost:1420")
+                .SetStartPageUrl("http://localhost:1420/setup")
 #endif
                 .Build();
 

@@ -1,7 +1,7 @@
 <template>
   <div class="grid h-full w-full grid-cols-[auto_1fr_auto]">
     <div class="flex items-center ps-4">
-      <router-link :to="{ name: 'dashboard' }">
+      <router-link :to="{ name: 'home' }">
         <img src="../../public/icon.svg" width="45" height="45" />
       </router-link>
     </div>
