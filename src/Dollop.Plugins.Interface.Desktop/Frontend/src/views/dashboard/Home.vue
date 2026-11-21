@@ -58,17 +58,19 @@ import PlaceholderList from "@/components/PlaceholderList.vue";
 
 const itemsPerRow = 15;
 
-const { state: sections, execute } = useAsyncState(() => LibraryController.getHomeScreenSections(), []);
+const { state: sections } = useAsyncState(() => LibraryController.getHomeScreenSections(), []);
 
 const sectionItems = ref<Awaited<ReturnType<typeof LibraryController.getHomeScreenSectionItems>>[]>([]);
 
-useEmitterOn("reload", () => {
+useEmitterOn("reload", async () => {
   sectionItems.value = [];
-  execute();
+
+  // Don't re-execute the useAsyncState because that will momentarily make the sections array empty,
+  // messing with the scroll state.
+  sections.value = await LibraryController.getHomeScreenSections();
 });
 
 watch(sections, (sections) => {
-  console.log("reloaded sections");
   for (let i = 0; i < sections.length; i++) {
     const section = sections[i];
 
