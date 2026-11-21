@@ -3,7 +3,7 @@
     <DialogPortal>
       <DialogOverlay class="fixed inset-0 z-30 bg-black/70" />
       <DialogContent class="fixed inset-0 z-31 grid items-center justify-center" @escapeKeyDown.prevent="closeDialog">
-        <form class="color-white relative w-120 rounded-lg bg-surface-raised p-5 pt-4 outline-0" @submit.prevent="save">
+        <form class="color-white bg-surface-raised relative w-120 rounded-lg p-5 pt-4 outline-0" @submit.prevent="save">
           <DialogTitle class="mb-5 text-2xl font-bold">Edit details</DialogTitle>
 
           <button
@@ -20,10 +20,7 @@
 
           <div class="grid grid-cols-[auto_1fr] grid-rows-[auto_1fr] gap-4">
             <div class="relative row-span-2 size-45 shadow-xl/50">
-              <FallbackImage
-                :src="pickedImage?.blobUrl ?? playlist.primaryImage.full"
-                class="size-full object-cover"
-              />
+              <FallbackImage :src="pickedImage?.blobUrl ?? playlist.primaryImage.full" class="size-full object-cover" />
 
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center not-hover:opacity-0 hover:bg-black/70"
@@ -36,13 +33,13 @@
 
             <input
               type="text"
-              class="rounded-sm bg-control p-2 text-sm"
+              class="bg-control rounded-sm p-2 text-sm"
               placeholder="Add a name"
               v-model="pickedTitle"
             />
 
             <textarea
-              class="rounded-sm bg-control p-2 text-sm"
+              class="bg-control rounded-sm p-2 text-sm"
               v-model="pickedOverview"
               placeholder="Add an optional overview"
             ></textarea>

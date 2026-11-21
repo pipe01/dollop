@@ -14,7 +14,7 @@
     </div>
 
     <div class="flex min-w-0 flex-col">
-      <p class="truncate text-sm font-semibold group-data-playing:text-brand-600">
+      <p class="group-data-playing:text-brand-600 truncate text-sm font-semibold">
         <MatchHighlighter :text="item.title" :query="searchQuery" />
       </p>
       <p class="truncate text-sm text-white/75">

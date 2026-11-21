@@ -5,7 +5,7 @@
     </ContextMenuTrigger>
 
     <ContextMenuPortal>
-      <ContextMenuContent class="min-w-60 rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black">
+      <ContextMenuContent class="bg-surface-raised min-w-60 rounded-sm p-1 text-sm shadow-lg shadow-black">
         <ContextMenuItem
           class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
           @select="showDeleteDialog = true"
@@ -29,9 +29,9 @@
           </p>
 
           <div class="mt-6 flex justify-end gap-3">
-            <AlertDialogCancel class="cursor-pointer py-1 font-bold outline-0 hover:not-active:scale-103"
-              >Cancel</AlertDialogCancel
-            >
+            <AlertDialogCancel class="cursor-pointer py-1 font-bold outline-0 hover:not-active:scale-103">
+              Cancel
+            </AlertDialogCancel>
 
             <AlertDialogAction
               class="cursor-pointer rounded-full bg-red-600 px-7 py-2 font-bold text-white hover:not-active:scale-103 active:bg-red-800"

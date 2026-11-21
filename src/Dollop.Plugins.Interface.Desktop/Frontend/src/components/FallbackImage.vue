@@ -12,7 +12,7 @@
   <div
     v-else
     v-bind="$attrs"
-    class="grid items-center justify-center bg-surface-raised"
+    class="bg-surface-raised grid items-center justify-center"
     :style="{ width: width + 'px', height: height + 'px' }"
   >
     <Music class="opacity-50" :width="width ? width * iconSize : 64" :height="height ? height * iconSize : 64" />

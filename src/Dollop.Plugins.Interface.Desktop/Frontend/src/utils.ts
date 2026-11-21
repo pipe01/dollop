@@ -93,12 +93,9 @@ export function useEvent<T extends Record<EventType, unknown>, Event extends key
 }
 
 export function linkToItem(item: JellyfinItem): RouteLocationRaw {
-  if (isAlbum(item))
-    return { name: "album", params: { id: item.id } };
-  if (isSong(item))
-    return { name: "album", params: { id: item.albumID } }; // TODO: link to album with song selected
-  if (isPlaylist(item))
-    return { name: "playlist", params: { id: item.id } };
+  if (isAlbum(item)) return { name: "album", params: { id: item.id } };
+  if (isSong(item)) return { name: "album", params: { id: item.albumID } }; // TODO: link to album with song selected
+  if (isPlaylist(item)) return { name: "playlist", params: { id: item.id } };
 
   throw new Error(`Unknown item type: ${JSON.stringify(item)}`);
 }
