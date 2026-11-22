@@ -6,6 +6,10 @@ export enum LoopMode {
   Song = 1,
   All = 2,
 }
+export type ShortArtist = {
+  id: string;
+  name: string;
+}
 export type ImageSet = {
   full?: string;
   thumbnail?: string;
@@ -14,7 +18,7 @@ export type Song = {
   id: string;
   mbTrackID: string;
   title: string;
-  artists: string[];
+  artists: ShortArtist[];
   albumID: string;
   duration: number;
   primaryImage: ImageSet;
@@ -108,7 +112,7 @@ export type Album = {
   id: string;
   mbReleaseGroupID: string;
   title: string;
-  artists: string[];
+  artists: ShortArtist[];
   year: number;
   totalSeconds: number;
   songCount: number;
@@ -120,6 +124,11 @@ export type Playlist = {
   totalSeconds: number;
   songCount: number;
   overview?: string;
+  primaryImage: ImageSet;
+}
+export type Artist = {
+  id: string;
+  name: string;
   primaryImage: ImageSet;
 }
 export type PageWithTotal_Album = {
@@ -150,6 +159,9 @@ export const LibraryController = {
   },
   lookupPlaylist(id: string,{abort}: {abort?: AbortSignal} = {}) {
     return call<(Playlist | null)>("LibraryController", "LookupPlaylist", [id], abort);
+  },
+  lookupArtist(id: string,{abort}: {abort?: AbortSignal} = {}) {
+    return call<(Artist | null)>("LibraryController", "LookupArtist", [id], abort);
   },
   deletePlaylists(ids: string[],{abort}: {abort?: AbortSignal} = {}) {
     return call<void>("LibraryController", "DeletePlaylists", [ids], abort);

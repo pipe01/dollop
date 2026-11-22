@@ -57,7 +57,7 @@
               </router-link>
             </p>
             <p class="truncate text-sm opacity-60">
-              {{ app.playerState.song.artists.join(", ") }}
+              <ArtistNameList :artists="app.playerState.song.artists" />
             </p>
           </div>
         </div>
@@ -118,6 +118,7 @@ import { LibraryController, LoopMode, PlaybackStatus, PlayerController } from "@
 import Queue from "./sidebar/Queue.vue";
 import NowPlaying from "./sidebar/NowPlaying.vue";
 import FallbackImage from "@/components/FallbackImage.vue";
+import ArtistNameList from "@/components/ArtistNameList.vue";
 
 const app = useAppStore();
 

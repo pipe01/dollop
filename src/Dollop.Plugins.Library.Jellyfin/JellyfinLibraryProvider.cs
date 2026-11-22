@@ -101,6 +101,18 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         }
     }
 
+    public async IAsyncEnumerable<Artist> GetAllArtists([EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        await foreach (var item in GetPagedAsync("all artists", c =>
+        {
+            c.IncludeItemTypes = [BaseItemKind.MusicArtist];
+            c.Fields = [ItemFields.ProviderIds];
+        }, cancellationToken))
+        {
+            yield return ParseArtist(item);
+        }
+    }
+
     public async IAsyncEnumerable<Song> GetContainerSongs(string containerID, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         await foreach (var item in GetPagedAsync($"container {containerID} songs", c =>
@@ -222,7 +234,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             Id: id,
             MBReleaseGroupID: mbID,
             Title: item.Name!,
-            Artists: [.. item.Artists!],
+            Artists: ParseShortArtists(item.ArtistItems),
             Year: item.ProductionYear ?? 0,
             TotalSeconds: ((float)item.RunTimeTicks!) / 10_000_000,
             SongCount: item.ChildCount ?? 0,
@@ -240,7 +252,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             Id: item.Id!.Value.ToString(),
             MBTrackID: mbID,
             Title: item.Name!,
-            Artists: [.. item.Artists!],
+            Artists: ParseShortArtists(item.ArtistItems),
             AlbumID: item.AlbumId.ToString()!,
             Duration: ((float)item.RunTimeTicks!) / 10_000_000,
             PrimaryImage: GetImageSet(item)
@@ -257,6 +269,23 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             Overview: item.Overview,
             PrimaryImage: GetImageSet(item)
         );
+    }
+
+    private Artist ParseArtist(BaseItemDto item)
+    {
+        return new(
+            Id: item.Id!.Value.ToString(),
+            Name: item.Name!,
+            PrimaryImage: GetImageSet(item)
+        );
+    }
+
+    private static ShortArtist[] ParseShortArtists(IEnumerable<NameGuidPair>? pairs)
+    {
+        if (pairs == null)
+            return [];
+
+        return [.. pairs.Select(p => new ShortArtist(p.Id!.Value.ToString(), p.Name!))];
     }
 
     private LibraryItem ParseLibraryItem(BaseItemDto item)

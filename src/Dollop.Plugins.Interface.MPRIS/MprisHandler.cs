@@ -206,7 +206,7 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
             ["mpris:length"] = (long)(state.Song.Duration * 1_000_000),
             ["xesam:title"] = state.Song.Title,
             ["xesam:album"] = songAlbum?.Title ?? "Unknown",
-            ["xesam:artist"] = VariantValue.Array(state.Song.Artists),
+            ["xesam:artist"] = VariantValue.Array(state.Song.Artists.Select(a => a.Name).ToArray()),
             ["mpris:artUrl"] = state.Song.PrimaryImage.Full ?? "",
         };
 

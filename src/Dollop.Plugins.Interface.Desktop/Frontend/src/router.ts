@@ -21,6 +21,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import("@/views/dashboard/Container.vue"),
         props: (r) => ({ id: r.params.id, kind: ItemKind.Playlist }),
       },
+      {
+        path: "Artist/:id",
+        name: "artist",
+        component: () => import("@/views/dashboard/Artist.vue"),
+        props: true,
+      },
     ],
   },
 ];

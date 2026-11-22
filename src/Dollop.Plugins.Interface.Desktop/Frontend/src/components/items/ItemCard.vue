@@ -29,7 +29,8 @@
 
         <span class="truncate font-medium">{{ item.title }}</span>
         <span class="truncate text-sm text-white/75">
-          {{ isAlbum(item) || isSong(item) ? item.artists[0] : "Playlist" }}
+          <ArtistNameList v-if="isAlbum(item) || isSong(item)" :artists="item.artists" />
+          <span v-else>Playlist</span>
         </span>
       </div>
     </template>
@@ -48,6 +49,7 @@ import { isAlbum, isSong, linkToItem, type LibraryItem } from "@/utils";
 import { LibraryController, PlayerController } from "@/rpc.generated";
 import FallbackImage from "../FallbackImage.vue";
 import { Play } from "@boxicons/vue";
+import ArtistNameList from "../ArtistNameList.vue";
 
 const props = defineProps<{
   item: LibraryItem | null;
