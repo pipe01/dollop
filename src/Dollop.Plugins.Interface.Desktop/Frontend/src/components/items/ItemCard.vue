@@ -35,9 +35,9 @@
       </div>
     </template>
     <template v-else>
-      <div class="mb-3 size-42.5 animate-pulse rounded-md bg-white/30" />
+      <div class="mb-4 size-42.5 animate-pulse rounded-md bg-white/30" />
 
-      <div class="mb-1 h-4 w-28 animate-pulse rounded-sm bg-white/30" />
+      <div class="mb-2 h-4 w-28 animate-pulse rounded-sm bg-white/30" />
       <div class="h-4 w-15 animate-pulse rounded-sm bg-white/30" />
     </template>
   </component>
