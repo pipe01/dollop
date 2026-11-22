@@ -7,5 +7,4 @@
     <Project Path="src/Dollop.Plugins.Library.Jellyfin/Dollop.Plugins.Library.Jellyfin.csproj" />
     <Project Path="src/Dollop/Dollop.csproj" />
   </Folder>
-  <Folder Name="/src/Dollop.Plugins.Interface.Desktop/" />
 </Solution>
