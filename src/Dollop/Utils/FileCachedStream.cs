@@ -17,7 +17,7 @@ public class FileCachedStream : Stream
 
     public override long Position { get => Reader.Position; set => Seek(value, SeekOrigin.Begin); }
 
-    private bool DownloadEnded, DownloadCompleted;
+    private bool DownloadEnded, DownloadCompleted, RenamedFile;
     private readonly Lock CompletionLock = new();
 
     private readonly Stream Inner;
@@ -59,6 +59,8 @@ public class FileCachedStream : Stream
 
             if (!DownloadCompleted)
                 File.Delete(Reader.Name);
+            else if (!RenamedFile)
+                File.Move(Reader.Name, FinalPath);
         }
 
         base.Dispose(disposing);
@@ -78,7 +80,17 @@ public class FileCachedStream : Stream
                     {
                         DownloadCompleted = true;
                         DownloadEnded = true;
-                        File.Move(Reader.Name, FinalPath);
+
+                        try
+                        {
+                            File.Move(Reader.Name, FinalPath);
+                            RenamedFile = true;
+                        }
+                        catch (Exception)
+                        {
+                            // Moving the file will fail on Windows because it's still open by the reader,
+                            // so we instead defer the move to when the stream is disposed.
+                        }
                     }
                     break;
                 }
