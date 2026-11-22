@@ -105,7 +105,7 @@ function filter(item: SongContainer, query?: string) {
   return (
     !query ||
     item.title.toLowerCase().includes(query) ||
-    (isAlbum(item) && item.artists.some((r) => r.toLowerCase().includes(query)))
+    (isAlbum(item) && item.artists.some((r) => r.name.toLowerCase().includes(query)))
   );
 }
 </script>

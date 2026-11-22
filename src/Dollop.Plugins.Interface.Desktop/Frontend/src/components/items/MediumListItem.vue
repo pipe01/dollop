@@ -18,7 +18,10 @@
         <MatchHighlighter :text="item.title" :query="searchQuery" />
       </p>
       <p class="truncate text-sm text-white/75">
-        <MatchHighlighter :text="'artists' in item ? item.artists.join(', ') : 'Playlist'" :query="searchQuery" />
+        <MatchHighlighter
+          :text="'artists' in item ? item.artists.map((a) => a.name).join(', ') : 'Playlist'"
+          :query="searchQuery"
+        />
       </p>
     </div>
   </div>

@@ -27,6 +27,11 @@ public interface ILibrary
     IReadOnlyCollection<Playlist> AllPlaylists { get; }
 
     /// <summary>
+    /// Gets a collection of all artists in the library.
+    /// </summary>
+    IReadOnlyCollection<Artist> AllArtists { get; }
+
+    /// <summary>
     /// Reloads all cached data. This will clear all cached data and repopulate it from the provider.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token to use.</param>
@@ -64,6 +69,15 @@ public interface ILibrary
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>The playlist if found, otherwise null.</returns>
     Task<Playlist?> LookupPlaylist(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Looks up an artist by ID. Returns null if the item is not found.
+    /// Returns a cached object if the artist has already been loaded, otherwise it will fetch the artist from the provider.
+    /// </summary>
+    /// <param name="id">The ID of the artist to look up.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The artist if found, otherwise null.</returns>
+    Task<Artist?> LookupArtist(string id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the songs in a container, i.e. an album or a playlist.

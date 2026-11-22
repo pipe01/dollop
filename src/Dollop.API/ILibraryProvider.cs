@@ -34,6 +34,13 @@ public interface ILibraryProvider
     IAsyncEnumerable<Playlist> GetAllPlaylists(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets all artists in the library.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>An async enumerable that yields all artists in the library.</returns>
+    IAsyncEnumerable<Artist> GetAllArtists(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets all songs in a container.
     /// </summary>
     /// <remarks>A container is any item that can contain songs, e.g. an album or a playlist</remarks>

@@ -40,7 +40,7 @@
 
         <h3 v-if="!loadingContainer && container" class="ms-1 mt-2 text-sm">
           <template v-if="isAlbum(container)">
-            <span class="font-bold">{{ container.artists.join(", ") }}</span>
+            <ArtistNameList class="font-bold" :artists="container.artists" />
           </template>
           <span class="font-semibold opacity-70">
             <template v-if="isAlbum(container)"> • {{ container.year }} • </template>
@@ -116,7 +116,9 @@
                     <p class="group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300">
                       {{ songs[i - 1].title }}
                     </p>
-                    <p class="text-sm text-white/70">{{ songs[i - 1].artists.join(", ") }}</p>
+                    <p class="text-sm text-white/70">
+                      <ArtistNameList :artists="songs[i - 1].artists" />
+                    </p>
                   </div>
                 </div>
               </template>
@@ -233,6 +235,7 @@ import { useAppStore } from "@/state/app";
 import { emitter, useEmitterOn } from "@/events";
 import FallbackImage from "@/components/FallbackImage.vue";
 import { LibraryController, PlayerController, SongQueueController, type Playlist } from "@/rpc.generated";
+import ArtistNameList from "@/components/ArtistNameList.vue";
 
 const props = defineProps<{
   id: string;
@@ -446,7 +449,9 @@ function onDragStart(e: DragEvent, index: number) {
 
   const song = songs.value![index];
   const tooltip =
-    selectedSongIndices.size == 1 ? `${song.title} • ${song.artists[0]}` : `${selectedSongIndices.size} items`;
+    selectedSongIndices.size == 1
+      ? `${song.title} • ${song.artists.map((a) => a.name)[0]}`
+      : `${selectedSongIndices.size} items`;
   e.dataTransfer?.items.add(tooltip, "text/plain");
 
   const preview = document.createElement("div");

@@ -8,12 +8,14 @@ internal class Library(ILogger<Library> Logger) : ILibrary
     private readonly Dictionary<string, Album> Albums = [];
     private readonly Dictionary<string, Song> Songs = [];
     private readonly Dictionary<string, Playlist> Playlists = [];
+    private readonly Dictionary<string, Artist> Artists = [];
     private readonly Dictionary<string, Song[]> ContainerSongs = [];
     private readonly Dictionary<string, Song[]> PlaylistItems = [];
 
     public IReadOnlyCollection<Album> AllAlbums => Albums.Values;
     public IReadOnlyCollection<Song> AllSongs => Songs.Values;
     public IReadOnlyCollection<Playlist> AllPlaylists => Playlists.Values;
+    public IReadOnlyCollection<Artist> AllArtists => Artists.Values;
 
     public ILibraryProvider? Provider { get; set; }
 
@@ -30,7 +32,7 @@ internal class Library(ILogger<Library> Logger) : ILibrary
         try
         {
             IsLoaded = false;
-            await Task.WhenAll(ReloadAlbums(), ReloadSongs(), ReloadPlaylists());
+            await Task.WhenAll(ReloadAlbums(), ReloadSongs(), ReloadPlaylists(), ReloadArtists());
             IsLoaded = true;
         }
         finally
@@ -62,6 +64,14 @@ internal class Library(ILogger<Library> Logger) : ILibrary
             await foreach (var playlist in ProviderOrThrow.GetAllPlaylists(cancellationToken))
             {
                 Playlists.Add(playlist.Id, playlist);
+            }
+        }
+        async Task ReloadArtists()
+        {
+            Artists.Clear();
+            await foreach (var artist in ProviderOrThrow.GetAllArtists(cancellationToken))
+            {
+                Artists.Add(artist.Id, artist);
             }
         }
     }
@@ -107,6 +117,11 @@ internal class Library(ILogger<Library> Logger) : ILibrary
     {
         await WaitForLoad(cancellationToken);
         return Playlists.GetValueOrDefault(id);
+    }
+    public async Task<Artist?> LookupArtist(string id, CancellationToken cancellationToken = default)
+    {
+        await WaitForLoad(cancellationToken);
+        return Artists.GetValueOrDefault(id);
     }
 
     public async Task<IReadOnlyList<Song>> GetContainerSongs(string containerID, CancellationToken cancellationToken = default)

@@ -8,6 +8,13 @@ namespace Dollop.API;
 public record ImageSet(string? Full, string? Thumbnail);
 
 /// <summary>
+/// Represents an artist as an id-name pair.
+/// </summary>
+/// <param name="Id">The ID of the artist.</param>
+/// <param name="Name">The name of the artist.</param>
+public record ShortArtist(string Id, string Name);
+
+/// <summary>
 /// Represents an album in the library.
 /// </summary>
 /// <param name="Id">The ID of the album within its library.</param>
@@ -18,7 +25,7 @@ public record ImageSet(string? Full, string? Thumbnail);
 /// <param name="TotalSeconds">The total duration of the album in seconds.</param>
 /// <param name="SongCount">The number of songs in the album.</param>
 /// <param name="PrimaryImage">The primary image for the album.</param>
-public record Album(string Id, Guid MBReleaseGroupID, string Title, string[] Artists, int Year, float TotalSeconds, int SongCount, ImageSet PrimaryImage);
+public record Album(string Id, Guid MBReleaseGroupID, string Title, ShortArtist[] Artists, int Year, float TotalSeconds, int SongCount, ImageSet PrimaryImage);
 
 /// <summary>
 /// Represents a song in the library.
@@ -30,7 +37,7 @@ public record Album(string Id, Guid MBReleaseGroupID, string Title, string[] Art
 /// <param name="AlbumID">The ID of the album to which the song belongs.</param>
 /// <param name="Duration">The duration of the song in seconds.</param>
 /// <param name="PrimaryImage">The primary image for the song.</param>
-public record Song(string Id, Guid MBTrackID, string Title, string[] Artists, string AlbumID, float Duration, ImageSet PrimaryImage);
+public record Song(string Id, Guid MBTrackID, string Title, ShortArtist[] Artists, string AlbumID, float Duration, ImageSet PrimaryImage);
 
 /// <summary>
 /// Represents a playlist in the library.
@@ -42,6 +49,14 @@ public record Song(string Id, Guid MBTrackID, string Title, string[] Artists, st
 /// <param name="Overview">A brief user-editable overview of the playlist.</param>
 /// <param name="PrimaryImage">The primary image for the playlist.</param>
 public record Playlist(string Id, string Title, float TotalSeconds, int SongCount, string? Overview, ImageSet PrimaryImage);
+
+/// <summary>
+/// Represents an artist in the library.
+/// </summary>
+/// <param name="Id">The ID of the artist within its library.</param>
+/// <param name="Name">The name of the artist.</param>
+/// <param name="PrimaryImage">The primary image of the artist.</param>
+public record Artist(string Id, string Name, ImageSet PrimaryImage);
 
 /// <summary>
 /// Represents an item in a playlist, which consists of a song and its associated item ID.
