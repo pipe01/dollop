@@ -166,9 +166,9 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
     {
         return
         [
-            new(SectionContinueListening, "Continue listening"),
             new(SectionMostPlayed, "Most played"),
-            new(SectionRecentlyAdded, "Recently added")
+            new(SectionRecentlyAdded, "Recently added"),
+            new(SectionContinueListening, "Continue listening"),
         ];
     }
 
