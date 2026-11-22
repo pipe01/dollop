@@ -63,6 +63,7 @@ class JellyfinInterface(IPlayer Player, ILibrary Library, ILogger<JellyfinInterf
                         }, cancellationToken: ct);
                     }
                 }
+                catch (TaskCanceledException) { }
                 catch (Exception e)
                 {
                     Logger.LogWarning(e, "Failed to send playback status to Jellyfin");
