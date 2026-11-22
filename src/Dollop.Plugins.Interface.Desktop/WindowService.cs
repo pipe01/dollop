@@ -17,6 +17,8 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
                 .SetBackgroundColor("#000000")
                 .SetTitle("Dollop")
                 .SetSize(1024, 720)
+                .SetMinWidth(550)
+                .SetMinHeight(400)
                 .RegisterWebMessagePostHandler("rpc", (_, message) =>
                 {
                     if (message == null)
