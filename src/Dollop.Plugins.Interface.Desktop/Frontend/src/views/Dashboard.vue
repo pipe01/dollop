@@ -1,7 +1,7 @@
 <template>
   <div class="animate-appear-down grid size-full h-screen w-screen grid-rows-[64px_1fr_88px] px-2">
     <div>
-      <HomeTopBar />
+      <DashboardTopBar />
     </div>
 
     <div class="flex min-h-0 min-w-0 gap-2">
@@ -12,7 +12,7 @@
         :starting-size="300"
         class="flex min-h-0 shrink-0 flex-col p-2 contain-layout contain-size"
       >
-        <HomeSidebar />
+        <DashboardSidebar />
       </ResizablePanel>
 
       <div class="bg-surface relative grow overflow-y-auto rounded-lg" ref="centerPanel">
@@ -106,10 +106,10 @@ import { Queue as QueueIcon, VolumeFull } from "@boxicons/vue";
 import { useSubscription } from "@vueuse/rxjs";
 
 import ResizablePanel from "@/components/ResizablePanel.vue";
-import HomeTopBar from "@/components/HomeTopBar.vue";
+import DashboardTopBar from "@/components/DashboardTopBar.vue";
 import PlayerControlBar from "@/components/PlayerControlBar.vue";
 import Slider from "@/components/Slider.vue";
-import HomeSidebar from "@/components/HomeSidebar.vue";
+import DashboardSidebar from "@/components/DashboardSidebar.vue";
 
 import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
