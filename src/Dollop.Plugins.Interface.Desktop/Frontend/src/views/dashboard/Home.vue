@@ -25,7 +25,20 @@
                 />
 
                 <div class="relative flex flex-col">
-                  <FallbackImage :src="item.primaryImage.full" :width="170" :height="170" class="mb-3 rounded-md" />
+                  <div class="relative mb-3">
+                    <FallbackImage :src="item.primaryImage.full" :width="170" :height="170" class="rounded-md" />
+
+                    <div
+                      class="absolute right-2 bottom-0 transition-[opacity,bottom] duration-300 not-group-hover:opacity-0 group-hover:bottom-2"
+                    >
+                      <button
+                        class="bg-brand-500 hover:not-active:bg-brand-400 active:bg-brand-600 cursor-pointer rounded-full p-2.5 shadow-lg/70 transition-[background-color,transform] duration-100 hover:not-active:scale-103"
+                        @click.prevent="playItem(item)"
+                      >
+                        <Play pack="filled" class="text-black" />
+                      </button>
+                    </div>
+                  </div>
 
                   <span class="truncate font-medium">{{ item.title }}</span>
                   <span class="truncate text-sm text-white/75">
@@ -52,11 +65,12 @@ import { useAsyncState } from "@vueuse/core";
 import { ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 
-import { LibraryController } from "@/rpc.generated";
+import { LibraryController, PlayerController } from "@/rpc.generated";
 import FallbackImage from "@/components/FallbackImage.vue";
-import { isAlbum, isSong, linkToItem } from "@/utils";
+import { isAlbum, isSong, linkToItem, type JellyfinItem } from "@/utils";
 import { useEmitterOn } from "@/events";
 import PlaceholderList from "@/components/PlaceholderList.vue";
+import { Play } from "@boxicons/vue";
 
 const itemsPerRow = 15;
 
@@ -81,4 +95,19 @@ watch(sections, (sections) => {
     });
   }
 });
+
+async function playItem(item: JellyfinItem) {
+  if (isSong(item)) {
+    const albumSongs = await LibraryController.getContainerSongs(item.albumID);
+    const songIndex = albumSongs.findIndex((s) => s.id == item.id);
+
+    if (songIndex >= 0)
+      await PlayerController.playSong(
+        item.albumID,
+        albumSongs.findIndex((s) => s.id == item.id),
+      );
+  } else {
+    await PlayerController.playSong(item.id, 0);
+  }
+}
 </script>
