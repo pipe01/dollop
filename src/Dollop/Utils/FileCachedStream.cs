@@ -18,7 +18,7 @@ public class FileCachedStream : Stream
     public override long Position { get => Reader.Position; set => Seek(value, SeekOrigin.Begin); }
 
     private bool DownloadEnded, DownloadCompleted, RenamedFile;
-    private readonly Lock CompletionLock = new();
+    private readonly Lock CompletionLock = new(), ReadLock = new();
 
     private readonly Stream Inner;
     private readonly FileStream Reader, Writer;
@@ -132,28 +132,34 @@ public class FileCachedStream : Stream
 
     public override int Read(byte[] buffer, int offset, int count)
     {
-        long target = Position + count;
-        long actual = WaitUntilAvailable(target, true);
-        count = (int)(actual - Position);
+        lock (ReadLock)
+        {
+            long target = Position + count;
+            long actual = WaitUntilAvailable(target, true);
+            count = (int)(actual - Position);
 
-        Reader.ReadExactly(buffer.AsSpan()[offset..(offset + count)]);
+            Reader.ReadExactly(buffer.AsSpan()[offset..(offset + count)]);
 
-        return count;
+            return count;
+        }
     }
 
     public override long Seek(long offset, SeekOrigin origin)
     {
-        long newPosition = origin switch
+        lock (ReadLock)
         {
-            SeekOrigin.Begin => offset,
-            SeekOrigin.Current => Position + offset,
-            SeekOrigin.End => throw new NotSupportedException(),
-            _ => throw new ArgumentOutOfRangeException(nameof(origin), origin, null),
-        };
-        WaitUntilAvailable(newPosition, false);
+            long newPosition = origin switch
+            {
+                SeekOrigin.Begin => offset,
+                SeekOrigin.Current => Position + offset,
+                SeekOrigin.End => throw new NotSupportedException(),
+                _ => throw new ArgumentOutOfRangeException(nameof(origin), origin, null),
+            };
+            WaitUntilAvailable(newPosition, false);
 
-        Reader.Position = newPosition;
-        return newPosition;
+            Reader.Position = newPosition;
+            return newPosition;
+        }
     }
 
     public override void SetLength(long value) => throw new NotSupportedException();
