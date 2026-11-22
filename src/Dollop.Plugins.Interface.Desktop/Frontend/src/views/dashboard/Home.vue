@@ -67,7 +67,7 @@ import { RouterLink } from "vue-router";
 
 import { LibraryController, PlayerController } from "@/rpc.generated";
 import FallbackImage from "@/components/FallbackImage.vue";
-import { isAlbum, isSong, linkToItem, type JellyfinItem } from "@/utils";
+import { isAlbum, isSong, linkToItem, type LibraryItem } from "@/utils";
 import { useEmitterOn } from "@/events";
 import PlaceholderList from "@/components/PlaceholderList.vue";
 import { Play } from "@boxicons/vue";
@@ -96,7 +96,7 @@ watch(sections, (sections) => {
   }
 });
 
-async function playItem(item: JellyfinItem) {
+async function playItem(item: LibraryItem) {
   if (isSong(item)) {
     const albumSongs = await LibraryController.getContainerSongs(item.albumID);
     const songIndex = albumSongs.findIndex((s) => s.id == item.id);

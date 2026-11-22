@@ -4,7 +4,7 @@ import { onUnmounted, ref, type Ref, watch } from "vue";
 import { LibraryController, type Album, type Song, type Playlist } from "./rpc.generated";
 import type { Emitter, EventType, Handler } from "mitt";
 
-export type JellyfinItem = Album | Playlist | Song;
+export type LibraryItem = Album | Playlist | Song;
 export type SongContainer = Album | Playlist;
 
 export enum ItemKind {
@@ -31,15 +31,15 @@ export function formatDurationShort(seconds: number): string {
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 }
 
-export function isAlbum(item: JellyfinItem): item is Album {
+export function isAlbum(item: LibraryItem): item is Album {
   return "mbReleaseGroupID" in item;
 }
 
-export function isPlaylist(item: JellyfinItem): item is Playlist {
+export function isPlaylist(item: LibraryItem): item is Playlist {
   return "overview" in item;
 }
 
-export function isSong(item: JellyfinItem): item is Song {
+export function isSong(item: LibraryItem): item is Song {
   return "mbTrackID" in item;
 }
 
@@ -92,7 +92,7 @@ export function useEvent<T extends Record<EventType, unknown>, Event extends key
   return value as any;
 }
 
-export function linkToItem(item: JellyfinItem): RouteLocationRaw {
+export function linkToItem(item: LibraryItem): RouteLocationRaw {
   if (isAlbum(item)) return { name: "album", params: { id: item.id } };
   if (isSong(item)) return { name: "album", params: { id: item.albumID } }; // TODO: link to album with song selected
   if (isPlaylist(item)) return { name: "playlist", params: { id: item.id } };
