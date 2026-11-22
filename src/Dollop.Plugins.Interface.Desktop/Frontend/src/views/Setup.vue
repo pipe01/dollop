@@ -83,7 +83,7 @@
         </div>
 
         <template v-for="field in chosenAuthMethod?.fields">
-          <label :for="field.id" class="mb-1 text-sm font-semibold">{{field.label}}</label>
+          <label :for="field.id" class="mb-1 text-sm font-semibold">{{ field.label }}</label>
           <input
             :type="fieldKindToInputType(field.kind)"
             :id="field.id"
@@ -156,12 +156,11 @@ const availableMethods = computedAsync(async () => {
     return null;
   }
 });
-watch(availableMethods, methods => authMethodId.value = methods?.[0].id ?? "");
+watch(availableMethods, (methods) => (authMethodId.value = methods?.[0].id ?? ""));
 
-const chosenAuthMethod = computed(() => availableMethods.value?.find(m => m.id == authMethodId.value));
-watch(chosenAuthMethod, method => {
-  if (method)
-    fields.value = Object.fromEntries(method.fields.map(f => [f.id, ""]));
+const chosenAuthMethod = computed(() => availableMethods.value?.find((m) => m.id == authMethodId.value));
+watch(chosenAuthMethod, (method) => {
+  if (method) fields.value = Object.fromEntries(method.fields.map((f) => [f.id, ""]));
 });
 
 function fieldKindToInputType(fieldType: AuthenticationFieldKind) {
