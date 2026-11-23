@@ -3,6 +3,7 @@ using System.Reflection;
 using Dollop.API;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Serilog;
 
 namespace Dollop.Plugins;
 
@@ -25,18 +26,28 @@ class PluginRegistry : IPluginRegistry
                 try
                 {
                     var assembly = loadContext.LoadFromAssemblyName(new(Path.GetFileNameWithoutExtension(file)!));
+                    var types = assembly.GetExportedTypes().Where(t => t.IsAssignableTo(typeof(IPlugin))).ToArray();
 
-                    foreach (var pluginType in assembly.GetExportedTypes().Where(t => t.IsAssignableTo(typeof(IPlugin))))
+                    if (types.Length == 0)
                     {
-                        Console.Error.WriteLine($"Found plugin type {pluginType}");
-
-                        var plugin = (IPlugin)Activator.CreateInstance(pluginType)!;
-                        Plugins.Add(plugin);
+                        Log.Warning("No plugin types found in {fileName}", file);
+                        continue;
                     }
+
+                    if (types.Length > 1)
+                    {
+                        Log.Warning("Multiple plugin types found in {fileName}, only the first will be loaded", file);
+                    }
+
+                    var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+                    Log.Information("Loading plugin {name} v{version}", assembly.GetName().Name, version);
+
+                    var plugin = (IPlugin)Activator.CreateInstance(types[0])!;
+                    Plugins.Add(plugin);
                 }
                 catch (Exception e)
                 {
-                    Console.Error.WriteLine($"Failed to load plugin at {file}: {e}");
+                    Log.Error("Failed to load plugin at {fileName}: {exception}", file, e);
                 }
             }
         }

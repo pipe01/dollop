@@ -26,7 +26,7 @@ internal class Library(ILogger<Library> Logger) : ILibrary
     private readonly SemaphoreSlim ReloadLock = new(1, 1);
     public async Task Reload(CancellationToken cancellationToken = default)
     {
-        Logger.LogInformation("Reloading library cache");
+        Logger.LogDebug("Reloading library cache");
 
         await ReloadLock.WaitAsync(cancellationToken);
         try
@@ -139,7 +139,7 @@ internal class Library(ILogger<Library> Logger) : ILibrary
 
     public async Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default)
     {
-        Logger.LogInformation("Deleting playlists {}", ids);
+        Logger.LogInformation("Deleting playlists {PlaylistIDs}", ids);
 
         await ProviderOrThrow.DeletePlaylists(ids, cancellationToken);
 

@@ -1,74 +1,75 @@
 ﻿using System.CommandLine;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Dollop.API;
 using Dollop.Audio;
 using Dollop.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using Serilog;
+using Serilog.Events;
 
 namespace Dollop;
 
 static class Program
 {
-    // static void Main()
-    // {
-    //     var thread = new Thread(() =>
-    //     {
-    //         var app = new PhotinoApplication();
-    //         var window = new PhotinoWindow().LoadString("<h1>Hello world</h1>");
-    //         app.Run(window);
-
-    //         Console.WriteLine("App run exited");
-
-    //         app.Shutdown();
-    //     });
-
-    //     thread.Start();
-    //     thread.Join();
-
-    //     Console.WriteLine("Thread exited");
-    // }
-
     static void Main(string[] args)
     {
-        var pluginRegistry = new PluginRegistry();
+        Log.Logger = new LoggerConfiguration()
+            .MinimumLevel.Is(LogEventLevel.Debug)
+            .Enrich.FromLogContext()
+            .WriteTo.File("log.txt", rollingInterval: RollingInterval.Day)
+            .WriteTo.Console(restrictedToMinimumLevel: LogEventLevel.Information)
+            .CreateLogger();
 
-        var rootCommand = new RootCommand();
-        pluginRegistry.AddCommands(rootCommand);
+        Log.Information(
+            "Starting Dollop v{Version} ({Configuration}) on {OS} ({Arch}), {Framework}",
+            ThisAssembly.Info.InformationalVersion,
+            ThisAssembly.Info.Configuration,
+            RuntimeInformation.OSDescription,
+            RuntimeInformation.OSArchitecture,
+            RuntimeInformation.FrameworkDescription
+        );
 
-        var jsonOpts = new JsonSerializerOptions(JsonSerializerOptions.Default)
+        try
         {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-        };
+            var pluginRegistry = new PluginRegistry();
 
-        var builder = Host.CreateApplicationBuilder(args);
-        builder.Logging.SetMinimumLevel(LogLevel.Debug);
-        builder.Logging.ClearProviders();
-        builder.Logging.AddSimpleConsole(o =>
+            var rootCommand = new RootCommand();
+            pluginRegistry.AddCommands(rootCommand);
+
+            var jsonOpts = new JsonSerializerOptions(JsonSerializerOptions.Default)
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            };
+
+            var builder = Host.CreateApplicationBuilder(args);
+            builder.Services.AddSerilog(Log.Logger);
+
+            builder.Services
+                .AddSingleton<IPluginRegistry>(pluginRegistry)
+                .AddSingleton<ISettingsFile, SettingsFile>()
+                .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>));
+
+            pluginRegistry.OnRegister(builder.Services);
+
+            builder.Services
+                .AddSingleton(jsonOpts)
+                .AddSingleton<ILibrary, Library.Library>()
+                .AddSingleton<ISongQueue, SongQueue>()
+                .AddSingleton<IPlayer, Player>()
+                ;
+
+            var host = builder.Build();
+
+            pluginRegistry.OnBuilt(host);
+
+            rootCommand.SetAction(_ => host.RunAsync());
+            rootCommand.Parse(args).Invoke();
+        }
+        finally
         {
-            o.TimestampFormat = "HH:mm:ss.fff ";
-        });
-
-        builder.Services
-            .AddSingleton<IPluginRegistry>(pluginRegistry)
-            .AddSingleton<ISettingsFile, SettingsFile>()
-            .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>));
-
-        pluginRegistry.OnRegister(builder.Services);
-
-        builder.Services
-            .AddSingleton(jsonOpts)
-            .AddSingleton<ILibrary, Library.Library>()
-            .AddSingleton<ISongQueue, SongQueue>()
-            .AddSingleton<IPlayer, Player>()
-            ;
-
-        var host = builder.Build();
-
-        pluginRegistry.OnBuilt(host);
-
-        rootCommand.SetAction(_ => host.RunAsync());
-        rootCommand.Parse(args).Invoke();
+            Log.CloseAndFlush();
+        }
     }
 }

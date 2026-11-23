@@ -172,7 +172,7 @@ public class Router : IRouter
                     if (RequestCancellations.TryGetValue(requestID, out var cts))
                         cts.Cancel();
                     else
-                        Logger.LogDebug("Cancelled non-existing request {}", requestID);
+                        Logger.LogDebug("Cancelled non-existing request {RequestID}", requestID);
                 }
                 return null;
 
@@ -186,14 +186,14 @@ public class Router : IRouter
                 {
                     if (ObservableSubscriptions.TryGetValue(observableID, out var observable))
                     {
-                        Logger.LogDebug("Unsubscribing from observable ID {}", observableID);
+                        Logger.LogDebug("Unsubscribing from observable ID {ObservableID}", observableID);
 
                         ObservableSubscriptions.Remove(observableID);
                         observable.Dispose();
                     }
                     else
                     {
-                        Logger.LogWarning("Unsubscribed from non-existing observable {}", observableID);
+                        Logger.LogWarning("Unsubscribed from non-existing observable {ObservableID}", observableID);
                     }
                 }
                 return null;
@@ -208,7 +208,7 @@ public class Router : IRouter
         CancellationTokenSource? cts = null;
 
         if (Logger.IsEnabled(LogLevel.Trace))
-            Logger.LogTrace("Calling controller {} method {}", request.Controller, request.Method);
+            Logger.LogTrace("Calling controller {Controller} method {Method}", request.Controller, request.Method);
 
         try
         {
@@ -254,7 +254,7 @@ public class Router : IRouter
 
                 returnValue = observableID;
 
-                Logger.LogDebug("RPC result is observable ID {}", observableID);
+                Logger.LogDebug("RPC result is observable ID {ObservableID}", observableID);
             }
 
             return Response(request.RequestID, returnValue, false);
@@ -297,13 +297,13 @@ public class Router : IRouter
             if (!Observables.TryGetValue(observableID, out observable))
             {
                 // TODO: send error
-                Logger.LogWarning("Subscription to non-existing observable {}", observableID);
+                Logger.LogWarning("Subscription to non-existing observable {ObservableID}", observableID);
                 return;
             }
             Observables.Remove(observableID);
         }
 
-        Logger.LogDebug("Subscribing to observable ID {}", observableID);
+        Logger.LogDebug("Subscribing to observable ID {ObservableID}", observableID);
 
         lock (ObservableSubscriptions)
         {
@@ -318,7 +318,7 @@ public class Router : IRouter
             if (!ObservableSubscriptions.TryAdd(observableID, disposable))
             {
                 disposable.Dispose();
-                Logger.LogWarning("Observable with ID {} is already subscribed", observableID);
+                Logger.LogWarning("Observable with ID {ObservableID} is already subscribed", observableID);
             }
         }
     }
