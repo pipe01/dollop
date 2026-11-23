@@ -42,7 +42,7 @@ class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvider Log
 
     public async Task<bool> CheckURLAsync(string url, CancellationToken cancellationToken = default)
     {
-        Logger.LogDebug("Checking Jellyfin server at {}", url);
+        Logger.LogDebug("Checking Jellyfin server at {URL}", url);
 
         var (client, _) = GetClient(url, null);
 
@@ -53,7 +53,7 @@ class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvider Log
         }
         catch (Exception e)
         {
-            Logger.LogDebug(e, "Failed to check URL {}", url);
+            Logger.LogDebug(e, "Failed to check URL {URL}", url);
             return false;
         }
     }
@@ -68,7 +68,7 @@ class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvider Log
         if (!fieldValues.TryGetValue(AuthFieldPassword, out var password))
             throw new MissingAuthFieldException(AuthFieldPassword);
 
-        Logger.LogDebug("Logging into Jellyfin server at {}", url);
+        Logger.LogDebug("Logging into Jellyfin server at {URL}", url);
 
         var (client, _) = GetClient(url, null);
 
@@ -98,7 +98,7 @@ class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerProvider Log
 
     public async Task<ILibraryProvider> GetProviderAsync(string url, string authToken, CancellationToken cancellationToken = default)
     {
-        Logger.LogDebug("Getting library for server at {}", url);
+        Logger.LogDebug("Getting library for server at {URL}", url);
 
         var (client, requestAdapter) = GetClient(url, authToken);
 

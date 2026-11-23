@@ -42,7 +42,7 @@ public class Player : IPlayer
         // Status changing from Playing to Ended means that the audio file has ended, play next one
         AudioPlayer.Status
             .Zip(AudioPlayer.Status.Skip(1))
-            .Do(p => Logger.LogDebug("Player state transition: {} to {}", p.First, p.Second))
+            .Do(p => Logger.LogDebug("Player state transition: {From} to {To}", p.First, p.Second))
             .Where(v => v.First == PlaybackStatus.Playing && v.Second == PlaybackStatus.Empty)
             .Select(_ => Observable.FromAsync(ct => PlayNextSong(canLoopSong: true, ignoreQueued: false, ct)))
             .Switch()
@@ -54,7 +54,7 @@ public class Player : IPlayer
         AudioPlayer.SetPaused(true);
         State.OnNext(State.Value with { ContextID = contextID });
 
-        Logger.LogDebug("Playing context {} at index {}", contextID, songIndex);
+        Logger.LogDebug("Playing context {ContextID} at index {SongIndex}", contextID, songIndex);
 
         var items = await Library.GetContainerSongs(contextID, cancellationToken);
         var context = new ListContext(items);
@@ -90,7 +90,7 @@ public class Player : IPlayer
                 return;
             }
 
-            Logger.LogDebug("Got song {} from queue, requesting audio stream", next.Id);
+            Logger.LogDebug("Got song {SongID} from queue, requesting audio stream", next.Id);
 
             var cacheKey = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(next.Id))).ToLower();
             var cachePath = Path.Combine(DollopPaths.CacheDir, cacheKey);

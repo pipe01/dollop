@@ -18,7 +18,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         int cursor = 0;
         while (true)
         {
-            Logger.LogDebug("Fetching {} starting at {}", what, cursor);
+            Logger.LogDebug("Fetching {What} starting at {Cursor}", what, cursor);
 
             var results = await Client.Items.GetAsync(r =>
             {
@@ -159,7 +159,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         }
 
         var format = supportedFormats[0];
-        Logger.LogInformation("Requesting audio stream with container {}, codec {}, sample rate {}", format.Container, format.Codec, format.MaxSampleRate);
+        Logger.LogInformation("Requesting audio stream with container {Container}, codec {Codec}, sample rate {SampleRate}", format.Container, format.Codec, format.MaxSampleRate);
 
         var request = Client.Audio[Guid.Parse(songID)].Universal.ToGetRequestInformation(r =>
         {
