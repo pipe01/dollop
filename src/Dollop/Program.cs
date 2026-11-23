@@ -49,6 +49,7 @@ static class Program
             builder.Services
                 .AddSingleton<IPluginRegistry>(pluginRegistry)
                 .AddSingleton<ISettingsFile, SettingsFile>()
+                .AddSingleton<IMediaCacheManager, MediaCacheManager>()
                 .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>));
 
             pluginRegistry.OnRegister(builder.Services);
