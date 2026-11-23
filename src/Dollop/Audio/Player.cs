@@ -1,7 +1,5 @@
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
-using System.Security.Cryptography;
-using System.Text;
 using Dollop.API;
 using Dollop.Utils;
 using Microsoft.Extensions.Hosting;
@@ -15,6 +13,7 @@ public class Player : IPlayer
     private readonly ILibrary Library;
     private readonly ILogger Logger;
     private readonly ISongQueue SongQueue;
+    private readonly IMediaCacheManager MediaCacheManager;
 
     private readonly BehaviorSubject<PlayerState> State = new(PlayerState.Empty);
     IObservable<PlayerState> IPlayer.State => State;
@@ -22,12 +21,13 @@ public class Player : IPlayer
     private readonly BehaviorSubject<TimeSpan> Position = new(TimeSpan.Zero);
     IObservable<TimeSpan> IPlayer.Position => Position;
 
-    public Player(IAudioPlayer audioPlayer, ILibrary library, ILogger<Player> logger, ISongQueue songQueue, IHostApplicationLifetime lifetime)
+    public Player(IAudioPlayer audioPlayer, ILibrary library, ILogger<Player> logger, ISongQueue songQueue, IHostApplicationLifetime lifetime, IMediaCacheManager cacheManager)
     {
         AudioPlayer = audioPlayer;
         Library = library;
         Logger = logger;
         SongQueue = songQueue;
+        MediaCacheManager = cacheManager;
 
         lifetime.ApplicationStopping.Register(() => AudioPlayer.Stop());
 
@@ -92,21 +92,21 @@ public class Player : IPlayer
 
             Logger.LogDebug("Got song {SongID} from queue, requesting audio stream", next.Id);
 
-            var cacheKey = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(next.Id))).ToLower();
-            var cachePath = Path.Combine(DollopPaths.CacheDir, cacheKey);
+            // TODO: include media format in cache key
+            var cachedFile = MediaCacheManager.GetPathFor(next);
 
             Stream stream;
 
             try
             {
-                stream = File.Open(cachePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                stream = File.Open(cachedFile.FinalPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 
                 Logger.LogDebug("Found cached file");
             }
             catch (FileNotFoundException)
             {
                 var download = await Library.Provider!.GetAudioStream(next.Id, AudioPlayer.SupportedFormats, newCts.Token);
-                stream = FileCachedStream.Create(download, cachePath);
+                stream = FileCachedStream.Create(download, cachedFile);
             }
 
             Logger.LogDebug("Got audio stream, loading into player");

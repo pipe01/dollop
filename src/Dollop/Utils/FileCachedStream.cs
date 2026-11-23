@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Dollop.API;
 
 namespace Dollop.Utils;
 
@@ -22,14 +23,14 @@ public class FileCachedStream : Stream
 
     private readonly Stream Inner;
     private readonly FileStream Reader, Writer;
-    private readonly string FinalPath;
+    private readonly CachedMediaFile CachedFileName;
 
-    private FileCachedStream(Stream inner, FileStream reader, FileStream writer, string finalPath)
+    private FileCachedStream(Stream inner, FileStream reader, FileStream writer, CachedMediaFile cachedFileName)
     {
         Inner = inner;
         Reader = reader;
         Writer = writer;
-        FinalPath = finalPath;
+        CachedFileName = cachedFileName;
 
         new Thread(Download)
         {
@@ -38,14 +39,12 @@ public class FileCachedStream : Stream
         }.Start();
     }
 
-    public static FileCachedStream Create(Stream inner, string cachePath)
+    public static FileCachedStream Create(Stream inner, CachedMediaFile cachedFile)
     {
-        var partPath = Path.ChangeExtension(cachePath, ".part");
+        var writer = File.Open(cachedFile.PartPath, FileMode.Create, FileAccess.Write, FileShare.Read);
+        var reader = File.Open(cachedFile.PartPath, FileMode.Open, FileAccess.Read, FileShare.Write);
 
-        var writer = File.Open(partPath, FileMode.Create, FileAccess.Write, FileShare.Read);
-        var reader = File.Open(partPath, FileMode.Open, FileAccess.Read, FileShare.Write);
-
-        return new(inner, reader, writer, cachePath);
+        return new(inner, reader, writer, cachedFile);
     }
 
     protected override void Dispose(bool disposing)
@@ -58,9 +57,9 @@ public class FileCachedStream : Stream
             Writer.Dispose();
 
             if (!DownloadCompleted)
-                File.Delete(Reader.Name);
+                File.Delete(CachedFileName.PartPath);
             else if (!RenamedFile)
-                File.Move(Reader.Name, FinalPath);
+                File.Move(CachedFileName.PartPath, CachedFileName.FinalPath);
         }
 
         base.Dispose(disposing);
@@ -83,7 +82,7 @@ public class FileCachedStream : Stream
 
                         try
                         {
-                            File.Move(Reader.Name, FinalPath);
+                            File.Move(CachedFileName.PartPath, CachedFileName.FinalPath);
                             RenamedFile = true;
                         }
                         catch (Exception)
