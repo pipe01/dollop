@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Dollop.Plugins.AudioPlayer.Miniaudio;
 
-class MiniaudioPlayer(ILogger<MiniaudioPlayer> Logger) : IAudioPlayer
+class MiniaudioPlayer(ILogger<MiniaudioPlayer> Logger) : IAudioPlayer, ISampleAudioPlayer
 {
     public AudioFormat[]? SupportedFormats => [new(AudioContainer.OGG, AudioCodec.Vorbis, 48000)];
 
@@ -29,15 +29,13 @@ class MiniaudioPlayer(ILogger<MiniaudioPlayer> Logger) : IAudioPlayer
 
     private readonly Lock Lock = new();
 
-    public void Load(Stream stream, bool startPlaying)
+    public void Load(ISampleReader reader)
     {
         lock (Lock)
         {
             StatusSubject.OnNext(PlaybackStatus.Preloading);
 
-            var decoder = new VorbisAudioDecoder(stream);
-
-            if (Instance != null && !Instance.IsCompatibleWith(decoder))
+            if (Instance != null && !Instance.IsCompatibleWith(reader))
             {
                 Logger.LogDebug("Current player is incompatible with new stream, disposing");
 
@@ -49,19 +47,19 @@ class MiniaudioPlayer(ILogger<MiniaudioPlayer> Logger) : IAudioPlayer
             {
                 Logger.LogDebug("Starting new player");
 
-                var instance = new PlayerInstance(decoder)
+                var instance = new PlayerInstance(reader)
                 {
-                    Volume = Volume
+                    Volume = Volume,
                 };
                 instance.SongEnded += () => StatusSubject.OnNext(PlaybackStatus.Empty);
                 InstanceSubject.OnNext(instance);
             }
             else
             {
-                Instance.ReplaceFile(decoder);
+                Instance.ReplaceFile(reader);
             }
 
-            SetPaused(!startPlaying);
+            StatusSubject.OnNext(PlaybackStatus.Paused);
         }
     }
 

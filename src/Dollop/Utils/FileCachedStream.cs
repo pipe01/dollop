@@ -47,8 +47,12 @@ public class FileCachedStream : Stream
         return new(inner, reader, writer, cachedFile);
     }
 
+    private bool IsDisposed;
     protected override void Dispose(bool disposing)
     {
+        if (Interlocked.Exchange(ref IsDisposed, true))
+            return;
+
         Inner.Dispose();
 
         lock (CompletionLock)

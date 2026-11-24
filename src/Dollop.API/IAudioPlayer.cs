@@ -1,15 +1,11 @@
 namespace Dollop.API;
 
 /// <summary>
-/// Represents an audio player that can play audio streams.
+/// Represents an audio player that can play audio streams and report its playback status and position.
+/// Types that implement this interface must also implement <see cref="IStreamAudioPlayer"/>, <see cref="ISampleAudioPlayer"/>, or both.
 /// </summary>
 public interface IAudioPlayer
 {
-    /// <summary>
-    /// List of formats that this player supports. If null it is assumed that it can play any format.
-    /// </summary>
-    AudioFormat[]? SupportedFormats { get; }
-
     /// <summary>
     /// An observable sequence of the player's playback status.
     /// Must be hot.
@@ -29,13 +25,6 @@ public interface IAudioPlayer
     float Volume { get; set; }
 
     /// <summary>
-    /// Starts decoding an audio stream from a given byte stream, and optionally starts playing it.
-    /// </summary>
-    /// <param name="stream">The bytes stream to decode.</param>
-    /// <param name="startPlaying">Whether to automatically start playing the stream after loading it.</param>
-    void Load(Stream stream, bool startPlaying);
-
-    /// <summary>
     /// Stops and unloads the currently playing audio stream.
     /// </summary>
     void Stop();
@@ -51,4 +40,16 @@ public interface IAudioPlayer
     /// </summary>
     /// <param name="time">The position relative to the start to seek to.</param>
     void Seek(TimeSpan time);
+}
+
+public interface IStreamAudioPlayer
+{
+    AudioFormat[]? SupportedFormats { get; }
+
+    void Load(Stream stream);
+}
+
+public interface ISampleAudioPlayer
+{
+    void Load(ISampleReader decoder);
 }
