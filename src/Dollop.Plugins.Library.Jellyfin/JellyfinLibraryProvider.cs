@@ -273,8 +273,13 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
 
     private Artist ParseArtist(BaseItemDto item)
     {
+        Guid mbID = Guid.Empty;
+        if (item.ProviderIds?.AdditionalData.TryGetValue("MusicBrainzArtist", out var v) == true)
+            mbID = (Guid)v;
+
         return new(
             Id: item.Id!.Value.ToString(),
+            MBArtistID: mbID,
             Name: item.Name!,
             PrimaryImage: GetImageSet(item)
         );

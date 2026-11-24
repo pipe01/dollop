@@ -128,6 +128,7 @@ export type Playlist = {
 }
 export type Artist = {
   id: string;
+  mbArtistID: string;
   name: string;
   primaryImage: ImageSet;
 }

@@ -54,9 +54,10 @@ public record Playlist(string Id, string Title, float TotalSeconds, int SongCoun
 /// Represents an artist in the library.
 /// </summary>
 /// <param name="Id">The ID of the artist within its library.</param>
+/// <param name="MBArtistID">The MusicBrainz artist ID.</param>
 /// <param name="Name">The name of the artist.</param>
 /// <param name="PrimaryImage">The primary image of the artist.</param>
-public record Artist(string Id, string Name, ImageSet PrimaryImage);
+public record Artist(string Id, Guid MBArtistID, string Name, ImageSet PrimaryImage);
 
 /// <summary>
 /// Represents an item in a playlist, which consists of a song and its associated item ID.
