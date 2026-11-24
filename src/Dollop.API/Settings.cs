@@ -25,6 +25,7 @@ public interface ISettingsFile
     /// In most cases, plugin developers should instead use <see cref="ISettingsSection{T}"/>.
     /// This method is only useful for reading and writing sections that are not known at compile time.
     /// </remarks>
+    /// <typeparam name="T">The type of the section's content.</typeparam>
     /// <param name="name">The key of the section object.</param>
     /// <param name="value">The value that will be written to the section.</param>
     void WriteSection<T>(string name, T value);

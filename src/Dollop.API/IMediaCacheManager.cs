@@ -14,6 +14,14 @@ public record CachedMediaFile(string PartPath, string FinalPath);
 /// </summary>
 public interface IMediaCacheManager
 {
+    /// <summary>
+    /// Tries to find an already cached media file for a song, regardless of its format.
+    /// Files that are still being downloaded are not considered.
+    /// </summary>
+    /// <param name="song">The song to find a cached file for.</param>
+    /// <param name="path">The path of the cached file, or <c>null</c> if the song isn't cached.</param>
+    /// <param name="format">The audio format of the cached file, or <c>null</c> if the song isn't cached.</param>
+    /// <returns><c>true</c> if a cached file was found, <c>false</c> otherwise.</returns>
     bool TryFindExisting(Song song, [MaybeNullWhen(false)] out string path, [MaybeNullWhen(false)] out AudioFormat format);
 
     /// <summary>
@@ -23,6 +31,7 @@ public interface IMediaCacheManager
     /// The returned paths aren't guaranteed to exist. The song is only fully cached if a file exists at <see cref="CachedMediaFile.FinalPath"/>.
     /// </remarks>
     /// <param name="song">The song to get the cache paths for.</param>
+    /// <param name="format">The audio format of the media that will be cached.</param>
     /// <returns>The paths of the partial and final cache files for the song.</returns>
     CachedMediaFile GetPathFor(Song song, AudioFormat format);
 }
