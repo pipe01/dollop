@@ -6,11 +6,13 @@ namespace Dollop.Plugins;
 class PluginLoadContext(string pluginPath) : AssemblyLoadContext
 {
     private readonly AssemblyDependencyResolver Resolver = new(pluginPath);
-    private readonly HashSet<AssemblyName> HostAssemblies = [.. Default.Assemblies.Select(a => a.GetName())];
+    private readonly HashSet<string> HostAssemblies = Default.Assemblies
+        .Select(a => a.GetName().Name!)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     protected override Assembly? Load(AssemblyName assemblyName)
     {
-        if (HostAssemblies.Contains(assemblyName))
+        if (HostAssemblies.Contains(assemblyName.Name!))
             return null;
 
         var assemblyPath = Resolver.ResolveAssemblyToPath(assemblyName);
