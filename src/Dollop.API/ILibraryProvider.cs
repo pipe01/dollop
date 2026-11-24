@@ -1,5 +1,7 @@
 namespace Dollop.API;
 
+public record AudioStream(Stream DataStream, AudioFormat Format);
+
 /// <summary>
 /// Represents a provider for a music library, e.g. a local file system or a cloud service like Jellyfin.
 /// </summary>
@@ -75,7 +77,7 @@ public interface ILibraryProvider
     /// <param name="supportedFormats">If not null, the returned audio stream will be in one of the specified formats in order of preference.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>A stream of the audio data.</returns>
-    Task<Stream> GetAudioStream(string songID, AudioFormat[]? supportedFormats, CancellationToken cancellationToken = default);
+    Task<AudioStream> GetAudioStream(string songID, AudioFormat[]? supportedFormats, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the sections to show on the home screen, e.g. frequent songs, recently added, etc.

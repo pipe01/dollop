@@ -40,23 +40,23 @@ class PlayerInstance : IDisposable
 
     public float BytesPerSecond { get; private set; }
 
-    public bool IsPaused { get; set; }
+    public bool IsPaused { get; set; } = true;
 
     public event Action? SongEnded;
 
-    private IAudioDecoder Decoder;
+    private ISampleReader Reader;
     private readonly Lock FileLock = new();
 
     private readonly MaDevice Device;
     private readonly ma_device_data_proc DataCallbackDelegate; // Field needed to keep delegate alive after getting its pointer
 
-    public PlayerInstance(IAudioDecoder file)
+    public PlayerInstance(ISampleReader reader)
     {
-        Channels = file.Channels;
-        SampleRate = file.SampleRate;
-        Decoder = file;
+        Channels = reader.Channels;
+        SampleRate = reader.SampleRate;
+        Reader = reader;
         DataCallbackDelegate = DataCallback;
-        PositionReportInterval = file.SampleRate / 1000 * PositionReportIntervalMillis;
+        PositionReportInterval = reader.SampleRate / 1000 * PositionReportIntervalMillis;
 
         Device = new();
 
@@ -87,9 +87,10 @@ class PlayerInstance : IDisposable
     {
         Device.Stop();
         Device.Dispose();
+        Reader.Dispose();
     }
 
-    public bool IsCompatibleWith(IAudioDecoder file) => file.SampleRate == SampleRate && file.Channels == Channels;
+    public bool IsCompatibleWith(ISampleReader reader) => reader.SampleRate == SampleRate && reader.Channels == Channels;
 
     private uint positionFrameCounter;
     private void DataCallback(ma_device_ptr _pDevice, nint pOutput, nint _pInput, uint frameCount)
@@ -106,11 +107,11 @@ class PlayerInstance : IDisposable
         int read;
         lock (FileLock)
         {
-            Decoder.ReadTimeout = 100;
+            Reader.ReadTimeout = 100;
 
             try
             {
-                read = Decoder.ReadSamples(span);
+                read = Reader.ReadSamples(span);
             }
             catch (TimeoutException)
             {
@@ -122,7 +123,7 @@ class PlayerInstance : IDisposable
             {
                 span[read..].Clear();
 
-                if (Decoder.IsEndOfStream)
+                if (Reader.IsEndOfStream)
                 {
                     IsPaused = true;
                     SongEnded?.Invoke();
@@ -133,22 +134,23 @@ class PlayerInstance : IDisposable
         positionFrameCounter += frameCount;
         if (positionFrameCounter >= PositionReportInterval)
         {
-            position.OnNext(Decoder.TimePosition);
+            position.OnNext(Reader.TimePosition);
             positionFrameCounter = 0;
 
             int samplesPerSecond = SampleRate * Channels;
 
-            BytesPerSecond = samplesPerSecond * (float)Decoder.BytePosition / Decoder.SamplePosition;
+            BytesPerSecond = samplesPerSecond * (float)Reader.BytePosition / Reader.SamplePosition;
         }
     }
 
-    public void ReplaceFile(IAudioDecoder file)
+    public void ReplaceFile(ISampleReader file)
     {
         lock (FileLock)
         {
+            IsPaused = true;
             position.OnNext(TimeSpan.Zero);
-            Decoder.Dispose();
-            Decoder = file;
+            Reader.Dispose();
+            Reader = file;
         }
     }
 
@@ -156,8 +158,8 @@ class PlayerInstance : IDisposable
     {
         lock (FileLock)
         {
-            Decoder.ReadTimeout = 0;
-            Decoder.SeekTo(time);
+            Reader.ReadTimeout = 0;
+            Reader.SeekTo(time);
             position.OnNext(time);
         }
     }

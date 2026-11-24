@@ -18,6 +18,7 @@ static class Program
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Is(LogEventLevel.Debug)
             .Enrich.FromLogContext()
+            // .WriteTo.Sink()
             .WriteTo.File("log.txt", rollingInterval: RollingInterval.Day)
             .WriteTo.Console(restrictedToMinimumLevel: LogEventLevel.Information)
             .CreateLogger();
@@ -50,6 +51,7 @@ static class Program
                 .AddSingleton<IPluginRegistry>(pluginRegistry)
                 .AddSingleton<ISettingsFile, SettingsFile>()
                 .AddSingleton<IMediaCacheManager, MediaCacheManager>()
+                .AddSingleton<IAudioDecoder, VorbisDecoderFactory>()
                 .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>));
 
             pluginRegistry.OnRegister(builder.Services);
@@ -62,6 +64,7 @@ static class Program
                 ;
 
             var host = builder.Build();
+            CheckIncorrectAudioPlayers(host.Services);
 
             pluginRegistry.OnBuilt(host);
 
@@ -72,5 +75,10 @@ static class Program
         {
             Log.CloseAndFlush();
         }
+    }
+
+    private static void CheckIncorrectAudioPlayers(IServiceProvider services)
+    {
+        // TODO: implement
     }
 }

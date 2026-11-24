@@ -4,7 +4,6 @@
 
   <ItemGroup>
     <PackageReference Include="JAJ.Packages.MiniAudioEx" Version="4.0.1" />
-    <PackageReference Include="NVorbis" Version="1.0.0-rc.2" />
   </ItemGroup>
 
   <PropertyGroup>

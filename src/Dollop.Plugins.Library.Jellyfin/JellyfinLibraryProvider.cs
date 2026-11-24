@@ -149,16 +149,9 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
 
     public Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default) => DeleteItems(ids, cancellationToken);
 
-    public Task<Stream> GetAudioStream(string songID, AudioFormat[]? supportedFormats, CancellationToken cancellationToken = default)
+    public async Task<AudioStream> GetAudioStream(string songID, AudioFormat[]? supportedFormats, CancellationToken cancellationToken = default)
     {
-        if (supportedFormats == null)
-        {
-            Logger.LogInformation("Requesting audio stream with no format preference");
-
-            return Client.Audio[Guid.Parse(songID)].Stream.GetAsync(cancellationToken: cancellationToken)!;
-        }
-
-        var format = supportedFormats[0];
+        var format = supportedFormats?[0] ?? new(AudioContainer.OGG, AudioCodec.Vorbis, 48000);
         Logger.LogInformation("Requesting audio stream with container {Container}, codec {Codec}, sample rate {SampleRate}", format.Container, format.Codec, format.MaxSampleRate);
 
         var request = Client.Audio[Guid.Parse(songID)].Universal.ToGetRequestInformation(r =>
@@ -167,7 +160,8 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             r.QueryParameters.AudioCodec = format.Codec.ToString();
             r.QueryParameters.MaxAudioSampleRate = format.MaxSampleRate;
         });
-        return RequestAdapter.SendPrimitiveAsync<Stream>(request, cancellationToken: cancellationToken)!;
+        var data = await RequestAdapter.SendPrimitiveAsync<Stream>(request, cancellationToken: cancellationToken);
+        return new(data!, format);
     }
 
     private const string SectionContinueListening = "continue-listening";

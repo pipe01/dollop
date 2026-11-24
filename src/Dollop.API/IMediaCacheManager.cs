@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Dollop.API;
 
 /// <summary>
@@ -12,6 +14,8 @@ public record CachedMediaFile(string PartPath, string FinalPath);
 /// </summary>
 public interface IMediaCacheManager
 {
+    bool TryFindExisting(Song song, [MaybeNullWhen(false)] out string path, [MaybeNullWhen(false)] out AudioFormat format);
+
     /// <summary>
     /// Gets the paths used to cache a song's media.
     /// </summary>
@@ -20,5 +24,5 @@ public interface IMediaCacheManager
     /// </remarks>
     /// <param name="song">The song to get the cache paths for.</param>
     /// <returns>The paths of the partial and final cache files for the song.</returns>
-    CachedMediaFile GetPathFor(Song song);
+    CachedMediaFile GetPathFor(Song song, AudioFormat format);
 }
