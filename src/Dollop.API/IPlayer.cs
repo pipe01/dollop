@@ -39,8 +39,8 @@ public enum LoopMode
 
 /// <summary>
 /// Represents a player capable of playing songs from a context in a music library.
-/// <remarks>This interface is not meant to be implemented by plugins.</remarks>
 /// </summary>
+/// <remarks>This interface is not meant to be implemented by plugins.</remarks>
 public interface IPlayer
 {
     /// <summary>
@@ -88,10 +88,12 @@ public interface IPlayer
     /// <summary>
     /// Skips to the previous song in the queue or restarts the current song if it has been playing for some time.
     /// </summary>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
     Task SkipBackwards(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Skips to the next song in the queue.
     /// </summary>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
     Task SkipForwards(CancellationToken cancellationToken = default);
 }

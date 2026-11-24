@@ -1,5 +1,10 @@
 namespace Dollop.API;
 
+/// <summary>
+/// Represents a stream of encoded audio data along with its format.
+/// </summary>
+/// <param name="DataStream">The stream of encoded audio data.</param>
+/// <param name="Format">The format of the audio data.</param>
 public record AudioStream(Stream DataStream, AudioFormat Format);
 
 /// <summary>
@@ -89,6 +94,6 @@ public interface ILibraryProvider
     /// </summary>
     /// <param name="sectionId">The section ID as returned by <see cref="GetHomeScreenSections"/>.</param>
     /// <param name="limit">The maximum number of items to return.</param>
-    /// <returns></returns>
+    /// <returns>A collection of the items in the section.</returns>
     Task<IReadOnlyCollection<LibraryItem>> GetHomeScreenSectionItems(string sectionId, int limit);
 }

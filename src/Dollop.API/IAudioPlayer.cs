@@ -42,14 +42,33 @@ public interface IAudioPlayer
     void Seek(TimeSpan time);
 }
 
+/// <summary>
+/// Represents an audio player that can play encoded audio streams directly, without them being decoded beforehand.
+/// </summary>
 public interface IStreamAudioPlayer
 {
+    /// <summary>
+    /// The audio formats that this player can play in order of preference, or <c>null</c> if it accepts any format.
+    /// </summary>
     AudioFormat[]? SupportedFormats { get; }
 
+    /// <summary>
+    /// Loads an encoded audio stream, replacing the currently loaded one if there is any.
+    /// The player takes ownership of the stream and must close it once it's no longer needed.
+    /// </summary>
+    /// <param name="stream">The encoded audio stream to load.</param>
     void Load(Stream stream);
 }
 
+/// <summary>
+/// Represents an audio player that can play already decoded audio samples.
+/// </summary>
 public interface ISampleAudioPlayer
 {
+    /// <summary>
+    /// Loads a source of audio samples, replacing the currently loaded one if there is any.
+    /// The player takes ownership of the reader and must dispose it once it's no longer needed.
+    /// </summary>
+    /// <param name="decoder">The reader from which to get the audio samples.</param>
     void Load(ISampleReader decoder);
 }
