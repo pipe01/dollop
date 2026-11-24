@@ -8,6 +8,18 @@ on:
   workflow_dispatch:
 
 jobs:
+  lint:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Check for unused usings
+        run: dotnet format style Dollop.slnx --diagnostics IDE0005 --severity warn --verify-no-changes
+
   publish:
     runs-on: ubuntu-26.04
     strategy:

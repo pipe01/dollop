@@ -6,3 +6,7 @@ ts-gen:
 [working-directory: "src/Dollop.Plugins.Interface.Desktop/Frontend"]
 frontend-dev:
     pnpm dev
+
+# Removes unused usings
+fix-usings:
+    dotnet format style Dollop.slnx --diagnostics IDE0005 --severity warn
