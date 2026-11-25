@@ -16,6 +16,10 @@
 </template>
 
 <script setup lang="ts">
+const emit = defineEmits<{
+  (ev: "click"): void;
+}>();
+
 const props = defineProps<{
   enabled: boolean;
   canToggle?: boolean;
@@ -26,6 +30,8 @@ const on = defineModel<boolean>("on", { default: false });
 function onMouseUp() {
   if (props.canToggle) {
     on.value = !on.value;
+  } else if (props.enabled) {
+    emit("click");
   }
 }
 </script>

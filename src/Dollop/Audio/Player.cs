@@ -97,14 +97,16 @@ public class Player : IPlayer
                 ? State.Value.Song
                 : SongQueue.Advance(out wrapped, ignoreQueued);
 
-            State.OnNext(State.Value with { Song = next, PlaybackStatus = PlaybackStatus.Preloading });
-
             if (next == null)
             {
+                State.OnNext(State.Value with { Song = null, PlaybackStatus = PlaybackStatus.Empty });
+
                 Logger.LogDebug("Queue is empty");
                 AudioPlayer.Stop();
                 return;
             }
+
+            State.OnNext(State.Value with { Song = next, PlaybackStatus = PlaybackStatus.Preloading });
 
             Logger.LogDebug("Got song {SongID} from queue, requesting audio stream", next.Id);
 
