@@ -15,12 +15,21 @@ static class Program
 {
     static void Main(string[] args)
     {
+
+        var rootCommand = new RootCommand();
+        var logLevelOption = new Option<LogEventLevel>("--log-level")
+        {
+            DefaultValueFactory = _ => LogEventLevel.Information,
+        };
+        rootCommand.Add(logLevelOption);
+
+        var earlyParse = rootCommand.Parse(args);
+
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Is(LogEventLevel.Debug)
             .Enrich.FromLogContext()
-            // .WriteTo.Sink()
             .WriteTo.File("log.txt", rollingInterval: RollingInterval.Day)
-            .WriteTo.Console(restrictedToMinimumLevel: LogEventLevel.Information)
+            .WriteTo.Console(restrictedToMinimumLevel: earlyParse.GetValue(logLevelOption))
             .CreateLogger();
 
         Log.Information(
@@ -31,12 +40,11 @@ static class Program
             RuntimeInformation.OSArchitecture,
             RuntimeInformation.FrameworkDescription
         );
+        Log.Information("Command line: {Arguments}", string.Join(' ', args));
 
         try
         {
             var pluginRegistry = new PluginRegistry();
-
-            var rootCommand = new RootCommand();
             pluginRegistry.AddCommands(rootCommand);
 
             var jsonOpts = new JsonSerializerOptions(JsonSerializerOptions.Default)
