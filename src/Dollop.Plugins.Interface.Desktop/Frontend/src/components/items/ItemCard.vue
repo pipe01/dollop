@@ -35,10 +35,10 @@
       </div>
     </template>
     <template v-else>
-      <div class="mb-4 size-42.5 animate-pulse rounded-md bg-white/30" />
+      <div class="mb-4 size-42.5 rounded-md bg-white/30" :class="{ 'animate-pulse': isLoading }" />
 
-      <div class="mb-2 h-4 w-28 animate-pulse rounded-sm bg-white/30" />
-      <div class="h-4 w-15 animate-pulse rounded-sm bg-white/30" />
+      <div class="mb-2 h-4 w-28 rounded-sm bg-white/30" :class="{ 'animate-pulse': isLoading }" />
+      <div class="h-4 w-15 rounded-sm bg-white/30" :class="{ 'animate-pulse': isLoading }" />
     </template>
   </component>
 </template>
@@ -53,6 +53,7 @@ import ArtistNameList from "../ArtistNameList.vue";
 
 const props = defineProps<{
   item: LibraryItem | null;
+  isLoading: boolean;
 }>();
 
 async function playItem() {

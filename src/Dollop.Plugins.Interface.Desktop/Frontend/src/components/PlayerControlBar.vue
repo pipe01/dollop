@@ -32,7 +32,7 @@
       <TimeBar
         class="max-w-180 grow"
         :duration="currentDuration"
-        :position="guessedPosition"
+        :position="currentPosition"
         :can-seek="status == PlaybackStatus.Playing || status == PlaybackStatus.Paused"
         @seek="(pos) => $emit('seek', pos)"
       />
@@ -41,7 +41,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { Repeat, Shuffle, SkipNext, SkipPrevious } from "@boxicons/vue";
 
 import PlayPauseButton from "../components/PlayPauseButton.vue";
@@ -69,32 +69,6 @@ const canPlay = computed(() => props.status != PlaybackStatus.Empty && props.sta
 const isPlaying = computed(() => props.status == PlaybackStatus.Playing);
 
 const loopMode = defineModel<LoopMode>("loopMode", { default: LoopMode.None });
-
-const guessedPosition = ref<number>();
-
-let frameRequest: ReturnType<typeof requestAnimationFrame> | null = null;
-function updateGuessedPosition() {
-  if (props.currentPosition != null) {
-    guessedPosition.value =
-      props.currentPosition + (isPlaying.value ? (performance.now() - props.positionUpdateTime) / 1000 : 0);
-  } else {
-    guessedPosition.value = undefined;
-  }
-
-  frameRequest = requestAnimationFrame(updateGuessedPosition);
-}
-watch(
-  isPlaying,
-  (isPlaying) => {
-    if (isPlaying && frameRequest === null) {
-      updateGuessedPosition();
-    } else if (!isPlaying && frameRequest !== null) {
-      cancelAnimationFrame(frameRequest);
-      frameRequest = null;
-    }
-  },
-  { immediate: true },
-);
 
 const loopModeOrder = [LoopMode.None, LoopMode.All, LoopMode.Song];
 function onLoopToggle() {

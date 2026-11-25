@@ -30,7 +30,7 @@
     :search-query="searchQuery"
     data-testid="sidebar-albums"
   >
-    <template v-slot="{ item, index, searchQuery }">
+    <template v-slot="{ item, index, searchQuery, isLoading }">
       <component v-if="item" :is="isPlaylist(item) ? PlaylistContextMenu : 'div'" :playlist="item">
         <router-link :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.id } }">
           <MediumListItem :item="item" :search-query="searchQuery" />
@@ -38,15 +38,17 @@
       </component>
 
       <div v-else class="grid grid-cols-[auto_1fr] items-center gap-3 p-2" data-testid="sidebar-album-placeholder">
-        <div class="size-12 animate-pulse rounded-md bg-white/30"></div>
+        <div class="size-12 rounded-md bg-white/30" :class="{ 'animate-pulse': isLoading }" />
 
         <div class="flex min-w-0 flex-col gap-2">
           <div
-            class="h-3 animate-pulse truncate rounded-sm bg-white/30 text-sm"
+            class="h-3 truncate rounded-sm bg-white/30 text-sm"
+            :class="{ 'animate-pulse': isLoading }"
             :style="{ width: 50 + (Math.sin(index) + 1) * 50 + 'px' }"
           ></div>
           <div
-            class="h-3 animate-pulse truncate rounded-sm bg-white/30 text-sm"
+            class="h-3 truncate rounded-sm bg-white/30 text-sm"
+            :class="{ 'animate-pulse': isLoading }"
             :style="{ width: 30 + (Math.cos(index * 3) + 1) * 30 + 'px' }"
           ></div>
         </div>

@@ -11,7 +11,7 @@
         :placeholder-count="items ? 0 : maxItems"
       >
         <template #item="{ item }">
-          <ItemCard :item="item" />
+          <ItemCard :item="item" :is-loading="isLoading" />
         </template>
       </PlaceholderList>
     </div>
@@ -35,6 +35,7 @@ const maxItems = 15;
 const sectionEl = useTemplateRef("section");
 
 const items = ref<LibraryItem[] | null>(null);
+const isLoading = ref(false);
 
 let hasEverLoaded = false;
 useIntersectionObserver(sectionEl, async ([entry]) => {
@@ -43,6 +44,8 @@ useIntersectionObserver(sectionEl, async ([entry]) => {
 
   hasEverLoaded = true;
 
+  isLoading.value = true;
   items.value = await LibraryController.getHomeScreenSectionItems(props.section.id, maxItems);
+  isLoading.value = false;
 });
 </script>

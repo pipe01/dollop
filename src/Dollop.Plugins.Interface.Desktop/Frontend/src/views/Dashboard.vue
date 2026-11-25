@@ -101,7 +101,7 @@
 
 <script setup lang="ts">
 import { ref, useTemplateRef } from "vue";
-import { useEventListener } from "@vueuse/core";
+import { useEventListener, useWindowFocus } from "@vueuse/core";
 import { Queue as QueueIcon, VolumeFull } from "@boxicons/vue";
 import { useSubscription } from "@vueuse/rxjs";
 
@@ -119,6 +119,7 @@ import Queue from "./sidebar/Queue.vue";
 import NowPlaying from "./sidebar/NowPlaying.vue";
 import FallbackImage from "@/components/FallbackImage.vue";
 import ArtistNameList from "@/components/ArtistNameList.vue";
+import { filter } from "rxjs";
 
 const app = useAppStore();
 
@@ -127,6 +128,8 @@ resetScrollOnNavigate(centerPanel);
 
 const showNowPlaying = ref(false);
 const showQueue = ref(false);
+
+const focused = useWindowFocus();
 
 let isFirstLoad = true;
 LibraryController.reload();
@@ -144,12 +147,15 @@ useEventListener(window, "keydown", async (e) => {
 
 useSubscription(PlayerController.getState().subscribe((s) => (app.playerState = s)));
 useSubscription(
-  PlayerController.getPosition().subscribe((p) => {
-    app.playerPosition = {
-      time: p,
-      updatedAt: performance.now(),
-    };
-  }),
+  PlayerController
+    .getPosition()
+    .pipe(filter((p) => focused.value || Math.floor(p) !== Math.floor(app.playerPosition.time)))
+    .subscribe((p) => {
+      app.playerPosition = {
+        time: p,
+        updatedAt: performance.now(),
+      };
+    }),
 );
 
 async function onSeek(pos: number) {

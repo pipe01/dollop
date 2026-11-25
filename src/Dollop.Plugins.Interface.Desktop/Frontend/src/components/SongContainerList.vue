@@ -10,7 +10,7 @@
     @load-more="loadMoreItems"
   >
     <template v-slot:item="{ item, index }">
-      <slot :item="item" :index="index" :search-query="searchQuery" />
+      <slot :item="item" :index="index" :search-query="searchQuery" :is-loading="isLoading" />
     </template>
 
     <template v-slot:empty>
@@ -32,7 +32,7 @@ import { isAlbum, ItemKind, type SongContainer } from "@/utils";
 import { LibraryController } from "@/rpc.generated.ts";
 
 defineSlots<{
-  default(props: { item: SongContainer | null; index: number; searchQuery?: string }): any;
+  default(props: { item: SongContainer | null; index: number; searchQuery?: string, isLoading: boolean }): any;
 }>();
 
 const props = defineProps<{
@@ -55,9 +55,9 @@ const placeholderCount = computed(() =>
 );
 
 function reset() {
-  if (isLoading) return;
+  if (isLoading.value) return;
 
-  console.log("Reloading sidebar items");
+  console.log("Reloading song container list items");
 
   doneLoading.value = false;
   totalItemsCount.value = undefined;
@@ -75,10 +75,10 @@ watch(
   },
 );
 
-let isLoading = false;
+const isLoading = ref(false);
 async function loadMoreItems() {
-  if (isLoading) return;
-  isLoading = true;
+  if (isLoading.value) return;
+  isLoading.value = true;
 
   try {
     console.log(`Loading more items, currently have ${allItems.value.length} out of ${totalItemsCount.value}`);
@@ -97,7 +97,7 @@ async function loadMoreItems() {
     allItems.value.push(...page);
     doneLoading.value = allItems.value.length >= total;
   } finally {
-    isLoading = false;
+    isLoading.value = false;
   }
 }
 
