@@ -12,6 +12,7 @@
             "launchProfileName": "Dollop",
             "launchConfigurationId": "Dollop",
             // "args": [ "generate-ts", "${workspaceFolder}/src/Dollop.Front/src/rpc.generated.ts" ]
+            "args": ["--log-level", "debug"]
         }
     ]
 }
