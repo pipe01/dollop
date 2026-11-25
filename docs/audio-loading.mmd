@@ -1,0 +1,37 @@
+flowchart TD
+    cache{"Is there a<br/>file cache?"}
+
+    cache -->|Yes| cachedStreams{"Does the player<br/>support streams?"}
+    cache -->|No| uncachedStreams{"Does the player<br/>support streams?"}
+
+    %% Cached
+    cachedStreams -->|Yes| format{"Does the player<br/>support the format?"}
+    cachedStreams -->|No| decoder{"Is there any<br/>compatible decoder?"}
+    format -->|Yes| loadStream(["Load stream<br/>into player"])
+    format -->|No| sampleStreams{"Does the player support<br/>sample streams?"}
+    sampleStreams -->|Yes| decoder
+    sampleStreams -->|No| deleteCache["Delete cache"]
+    decoder -->|Yes| decode(["Decode and load<br/>into player"])
+    decoder -->|No| deleteCache
+    deleteCache -.->|Retry| cache
+
+    %% Not cached
+    uncachedStreams -->|Yes| requestPlayerFormat["Request stream download with<br/>any compatible player format"]
+    requestPlayerFormat --> loadStream
+    uncachedStreams -->|No| checkDecoders["Check available decoders"]
+    checkDecoders --> requestDecoderFormat["Request stream download with<br/>any available decoder format"]
+    requestDecoderFormat --> decode
+
+    classDef entry fill:#dbeafe,stroke:#2563eb,stroke-width:3px,color:#1e3a8a
+    classDef decision fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    classDef step fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef destructive fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef load fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef download fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+
+    class cache entry
+    class cachedStreams,uncachedStreams,format,sampleStreams,decoder decision
+    class checkDecoders step
+    class deleteCache destructive
+    class loadStream,decode load
+    class requestPlayerFormat,requestDecoderFormat download
