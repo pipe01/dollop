@@ -116,6 +116,7 @@ public class Player : IPlayer
         }
     }
 
+    // See docs/audio-loading.mmd for a flowchart of this method.
     private async Task<bool> TryLoadSong(Song song, bool secondPass, CancellationToken cancellationToken)
     {
         if (MediaCacheManager.TryFindExisting(song, out var cachedPath, out var cachedFormat))
