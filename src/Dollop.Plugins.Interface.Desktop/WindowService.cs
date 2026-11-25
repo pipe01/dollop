@@ -39,6 +39,7 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
                     Router.Reset();
                     return NavigationStartingResult.Allow;
                 })
+                .EnableStatusBar(false)
 #if RELEASE
                 .EnableContextMenu(false)
                 .RegisterCustomSchemeHandler("app", CustomSchemeHandler)
