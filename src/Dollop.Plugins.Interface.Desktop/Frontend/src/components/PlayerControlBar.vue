@@ -11,7 +11,7 @@
       <PlayPauseButton
         :playing="!isEmpty && !isPaused"
         @click="isPaused ? $emit('play') : $emit('pause')"
-        :disabled="!!isEmpty"
+        :disabled="isEmpty"
       />
 
       <ControlBarAction :enabled="!isEmpty" @click="$emit('next')">
