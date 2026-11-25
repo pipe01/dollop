@@ -33,13 +33,15 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
 
     private PlayerState State = PlayerState.Empty;
 
-    string IPlayerProperties.PlaybackStatus => State.PlaybackStatus switch
+    string IPlayerProperties.PlaybackStatus
     {
-        PlaybackStatus.Empty or PlaybackStatus.Preloading => "Stopped",
-        PlaybackStatus.Playing or PlaybackStatus.Seeking => "Playing",
-        PlaybackStatus.Paused => "Paused",
-        _ => "Stopped"
-    };
+        get
+        {
+            if (State.Song == null)
+                return "Stopped";
+            return State.IsPaused ? "Paused" : "Playing";
+        }
+    }
 
     public string LoopStatus
     {
@@ -148,16 +150,7 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
 
     ValueTask IPlayerHandler.PlayPauseAsync()
     {
-        switch (State.PlaybackStatus)
-        {
-            case PlaybackStatus.Playing:
-                Player.SetPaused(true);
-                break;
-            case PlaybackStatus.Paused:
-                Player.SetPaused(false);
-                break;
-        }
-
+        Player.SetPaused(!State.IsPaused);
         return ValueTask.CompletedTask;
     }
 

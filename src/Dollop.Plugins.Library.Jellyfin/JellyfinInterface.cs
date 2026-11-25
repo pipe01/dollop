@@ -58,7 +58,7 @@ class JellyfinInterface(IPlayer Player, ILibrary Library, ILogger<JellyfinInterf
                         {
                             ItemId = Guid.Parse(newState.Song!.Id),
                             PositionTicks = (long?)(position.TotalMicroseconds * 10),
-                            IsPaused = newState.PlaybackStatus != PlaybackStatus.Playing,
+                            IsPaused = newState.IsPaused,
                             IsMuted = newState.Volume < 0.001,
                         }, cancellationToken: ct);
                     }

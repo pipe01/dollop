@@ -23,17 +23,10 @@ export type Song = {
   duration: number;
   primaryImage: ImageSet;
 }
-export enum PlaybackStatus {
-  Empty = 0,
-  Preloading = 1,
-  Playing = 2,
-  Paused = 3,
-  Seeking = 4,
-}
 export type PlayerState = {
   song?: Song;
   contextID?: string;
-  playbackStatus: PlaybackStatus;
+  isPaused: boolean;
   volume: number;
   loopMode: LoopMode;
 }

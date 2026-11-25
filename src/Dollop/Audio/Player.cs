@@ -40,10 +40,6 @@ public class Player : IPlayer
 
         AudioPlayer.Position.Subscribe(Position.OnNext);
 
-        AudioPlayer.Status
-            .DistinctUntilChanged()
-            .Subscribe(s => State.OnNext(State.Value with { PlaybackStatus = s }));
-
         // Status changing from Playing to Ended means that the audio file has ended, play next one
         AudioPlayer.Status
             .Zip(AudioPlayer.Status.Skip(1))
@@ -57,7 +53,7 @@ public class Player : IPlayer
     public async Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken = default)
     {
         AudioPlayer.SetPaused(true);
-        State.OnNext(State.Value with { ContextID = contextID });
+        State.OnNext(State.Value with { ContextID = contextID, IsPaused = true });
 
         Logger.LogDebug("Playing context {ContextID} at index {SongIndex}", contextID, songIndex);
 
@@ -73,6 +69,8 @@ public class Player : IPlayer
     private CancellationTokenSource? CurrentPlayCancellation;
     private async Task PlayNextSong(bool canLoopSong, bool ignoreQueued, CancellationToken cancellationToken = default)
     {
+        AudioPlayer.SetPaused(true);
+
         Logger.LogDebug("Getting next song from queue");
 
         using var newCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -101,14 +99,14 @@ public class Player : IPlayer
 
             if (next == null)
             {
-                State.OnNext(State.Value with { Song = null, PlaybackStatus = PlaybackStatus.Empty });
+                State.OnNext(State.Value with { Song = null, IsPaused = true });
 
                 Logger.LogDebug("Queue is empty");
                 AudioPlayer.Stop();
                 return;
             }
 
-            State.OnNext(State.Value with { Song = next, PlaybackStatus = PlaybackStatus.Preloading });
+            State.OnNext(State.Value with { Song = next, IsPaused = false });
 
             Logger.LogDebug("Got song {SongID} from queue, requesting audio stream", next.Id);
 
@@ -116,7 +114,7 @@ public class Player : IPlayer
                 throw new InvalidOperationException($"Failed to load song {next.Id}");
 
             if (!wrapped || State.Value.LoopMode == LoopMode.All)
-                AudioPlayer.SetPaused(false);
+                SetPaused(false);
         }
     }
 
@@ -266,7 +264,12 @@ public class Player : IPlayer
         }
     }
 
-    public void SetPaused(bool paused) => AudioPlayer.SetPaused(paused);
+    public void SetPaused(bool paused)
+    {
+        AudioPlayer.SetPaused(paused);
+
+        State.OnNext(State.Value with { IsPaused = paused });
+    }
     public void SetVolume(float volume)
     {
         AudioPlayer.Volume = volume;
