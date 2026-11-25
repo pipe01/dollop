@@ -22,30 +22,26 @@
     <div
       class="pointer-events-none invisible absolute top-1/2 size-3 -translate-1/2 rounded-full bg-white group-hover:visible"
       :style="{ left: clampedValue * 100 + '%' }"
-      ref="knob"
-    ></div>
-
-    <!-- Tooltip -->
-    <div
-      ref="tooltip"
-      class="bg-surface-raised pointer-events-none rounded-sm px-1.5 text-sm not-group-hover:invisible"
-      :style="floatingStyles"
     >
-      {{
-        type == "percentage"
-          ? Math.round(value * 100)
-          : totalDuration !== undefined
-            ? formatDurationShort(clampedValue * totalDuration)
-            : ""
-      }}
+      <!-- Tooltip -->
+      <div
+        class="bg-surface-raised pointer-events-none absolute bottom-full left-1/2 mb-1.25 -translate-x-1/2 rounded-sm px-1.5 text-sm whitespace-nowrap not-group-hover:invisible"
+      >
+        {{
+          type == "percentage"
+            ? Math.round(value * 100)
+            : totalDuration !== undefined
+              ? formatDurationShort(clampedValue * totalDuration)
+              : ""
+        }}
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { formatDurationShort } from "@/utils";
-import { autoUpdate, offset, useFloating } from "@floating-ui/vue";
-import { computed, ref, useTemplateRef } from "vue";
+import { computed, ref } from "vue";
 
 const props = defineProps<{
   updateOnRelease?: boolean;
@@ -54,15 +50,6 @@ const props = defineProps<{
   allowScroll?: boolean;
   disabled?: boolean;
 }>();
-
-const knobEl = useTemplateRef("knob");
-const tooltipEl = useTemplateRef("tooltip");
-
-const { floatingStyles } = useFloating(knobEl, tooltipEl, {
-  placement: "top",
-  middleware: [offset(5)],
-  whileElementsMounted: autoUpdate,
-});
 
 const value = defineModel<number>({ required: true });
 
