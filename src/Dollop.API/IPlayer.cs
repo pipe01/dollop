@@ -54,6 +54,14 @@ public interface IPlayer
     IObservable<TimeSpan> Position { get; }
 
     /// <summary>
+    /// Raised when the player has seeked to a new position in the currently playing song.
+    /// </summary>
+    /// <remarks>
+    /// This event is not fired during normal playback progress, only when the user or the application has explicitly seeked to a new position.
+    /// </remarks>
+    event Action<TimeSpan> Seeked;
+
+    /// <summary>
     /// Plays a song from a given context and index.
     /// </summary>
     /// <param name="contextID">The ID of the context that contains this song, e.g. a playlist or an album.</param>

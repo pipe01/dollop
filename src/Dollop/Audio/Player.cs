@@ -23,6 +23,8 @@ public class Player : IPlayer
     private readonly BehaviorSubject<TimeSpan> Position = new(TimeSpan.Zero);
     IObservable<TimeSpan> IPlayer.Position => Position;
 
+    public event Action<TimeSpan>? Seeked;
+
     public Player(IAudioPlayer audioPlayer, ILibrary library, ILogger<Player> logger, ISongQueue songQueue, IHostApplicationLifetime lifetime, IMediaCacheManager cacheManager, IEnumerable<IAudioDecoder> audioDecoders)
     {
         AudioPlayer = audioPlayer;
@@ -277,6 +279,8 @@ public class Player : IPlayer
     {
         Position.OnNext(time);
         AudioPlayer.Seek(time);
+
+        Seeked?.Invoke(time);
     }
 
     public async Task SkipBackwards(CancellationToken cancellationToken = default)
