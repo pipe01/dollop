@@ -53,7 +53,7 @@ public class Player : IPlayer
     public async Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken = default)
     {
         AudioPlayer.SetPaused(true);
-        State.OnNext(State.Value with { ContextID = contextID, IsPaused = true });
+        State.OnNext(State.Value with { ContextID = contextID, IsPaused = false });
 
         Logger.LogDebug("Playing context {ContextID} at index {SongIndex}", contextID, songIndex);
 
@@ -106,15 +106,15 @@ public class Player : IPlayer
                 return;
             }
 
-            State.OnNext(State.Value with { Song = next, IsPaused = false });
+            bool shouldPlay = !wrapped || State.Value.LoopMode == LoopMode.All;
+            State.OnNext(State.Value with { Song = next, IsPaused = !shouldPlay });
 
             Logger.LogDebug("Got song {SongID} from queue, requesting audio stream", next.Id);
 
             if (!await TryLoadSong(next, false, cancellationToken))
                 throw new InvalidOperationException($"Failed to load song {next.Id}");
 
-            if (!wrapped || State.Value.LoopMode == LoopMode.All)
-                SetPaused(false);
+            SetPaused(!shouldPlay);
         }
     }
 
