@@ -32,7 +32,7 @@ import { isAlbum, ItemKind, type SongContainer } from "@/utils";
 import { LibraryController } from "@/rpc.generated.ts";
 
 defineSlots<{
-  default(props: { item: SongContainer | null; index: number; searchQuery?: string, isLoading: boolean }): any;
+  default(props: { item: SongContainer | null; index: number; searchQuery?: string; isLoading: boolean }): any;
 }>();
 
 const props = defineProps<{

@@ -64,9 +64,10 @@
       </div>
 
       <PlayerControlBar
-        :status="app.playerState?.playbackStatus ?? PlaybackStatus.Empty"
+        :is-empty="!app.playerState?.song"
+        :is-paused="app.playerState?.isPaused ?? true"
         :position-update-time="app.playerPosition.updatedAt"
-        :current-duration="app.playerState?.song?.duration ?? 0"
+        :current-duration="app.playerState?.song?.duration"
         :current-position="app.playerPosition.time"
         @pause="PlayerController.setPaused(true)"
         @play="PlayerController.setPaused(false)"
@@ -114,7 +115,7 @@ import DashboardSidebar from "@/components/DashboardSidebar.vue";
 import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
 import { reloadLibrary, resetScrollOnNavigate } from "@/utils";
-import { LibraryController, LoopMode, PlaybackStatus, PlayerController } from "@/rpc.generated";
+import { LibraryController, LoopMode, PlayerController } from "@/rpc.generated";
 import Queue from "./sidebar/Queue.vue";
 import NowPlaying from "./sidebar/NowPlaying.vue";
 import FallbackImage from "@/components/FallbackImage.vue";
@@ -147,8 +148,7 @@ useEventListener(window, "keydown", async (e) => {
 
 useSubscription(PlayerController.getState().subscribe((s) => (app.playerState = s)));
 useSubscription(
-  PlayerController
-    .getPosition()
+  PlayerController.getPosition()
     .pipe(filter((p) => focused.value || Math.floor(p) !== Math.floor(app.playerPosition.time)))
     .subscribe((p) => {
       app.playerPosition = {

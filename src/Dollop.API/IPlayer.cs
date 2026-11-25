@@ -5,15 +5,15 @@ namespace Dollop.API;
 /// </summary>
 /// <param name="Song">The currently playing song, or null if none is loaded.</param>
 /// <param name="ContextID">The context that is currently active, e.g. an album or a playlist.</param>
-/// <param name="PlaybackStatus">The current playback status.</param>
+/// <param name="IsPaused">Indicates if the player is currently paused.</param>
 /// <param name="Volume">The current volume, from 0.0 to 1.0 in a linear scale.</param>
 /// <param name="LoopMode">The current loop mode.</param>
-public record PlayerState(Song? Song, string? ContextID, PlaybackStatus PlaybackStatus, float Volume, LoopMode LoopMode)
+public record PlayerState(Song? Song, string? ContextID, bool IsPaused, float Volume, LoopMode LoopMode)
 {
     /// <summary>
     /// An empty player state, representing a player that is not playing anything.
     /// </summary>
-    public static readonly PlayerState Empty = new(null, null, PlaybackStatus.Empty, 0, LoopMode.None);
+    public static readonly PlayerState Empty = new(null, null, true, 0, LoopMode.None);
 }
 
 /// <summary>

@@ -1,24 +1,23 @@
 <template>
   <div class="flex flex-col items-center justify-center gap-2">
     <div class="flex items-center gap-5">
-      <ControlBarAction :enabled="canPlay" can-toggle>
+      <ControlBarAction :enabled="!isEmpty" can-toggle>
         <Shuffle size="sm" />
       </ControlBarAction>
-      <ControlBarAction :enabled="canPlay" @click="$emit('previous')">
+      <ControlBarAction :enabled="!isEmpty" @click="$emit('previous')">
         <SkipPrevious pack="filled" />
       </ControlBarAction>
 
       <PlayPauseButton
-        :playing="isPlaying"
-        @click="isPlaying ? $emit('pause') : $emit('play')"
-        :playback-status="status"
-        :disabled="!canPlay || status == PlaybackStatus.Preloading"
+        :playing="!isEmpty && !isPaused"
+        @click="isPaused ? $emit('play') : $emit('pause')"
+        :disabled="!!isEmpty"
       />
 
-      <ControlBarAction :enabled="canPlay" @click="$emit('next')">
+      <ControlBarAction :enabled="!isEmpty" @click="$emit('next')">
         <SkipNext pack="filled" />
       </ControlBarAction>
-      <ControlBarAction :enabled="canPlay" can-toggle :on="loopMode != LoopMode.None" @update:on="onLoopToggle">
+      <ControlBarAction :enabled="!isEmpty" can-toggle :on="loopMode != LoopMode.None" @update:on="onLoopToggle">
         <Repeat size="sm" />
         <span
           v-if="loopMode == LoopMode.Song"
@@ -33,7 +32,7 @@
         class="max-w-180 grow"
         :duration="currentDuration"
         :position="currentPosition"
-        :can-seek="status == PlaybackStatus.Playing || status == PlaybackStatus.Paused"
+        :can-seek="!isEmpty"
         @seek="(pos) => $emit('seek', pos)"
       />
     </div>
@@ -41,14 +40,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
 import { Repeat, Shuffle, SkipNext, SkipPrevious } from "@boxicons/vue";
 
 import PlayPauseButton from "../components/PlayPauseButton.vue";
 import TimeBar from "../components/TimeBar.vue";
 
 import ControlBarAction from "./ControlBarAction.vue";
-import { LoopMode, PlaybackStatus } from "@/rpc.generated.ts";
+import { LoopMode } from "@/rpc.generated.ts";
 
 defineEmits<{
   (ev: "play"): void;
@@ -59,14 +57,12 @@ defineEmits<{
 }>();
 
 const props = defineProps<{
-  status: PlaybackStatus;
+  isEmpty: boolean;
+  isPaused: boolean;
   positionUpdateTime: number;
   currentDuration?: number;
   currentPosition?: number;
 }>();
-
-const canPlay = computed(() => props.status != PlaybackStatus.Empty && props.status != PlaybackStatus.Preloading);
-const isPlaying = computed(() => props.status == PlaybackStatus.Playing);
 
 const loopMode = defineModel<LoopMode>("loopMode", { default: LoopMode.None });
 
