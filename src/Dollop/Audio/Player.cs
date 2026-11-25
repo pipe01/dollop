@@ -37,7 +37,7 @@ public class Player : IPlayer
 
         lifetime.ApplicationStopping.Register(() => AudioPlayer.Stop());
 
-        State.OnNext(State.Value with { Volume = AudioPlayer.Volume });
+        UpdateState(s => s with { Volume = AudioPlayer.Volume });
 
         AudioPlayer.Position.Subscribe(Position.OnNext);
 
@@ -62,10 +62,17 @@ public class Player : IPlayer
             .Subscribe();
     }
 
+    private readonly Lock StateLock = new();
+    private void UpdateState(Func<PlayerState, PlayerState> updater)
+    {
+        lock (StateLock)
+            State.OnNext(updater(State.Value));
+    }
+
     public async Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken = default)
     {
         AudioPlayer.SetPaused(true);
-        State.OnNext(State.Value with { ContextID = contextID, IsPaused = false });
+        UpdateState(s => s with { ContextID = contextID, IsPaused = false });
 
         Logger.LogDebug("Playing context {ContextID} at index {SongIndex}", contextID, songIndex);
 
@@ -112,15 +119,17 @@ public class Player : IPlayer
 
             if (next == null)
             {
-                State.OnNext(State.Value with { Song = null, IsPaused = true });
+                UpdateState(s => s with { Song = null, IsPaused = true });
 
                 Logger.LogDebug("Queue is empty");
                 AudioPlayer.Stop();
                 return;
             }
 
+            // TODO: optimization: seek to start if we would load the same song
+
             bool shouldPlay = !wrapped || State.Value.LoopMode == LoopMode.All;
-            State.OnNext(State.Value with { Song = next, IsPaused = !shouldPlay });
+            UpdateState(s => s with { Song = next, IsPaused = !shouldPlay });
 
             Logger.LogDebug("Got song {SongID} from queue, requesting audio stream", next.Id);
 
@@ -281,15 +290,15 @@ public class Player : IPlayer
     {
         AudioPlayer.SetPaused(paused);
 
-        State.OnNext(State.Value with { IsPaused = paused });
+        UpdateState(s => s with { IsPaused = paused });
     }
     public void SetVolume(float volume)
     {
         AudioPlayer.Volume = volume;
 
-        State.OnNext(State.Value with { Volume = volume });
+        UpdateState(s => s with { Volume = volume });
     }
-    public void SetLoopMode(LoopMode loopMode) => State.OnNext(State.Value with { LoopMode = loopMode });
+    public void SetLoopMode(LoopMode loopMode) => UpdateState(s => s with { LoopMode = loopMode });
 
     public void Seek(TimeSpan time)
     {
