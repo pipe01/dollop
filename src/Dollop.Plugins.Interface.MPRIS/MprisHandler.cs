@@ -26,7 +26,9 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
             .Switch()
             .Zip(player.State)
             .Subscribe(p => OnStateUpdated(p.Second, p.First));
-        player.Position.Subscribe(OnPositionUpdated);
+
+        player.Position.Subscribe(pos => OnPositionUpdated(pos, false));
+        player.Seeked += pos => OnPositionUpdated(pos, true);
     }
 
     private PlayerState State = PlayerState.Empty;
@@ -174,16 +176,25 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
         throw new NotImplementedException();
     }
 
-    ValueTask IPlayerHandler.SeekAsync(long offset)
+    async ValueTask IPlayerHandler.SeekAsync(long offset)
     {
-        Player.Seek(TimeSpan.FromMicroseconds(offset));
+        if (State.Song is not { } song)
+            return;
 
-        return ValueTask.CompletedTask;
+        var target = TimeSpan.FromMicroseconds(Math.Max(0, Position + offset));
+
+        if (target.TotalSeconds > song.Duration)
+            await Player.SkipForwards();
+        else
+            Player.Seek(target);
+
+        return;
     }
 
     ValueTask IPlayerHandler.SetPositionAsync(ObjectPath trackId, long position)
     {
-        Player.Seek(TimeSpan.FromMicroseconds(position));
+        if (State.Song is { } song && trackId.ToString() == TrackPath(song))
+            Player.Seek(TimeSpan.FromMicroseconds(position));
 
         return ValueTask.CompletedTask;
     }
@@ -202,7 +213,7 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
 
         Metadata = state.Song == null ? [] : new()
         {
-            ["mpris:trackid"] = new ObjectPath("/track/" + ObjectPathCleaner.Replace(state.Song.Id, "")),
+            ["mpris:trackid"] = TrackPath(state.Song),
             ["mpris:length"] = (long)(state.Song.Duration * 1_000_000),
             ["xesam:title"] = state.Song.Title,
             ["xesam:album"] = songAlbum?.Title ?? "Unknown",
@@ -219,10 +230,13 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
         ]);
     }
 
-    private void OnPositionUpdated(TimeSpan value)
+    private void OnPositionUpdated(TimeSpan value, bool isSeek)
     {
         Position = (long)value.TotalMicroseconds;
 
-        Connection.EmitPropertyChanged(Path, this, PlayerProperty.Position);
+        if (isSeek)
+            Connection.EmitSeeked(Path, Position);
     }
+
+    private static ObjectPath TrackPath(Song song) => "/track/" + ObjectPathCleaner.Replace(song.Id, "");
 }
