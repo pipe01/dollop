@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Dollop.API;
@@ -45,7 +46,18 @@ public class Player : IPlayer
             .Zip(AudioPlayer.Status.Skip(1))
             .Do(p => Logger.LogDebug("Player state transition: {From} to {To}", p.First, p.Second))
             .Where(v => v.First == PlaybackStatus.Playing && v.Second == PlaybackStatus.Empty)
-            .Select(_ => Observable.FromAsync(ct => PlayNextSong(canLoopSong: true, ignoreQueued: false, ct)))
+            .ObserveOn(TaskPoolScheduler.Default)
+            .Select(_ => Observable.FromAsync(async ct =>
+            {
+                try
+                {
+                    await PlayNextSong(canLoopSong: true, ignoreQueued: false, ct);
+                }
+                catch (Exception e)
+                {
+                    Logger.LogError(e, "Error while trying to play next song");
+                }
+            }))
             .Switch()
             .Subscribe();
     }
@@ -73,7 +85,7 @@ public class Player : IPlayer
 
         Logger.LogDebug("Getting next song from queue");
 
-        using var newCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var newCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var prevCts = Interlocked.Exchange(ref CurrentPlayCancellation, newCts);
         prevCts?.Cancel();
 
@@ -88,6 +100,7 @@ public class Player : IPlayer
         finally
         {
             Interlocked.CompareExchange(ref CurrentPlayCancellation, null, newCts);
+            newCts.Dispose();
         }
 
         async Task PlayNextInner(CancellationToken cancellationToken)
@@ -130,7 +143,7 @@ public class Player : IPlayer
                     LoadOrCancelStream(streamPlayer, OpenCached());
                     return true;
                 }
-                else if (await TryLoadSampled())
+                else if (TryLoadSampled())
                 {
                     return true;
                 }
@@ -139,7 +152,7 @@ public class Player : IPlayer
                     return await TryDeleteCacheAndRetry();
                 }
             }
-            else if (await TryLoadSampled())
+            else if (TryLoadSampled())
             {
                 return true;
             }
@@ -151,7 +164,7 @@ public class Player : IPlayer
             FileStream OpenCached() => File.Open(cachedPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             void DeleteCached() => File.Delete(cachedPath);
 
-            async Task<bool> TryLoadSampled()
+            bool TryLoadSampled()
             {
                 if (AudioPlayer is ISampleAudioPlayer samplePlayer)
                 {
