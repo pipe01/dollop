@@ -43,7 +43,7 @@ static class Program
             RuntimeInformation.OSArchitecture,
             RuntimeInformation.FrameworkDescription
         );
-        Log.Information("Command line: {Arguments}", string.Join(' ', args));
+        Log.Debug("Command line: {Arguments}", string.Join(' ', args));
 
         try
         {
