@@ -17,6 +17,7 @@ class PluginRegistry : IPluginRegistry
 
         Directory.CreateDirectory(pluginsFolder);
 
+        int loadedPlugins = 0;
         foreach (var folder in Directory.EnumerateDirectories(pluginsFolder))
         {
             foreach (var file in Directory.EnumerateFiles(folder, "*Plugin*.dll"))
@@ -40,10 +41,12 @@ class PluginRegistry : IPluginRegistry
                     }
 
                     var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-                    Log.Information("Loading plugin {name} v{version}", assembly.GetName().Name, version);
+                    Log.Debug("Loading plugin {name} v{version}", assembly.GetName().Name, version);
 
                     var plugin = (IPlugin)Activator.CreateInstance(types[0])!;
                     Plugins.Add(plugin);
+
+                    loadedPlugins++;
                 }
                 catch (Exception e)
                 {
@@ -51,6 +54,8 @@ class PluginRegistry : IPluginRegistry
                 }
             }
         }
+
+        Log.Information("Loaded {LoadedPlugins} plugin" + (loadedPlugins == 1 ? "" : "s"), loadedPlugins);
     }
 
     public void AddCommands(RootCommand command)
