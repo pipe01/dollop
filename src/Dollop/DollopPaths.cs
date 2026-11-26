@@ -12,6 +12,8 @@ public static class DollopPaths
 
     public static string CacheDir => Ensure(GetCacheDir());
 
+    public static string LogDir => GetLogDir();
+
     public static string SettingsFile => Path.Combine(ConfigDir, "settings.json");
 
     private static string Ensure(string dir)
@@ -45,5 +47,27 @@ public static class DollopPaths
         }
 
         return Path.Combine(baseDir, AppName);
+    }
+
+    private static string GetLogDir()
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        if (OperatingSystem.IsWindows())
+        {
+            return Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                AppName, "logs");
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            return Path.Combine(home, "Library", "Logs", AppName);
+        }
+
+        // Linux and other Unix
+        string? xdg = Environment.GetEnvironmentVariable("XDG_STATE_HOME");
+        var baseDir = !string.IsNullOrEmpty(xdg) ? xdg : Path.Combine(home, ".local", "state");
+        return Path.Combine(baseDir, AppName, "logs");
     }
 }
