@@ -28,7 +28,10 @@ static class Program
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Is(LogEventLevel.Debug)
             .Enrich.FromLogContext()
-            .WriteTo.File("log.txt", rollingInterval: RollingInterval.Day)
+            .WriteTo.File(
+                Path.Combine(DollopPaths.LogDir, "dollop-.log"), // serilog creates the folder
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 7)
             .WriteTo.Console(restrictedToMinimumLevel: earlyParse.GetValue(logLevelOption))
             .CreateLogger();
 
