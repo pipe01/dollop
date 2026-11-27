@@ -10,3 +10,7 @@ frontend-dev:
 # Removes unused usings
 fix-usings:
     dotnet format style Dollop.slnx --diagnostics IDE0005 --severity warn
+
+# Interactive README screenshots at 1280x800, 2x (needs Sway, a Debug build and `just frontend-dev`)
+screenshot *args:
+    node scripts/screenshot.mjs {{args}}
