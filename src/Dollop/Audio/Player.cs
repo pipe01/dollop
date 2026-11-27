@@ -37,6 +37,8 @@ public class Player : IPlayer
 
         lifetime.ApplicationStopping.Register(() => AudioPlayer.Stop());
 
+        audioPlayer.ReadErrored += OnReadErrored;
+
         UpdateState(s => s with { Volume = AudioPlayer.Volume });
 
         AudioPlayer.Position.Subscribe(Position.OnNext);
@@ -62,6 +64,11 @@ public class Player : IPlayer
             .Subscribe();
     }
 
+    private void OnReadErrored(Exception exception)
+    {
+        // TODO: report error somehow
+    }
+
     private readonly Lock StateLock = new();
     private void UpdateState(Func<PlayerState, PlayerState> updater)
     {
@@ -79,13 +86,13 @@ public class Player : IPlayer
         var items = await Library.GetContainerSongs(contextID, cancellationToken);
         var context = new ListContext(items);
 
-        SongQueue.ClearQueued();
         SongQueue.SetContext(context, songIndex);
 
         await PlayNextSong(canLoopSong: false, ignoreQueued: false, cancellationToken);
     }
 
     private CancellationTokenSource? CurrentPlayCancellation;
+    private readonly SemaphoreSlim PlayLock = new(1, 1);
     private async Task PlayNextSong(bool canLoopSong, bool ignoreQueued, CancellationToken cancellationToken = default)
     {
         AudioPlayer.SetPaused(true);
@@ -94,10 +101,23 @@ public class Player : IPlayer
 
         var newCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var prevCts = Interlocked.Exchange(ref CurrentPlayCancellation, newCts);
-        prevCts?.Cancel();
 
         try
         {
+            prevCts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // We may call Cancel() if CurrentPlayCancellation is swapped to the new CTS
+            // before it is set to null below and after it's disposed
+        }
+
+        bool acquired = false;
+        try
+        {
+            await PlayLock.WaitAsync(newCts.Token);
+            acquired = true;
+
             await PlayNextInner(newCts.Token);
         }
         catch (OperationCanceledException)
@@ -108,6 +128,9 @@ public class Player : IPlayer
         {
             Interlocked.CompareExchange(ref CurrentPlayCancellation, null, newCts);
             newCts.Dispose();
+
+            if (acquired)
+                PlayLock.Release();
         }
 
         async Task PlayNextInner(CancellationToken cancellationToken)

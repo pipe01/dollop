@@ -38,6 +38,8 @@ class PlayerInstance : IDisposable
     private readonly BehaviorSubject<TimeSpan> position = new(TimeSpan.Zero);
     public IObservable<TimeSpan> Position => position;
 
+    public event Action<Exception>? ReadErrored;
+
     public float BytesPerSecond { get; private set; }
 
     public bool IsPaused { get; set; } = true;
@@ -117,6 +119,12 @@ class PlayerInstance : IDisposable
             {
                 // If the read takes too long we leave early to not take the lock for too long
                 read = 0;
+            }
+            catch (Exception e)
+            {
+                ReadErrored?.Invoke(e);
+                IsPaused = true;
+                return;
             }
 
             if (read < span.Length)

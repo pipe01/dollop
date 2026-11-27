@@ -22,3 +22,9 @@ public class InvalidAuthMethodException(string methodId) : Exception($"Invalid a
 /// </summary>
 /// <param name="fieldId">The ID of the missing authentication field.</param>
 public class MissingAuthFieldException(string fieldId) : Exception($"Missing authentication field: {fieldId}");
+
+/// <summary>
+/// Represents an exception that is thrown when an audio stream encounters an error while being downloaded.
+/// </summary>
+/// <param name="inner">The inner exception that caused this exception.</param>
+public class StreamDownloadException(Exception inner) : Exception("Stream download failed", inner);

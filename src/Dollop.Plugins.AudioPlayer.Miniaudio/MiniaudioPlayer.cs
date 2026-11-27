@@ -27,6 +27,8 @@ class MiniaudioPlayer(ILogger<MiniaudioPlayer> Logger) : IAudioPlayer, ISampleAu
     private readonly BehaviorSubject<PlayerInstance?> InstanceSubject = new(null);
     private PlayerInstance? Instance => InstanceSubject.Value;
 
+    public event Action<Exception>? ReadErrored;
+
     private readonly Lock Lock = new();
 
     public void Load(ISampleReader reader)
@@ -51,7 +53,8 @@ class MiniaudioPlayer(ILogger<MiniaudioPlayer> Logger) : IAudioPlayer, ISampleAu
                 {
                     Volume = Volume,
                 };
-                instance.SongEnded += () => StatusSubject.OnNext(PlaybackStatus.Empty);
+                instance.ReadErrored += OnReadErrored;
+                instance.SongEnded += OnSongEnded;
                 InstanceSubject.OnNext(instance);
             }
             else
@@ -61,6 +64,16 @@ class MiniaudioPlayer(ILogger<MiniaudioPlayer> Logger) : IAudioPlayer, ISampleAu
 
             StatusSubject.OnNext(PlaybackStatus.Paused);
         }
+    }
+
+    private void OnReadErrored(Exception exception)
+    {
+        ThreadPool.QueueUserWorkItem(_ => ReadErrored?.Invoke(exception));
+    }
+
+    private void OnSongEnded()
+    {
+        ThreadPool.QueueUserWorkItem(_ => StatusSubject.OnNext(PlaybackStatus.Empty));
     }
 
     public void Stop()

@@ -109,6 +109,8 @@ public class SongQueue : ISongQueue
     {
         lock (Lock)
         {
+            ClearQueued();
+
             Context = context;
             NextPosition = position;
 

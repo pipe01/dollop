@@ -19,6 +19,7 @@ public class FileCachedStream : Stream
     public override long Position { get => Reader.Position; set => Seek(value, SeekOrigin.Begin); }
 
     private bool DownloadEnded, DownloadCompleted, RenamedFile;
+    private Exception? DownloadException;
     private readonly Lock CompletionLock = new(), ReadLock = new();
 
     private readonly Stream Inner;
@@ -101,8 +102,13 @@ public class FileCachedStream : Stream
                 Writer.Write(readBuffer.AsSpan()[..read]);
             }
         }
-        catch (Exception)
+        catch (OperationCanceledException)
         {
+            DownloadEnded = true;
+        }
+        catch (Exception e)
+        {
+            DownloadException = e;
             DownloadEnded = true;
         }
     }
@@ -110,6 +116,12 @@ public class FileCachedStream : Stream
     public override void Flush()
     {
         Inner.Flush();
+    }
+
+    private void ThrowIfDownloadFailed()
+    {
+        if (DownloadException != null)
+            throw new StreamDownloadException(DownloadException);
     }
 
     private long WaitUntilAvailable(long position, bool checkTimeout)
@@ -121,6 +133,8 @@ public class FileCachedStream : Stream
         long start = Stopwatch.GetTimestamp();
         while (Writer.Position < position + 1)
         {
+            ThrowIfDownloadFailed();
+
             if (DownloadEnded)
                 return Writer.Position - 1;
 

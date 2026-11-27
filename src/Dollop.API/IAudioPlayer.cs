@@ -20,6 +20,11 @@ public interface IAudioPlayer
     IObservable<TimeSpan> Position { get; }
 
     /// <summary>
+    /// An event that is raised when the player encounters an error while reading the audio stream.
+    /// </summary>
+    event Action<Exception> ReadErrored;
+
+    /// <summary>
     /// The volume of the player in a linear scale, from 0.0 to 1.0.
     /// </summary>
     float Volume { get; set; }
