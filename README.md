@@ -43,9 +43,9 @@ Prebuilt, self-contained builds for each platform are attached to every [release
 | Windows x64    | `dollop-win-x64.zip`         |
 | macOS (Apple)  | `dollop-osx-arm64.tar.gz`    |
 
-Extract the archive anywhere and run the `dollop` executable. You don't need to install .NET separately.
+Extract the archive anywhere and run the `Dollop` executable. You don't need to install .NET separately.
 
-Flatpak releases are planned.
+Flatpak releases on Linux are planned.
 
 # Usage
 
