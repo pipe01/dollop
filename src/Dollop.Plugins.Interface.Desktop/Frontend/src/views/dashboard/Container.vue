@@ -203,7 +203,7 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, reactive, ref, useTemplateRef, watch } from "vue";
-import { Vibrant } from "node-vibrant/browser";
+import { Vibrant } from "@/vibrant";
 import { computedAsync, onClickOutside, useMagicKeys, whenever } from "@vueuse/core";
 import {
   ContextMenuContent,
