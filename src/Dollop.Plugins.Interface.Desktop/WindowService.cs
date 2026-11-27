@@ -13,10 +13,10 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
     {
         var thread = new Thread(() =>
         {
-            Window = InfiniFrameWindowBuilder.Create()
+            var builder = InfiniFrameWindowBuilder.Create()
                 .SetBackgroundColor("#000000")
                 .SetTitle("Dollop")
-                .SetSize(1024, 720)
+                .SetSize(1280, 800)
                 .SetMinWidth(550)
                 .SetMinHeight(400)
                 .RegisterWebMessagePostHandler("rpc", (_, message) =>
@@ -47,7 +47,14 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
 #else
                 .SetStartPageUrl("http://localhost:1420/setup")
 #endif
-                .Build();
+                ;
+
+#if !RELEASE
+            if (OperatingSystem.IsLinux() || OperatingSystem.IsWindows())
+                builder.Debugging.SetRemoteDebuggingPort(9222);
+#endif
+
+            Window = builder.Build();
 
             Router.EventMessage += SendMessage;
 
