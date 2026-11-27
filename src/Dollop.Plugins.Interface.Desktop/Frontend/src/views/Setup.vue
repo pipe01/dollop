@@ -4,7 +4,7 @@
       <h1>Connecting to server</h1>
     </div>
     <div v-else class="animate-appear-down flex w-80 flex-col">
-      <img src="../../public/icon.svg" width="80" height="80" class="mb-5 self-center" />
+      <img src="/icon.svg" width="80" height="80" class="mb-5 self-center" />
 
       <h1 class="mb-5 text-center text-4xl font-bold tracking-tighter">Welcome back</h1>
 
