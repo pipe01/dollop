@@ -71,7 +71,7 @@ public interface ISongQueue
     void RemoveQueued(int index);
 
     /// <summary>
-    /// Sets the context and position of the queue.
+    /// Sets the context and position of the queue. Also clears the manually queued songs.
     /// </summary>
     /// <param name="context">The new context.</param>
     /// <param name="position">The new position.</param>
