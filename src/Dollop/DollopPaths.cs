@@ -2,7 +2,12 @@ namespace Dollop;
 
 public static class DollopPaths
 {
-    public const string AppName = "dollop";
+    public const string AppName =
+#if DEBUG
+        "dollop-debug";
+#else
+        "dollop";
+#endif
 
     public static string ConfigDir =>
         Ensure(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName));
