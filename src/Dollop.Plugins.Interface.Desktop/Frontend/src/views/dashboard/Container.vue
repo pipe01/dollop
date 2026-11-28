@@ -101,9 +101,9 @@
                 <Play pack="filled" />
               </span>
             </div>
-            <div class="flex flex-col justify-center">
+            <div class="flex min-w-0 flex-col justify-center pe-2">
               <template v-if="songs?.[i - 1] && !loadingSongs">
-                <div class="flex items-center">
+                <div class="flex min-w-0 items-center">
                   <img
                     v-if="showAlbumCovers"
                     :src="songs[i - 1].primaryImage.thumbnail"
@@ -112,11 +112,13 @@
                     height="40"
                   />
 
-                  <div>
-                    <p class="group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300">
+                  <div class="min-w-0">
+                    <p
+                      class="group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300 min-w-0 truncate"
+                    >
                       {{ songs[i - 1].title }}
                     </p>
-                    <p class="text-sm text-white/70">
+                    <p class="truncate text-sm text-white/70">
                       <ArtistNameList :artists="songs[i - 1].artists" />
                     </p>
                   </div>
