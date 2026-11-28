@@ -24,6 +24,9 @@
 
     <!-- Exclude the MPRIS plugin if we aren't building for Linux -->
     <PluginProject Remove="..\Dollop.Plugins.Interface.MPRIS\*.csproj" Condition="'$(DollopOS)' != 'linux'" />
+
+    <!-- The fake library is a development tool for testing with huge libraries, don't ship it -->
+    <PluginProject Remove="..\Dollop.Plugins.Library.Fake\*.csproj" Condition="'$(Configuration)' != 'Debug'" />
   </ItemGroup>
 
   <Target Name="BuildPlugins" AfterTargets="Build">
