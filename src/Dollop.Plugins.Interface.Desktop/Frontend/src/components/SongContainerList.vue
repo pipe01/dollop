@@ -1,6 +1,7 @@
 <template>
   <PlaceholderList
-    class="grow min-h-0"
+    :key="reloadCounter"
+    class="min-h-0 grow"
     orientation="vertical"
     :item-size="itemHeight"
     :items="allItems"
@@ -41,12 +42,13 @@ const props = defineProps<{
   searchQuery?: string;
 }>();
 
+const initialPlaceholders = 100;
+
 const totalItemsCount = ref<number>();
 const lastSeenCount = ref<number>(); // same as totalItemsCount but it won't be reset on reload unless the kind changes
-const allItems = ref<(SongContainer | undefined)[]>([]);
+const allItems = ref<(SongContainer | undefined)[]>(Array.from({ length: initialPlaceholders }));
 const doneLoading = ref(false);
-
-allItems.value.length = 100; // Populate with some placeholders initially
+const reloadCounter = ref(0);
 
 const placeholderCount = computed(() =>
   doneLoading.value
@@ -57,13 +59,15 @@ const placeholderCount = computed(() =>
 );
 
 function reset() {
-  // if (isLoading.value) return;
+  if (currentlyLoading.value > 0) return;
 
   console.log("Reloading song container list items");
 
   doneLoading.value = false;
   totalItemsCount.value = undefined;
-  allItems.value.length = 0;
+  allItems.value = Array.from({ length: initialPlaceholders });
+
+  reloadCounter.value++;
 }
 
 useEmitterOn("reload", reset);
