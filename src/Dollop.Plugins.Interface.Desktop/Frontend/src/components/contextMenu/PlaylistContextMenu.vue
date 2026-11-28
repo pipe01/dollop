@@ -1,6 +1,6 @@
 <template>
   <ContextMenuRoot>
-    <ContextMenuTrigger>
+    <ContextMenuTrigger v-bind="$attrs">
       <slot />
     </ContextMenuTrigger>
 
@@ -67,6 +67,10 @@ import { MinusCircle } from "@boxicons/vue";
 import { reloadLibrary } from "@/utils";
 import { emitter } from "@/events";
 import { LibraryController, type Playlist } from "@/rpc.generated";
+
+defineOptions({
+  inheritAttrs: false
+});
 
 const props = defineProps<{
   playlist: Playlist;

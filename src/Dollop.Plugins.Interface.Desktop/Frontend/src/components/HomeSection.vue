@@ -2,18 +2,8 @@
   <section v-if="!hasEverLoaded || !items || items.length > 0" class="w-full max-w-full min-w-0" ref="section">
     <h2 class="mb-3 ps-8 text-2xl font-bold">{{ section.title }}</h2>
 
-    <div class="w-full min-w-0 scrollbar-none overflow-x-auto">
-      <PlaceholderList
-        class="w-max px-5"
-        :item-size="192"
-        :items="items ?? []"
-        orientation="horizontal"
-        :placeholder-count="items ? 0 : maxItems"
-      >
-        <template #item="{ item }">
-          <ItemCard :item="item" :is-loading="isLoading" />
-        </template>
-      </PlaceholderList>
+    <div class="flex w-full min-w-0 scrollbar-none overflow-x-auto px-5">
+      <ItemCard v-for="item in items" class="shrink-0" :item="item" :is-loading="isLoading" />
     </div>
   </section>
 </template>
@@ -24,7 +14,6 @@ import { useIntersectionObserver } from "@vueuse/core";
 
 import { type LibraryItem } from "@/utils";
 import { LibraryController, type HomeScreenSection } from "@/rpc.generated";
-import PlaceholderList from "./PlaceholderList.vue";
 import ItemCard from "./items/ItemCard.vue";
 
 const props = defineProps<{
@@ -34,7 +23,7 @@ const props = defineProps<{
 const maxItems = 15;
 const sectionEl = useTemplateRef("section");
 
-const items = ref<LibraryItem[] | null>(null);
+const items = ref<(LibraryItem | undefined)[]>(Array.from({ length: maxItems }));
 const isLoading = ref(false);
 
 let hasEverLoaded = false;

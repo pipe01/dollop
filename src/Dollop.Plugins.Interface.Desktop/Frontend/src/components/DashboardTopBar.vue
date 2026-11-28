@@ -70,7 +70,6 @@ const canGoBack = ref(false);
 const canGoForward = ref(false);
 
 function updateNavState() {
-  console.log(window.history.state);
   canGoBack.value = !!window.history.state?.back;
   canGoForward.value = !!window.history.state?.forward;
 }

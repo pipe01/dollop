@@ -10,7 +10,7 @@
         :max-size="400"
         :min-size="170"
         :starting-size="300"
-        class="flex min-h-0 shrink-0 flex-col p-2 pb-0 contain-layout contain-size"
+        class="flex min-h-0 shrink-0 flex-col"
       >
         <DashboardSidebar />
       </ResizablePanel>
