@@ -4,6 +4,7 @@
     <Project Path="src/Dollop.Plugins.AudioPlayer.Miniaudio/Dollop.Plugins.AudioPlayer.Miniaudio.csproj" />
     <Project Path="src/Dollop.Plugins.Interface.Desktop/Dollop.Plugins.Interface.Desktop.csproj" />
     <Project Path="src/Dollop.Plugins.Interface.MPRIS/Dollop.Plugins.Interface.MPRIS.csproj" />
+    <Project Path="src/Dollop.Plugins.Library.Fake/Dollop.Plugins.Library.Fake.csproj" />
     <Project Path="src/Dollop.Plugins.Library.Jellyfin/Dollop.Plugins.Library.Jellyfin.csproj" />
     <Project Path="src/Dollop/Dollop.csproj" />
   </Folder>
