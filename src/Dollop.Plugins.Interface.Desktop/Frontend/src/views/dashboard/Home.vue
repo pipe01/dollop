@@ -1,6 +1,6 @@
 <template>
   <div class="flex min-w-0 flex-col gap-4 py-6">
-    <HomeSection v-for="section in sections" :key="section.id + reloadCounter" :section="section" />
+    <HomeSection v-for="(section, index) in sections" :key="(section?.id ?? index.toString()) + reloadCounter" :section="section" />
   </div>
 </template>
 
@@ -8,11 +8,14 @@
 import { ref } from "vue";
 import { useAsyncState } from "@vueuse/core";
 
-import { LibraryController } from "@/rpc.generated";
+import { LibraryController, type HomeScreenSection } from "@/rpc.generated";
 import { useEmitterOn } from "@/events";
 import HomeSection from "@/components/HomeSection.vue";
 
-const { state: sections } = useAsyncState(() => LibraryController.getHomeScreenSections(), []);
+const { state: sections } = useAsyncState<(HomeScreenSection | undefined)[]>(
+  () => LibraryController.getHomeScreenSections(),
+  Array.from({ length: 5 }),
+);
 
 const reloadCounter = ref(0);
 useEmitterOn("reload", async () => {
