@@ -1,16 +1,16 @@
 <template>
   <PlaceholderList
-    class="grow flex-col overflow-y-scroll"
+    class="grow min-h-0"
     orientation="vertical"
     :item-size="itemHeight"
     :items="allItems"
     :query="searchQuery"
     :filter="filter"
     :placeholder-count="placeholderCount"
-    @load-more="loadMoreItems"
+    @load-range="loadItems"
   >
     <template v-slot:item="{ item, index }">
-      <slot :item="item" :index="index" :search-query="searchQuery" :is-loading="isLoading" />
+      <slot :item="item" :index="index" :search-query="searchQuery" :is-loading="currentlyLoading > 0" />
     </template>
 
     <template v-slot:empty>
@@ -43,8 +43,10 @@ const props = defineProps<{
 
 const totalItemsCount = ref<number>();
 const lastSeenCount = ref<number>(); // same as totalItemsCount but it won't be reset on reload unless the kind changes
-const allItems = ref<SongContainer[]>([]);
+const allItems = ref<(SongContainer | undefined)[]>([]);
 const doneLoading = ref(false);
+
+allItems.value.length = 100; // Populate with some placeholders initially
 
 const placeholderCount = computed(() =>
   doneLoading.value
@@ -55,15 +57,13 @@ const placeholderCount = computed(() =>
 );
 
 function reset() {
-  if (isLoading.value) return;
+  // if (isLoading.value) return;
 
   console.log("Reloading song container list items");
 
   doneLoading.value = false;
   totalItemsCount.value = undefined;
   allItems.value.length = 0;
-
-  loadMoreItems();
 }
 
 useEmitterOn("reload", reset);
@@ -75,29 +75,33 @@ watch(
   },
 );
 
-const isLoading = ref(false);
-async function loadMoreItems() {
-  if (isLoading.value) return;
-  isLoading.value = true;
+const currentlyLoading = ref(0);
+async function loadItems(start: number, count: number) {
+  currentlyLoading.value++;
 
   try {
-    console.log(`Loading more items, currently have ${allItems.value.length} out of ${totalItemsCount.value}`);
+    console.log(`Loading items starting at ${start} out of ${totalItemsCount.value}`);
 
-    const itemsPerPage = 25;
     const { page, total } =
       props.kind == ItemKind.Album
-        ? await LibraryController.getAlbums(allItems.value.length, itemsPerPage)
-        : await LibraryController.getPlaylists(allItems.value.length, itemsPerPage);
+        ? await LibraryController.getAlbums(start, count)
+        : await LibraryController.getPlaylists(start, count);
 
     totalItemsCount.value = total;
     lastSeenCount.value = total;
 
     console.log(`Got ${page.length}, total is ${total}`);
 
-    allItems.value.push(...page);
+    allItems.value.length = total;
+
+    for (let i = 0; i < page.length; i++) {
+      const item = page[i];
+      allItems.value[start + i] = item;
+    }
+
     doneLoading.value = allItems.value.length >= total;
   } finally {
-    isLoading.value = false;
+    currentlyLoading.value--;
   }
 }
 

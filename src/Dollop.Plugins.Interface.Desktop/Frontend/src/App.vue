@@ -46,8 +46,6 @@ watchEffect(() => {
 const router = useRouter();
 const previous = location.pathname != "/setup" ? location.pathname + location.search : undefined;
 
-console.log("redirecting to", previous);
-
 router.replace({
   name: "setup",
   query: { redirect: previous },

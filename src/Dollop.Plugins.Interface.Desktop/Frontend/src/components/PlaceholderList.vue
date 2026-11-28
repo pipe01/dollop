@@ -1,64 +1,112 @@
 <template>
-  <div ref="scroller" class="relative flex">
-    <slot v-if="placeholderCount == 0 && filteredItems.length == 0 && query" name="empty" />
-
-    <template
-      v-else
-      v-for="i in filteredItems.length + placeholderCount"
-      :key="JSON.stringify(filteredItems[i - 1]?.id)"
+  <slot v-if="items.length == 0 && query && false" name="empty" />
+  <ScrollAreaRoot v-else class="min-h-0 min-w-0" :scroll-hide-delay="800">
+    <ScrollAreaViewport
+      ref="viewport"
+      :class="orientation == 'vertical' ? 'absolute inset-0 pe-2' : 'relative w-full'"
     >
-      <div v-if="!filter || i - 1 >= filteredItems.length || filter(filteredItems[i - 1], query)">
-        <slot name="item" :item="i - 1 < filteredItems.length ? filteredItems[i - 1] : null" :index="i - 1" />
-      </div>
-    </template>
-  </div>
+      <ScrollAreaVirtualizer
+        ref="virtualizer"
+        v-slot="{ option, virtualItem }"
+        :options="items"
+        :estimate-size="itemSize"
+        :horizontal="orientation == 'horizontal'"
+      >
+        <slot name="item" :item="option ?? null" :index="virtualItem.index" />
+      </ScrollAreaVirtualizer>
+    </ScrollAreaViewport>
+    <Transition name="fade" v-if="!hideScrollbar">
+      <ScrollAreaScrollbar
+        :orientation="orientation"
+        class="z-20 flex touch-none data-[orientation=horizontal]:h-2 data-[orientation=horizontal]:flex-col data-[orientation=vertical]:w-2"
+      >
+        <ScrollAreaThumb
+          class="relative flex-1 rounded-[10px] bg-white/30 transition-colors hover:bg-white/50 active:bg-white/70"
+        />
+      </ScrollAreaScrollbar>
+    </Transition>
+  </ScrollAreaRoot>
 </template>
 
 <script setup lang="ts" generic="T extends { id: string }, TQuery">
-import { computed, nextTick, useTemplateRef, watch } from "vue";
-import { useScroll } from "@vueuse/core";
+import { useTemplateRef, watch } from "vue";
+import {
+  ScrollAreaRoot,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+  ScrollAreaVirtualizer,
+} from "reka-ui";
+import { useScroll, watchDebounced } from "@vueuse/core";
 
-const slots = defineSlots<{
+defineSlots<{
   item(props: { item: T | null; index: number }): any;
   empty(): any;
 }>();
 
 const props = defineProps<{
   itemSize: number;
-  items: T[];
+  items: (T | undefined)[];
   orientation: "vertical" | "horizontal";
-  placeholderCount: number;
   filter?: (item: T, query?: TQuery) => boolean;
   query?: TQuery;
+  hideScrollbar?: boolean;
 }>();
 
 const emit = defineEmits<{
-  (ev: "loadMore"): void;
+  (ev: "loadRange", start: number, count: number): void;
 }>();
 
-const filteredItems = computed(() =>
-  props.filter ? props.items.filter((i) => props.filter!(i, props.query)) : props.items,
+const virtualizer = useTemplateRef("virtualizer");
+const viewport = useTemplateRef("viewport");
+
+// const filteredItems = computed(() =>
+//   props.filter ? props.items.filter((i) => i && props.filter!(i, props.query)) : props.items,
+// );
+
+const perPage = 30;
+const requestedPages = new Set<number>();
+const pendingPages = new Set<number>();
+
+function requestPage(page: number) {
+  if (requestedPages.has(page)) return;
+  requestedPages.add(page);
+
+  console.log("Requesting page", page);
+  emit("loadRange", page * perPage, perPage);
+}
+
+const { x, y } = useScroll(() => viewport.value?.viewportElement);
+watchDebounced(
+  () => [x.value, y.value],
+  () => pendingPages.forEach(requestPage),
+  { debounce: 125, immediate: true },
 );
 
-const scroller = useTemplateRef("scroller");
+watch(
+  () => virtualizer.value?.virtualizer.getVirtualIndexes(),
+  (items) => {
+    if (!items?.length) return;
 
-const loadMargin = 400;
+    const firstVisiblePage = Math.floor(items[0] / perPage);
+    const lastVisiblePage = Math.floor(items[items.length - 1] / perPage);
 
-const { x: scrollLeft, y: scrollTop } = useScroll(scroller);
-const axisScroll = computed(() => (props.orientation === "vertical" ? scrollTop.value : scrollLeft.value));
-
-watch([scroller, axisScroll, filteredItems, () => props.placeholderCount], () => {
-  nextTick(() => {
-    if (!scroller.value || props.placeholderCount == 0) return;
-
-    const loadedSize = props.itemSize * filteredItems.value.length;
-
-    const size = scroller.value.getBoundingClientRect();
-    const axisSize = props.orientation === "vertical" ? size.height : size.width;
-
-    if (loadedSize - axisSize - loadMargin <= axisScroll.value) {
-      emit("loadMore");
+    pendingPages.clear();
+    for (let i = firstVisiblePage; i <= lastVisiblePage; i++) {
+      pendingPages.add(i);
     }
-  });
-});
+  },
+);
 </script>
+
+<style lang="css" scoped>
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+</style>

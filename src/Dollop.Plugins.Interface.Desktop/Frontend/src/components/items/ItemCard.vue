@@ -52,7 +52,7 @@ import { Play } from "@boxicons/vue";
 import ArtistNameList from "../ArtistNameList.vue";
 
 const props = defineProps<{
-  item: LibraryItem | null;
+  item: LibraryItem | null | undefined;
   isLoading: boolean;
 }>();
 
