@@ -4,7 +4,7 @@
     <h1 class="mt-6 text-3xl font-bold">Couldn't find that {{ ItemKind[props.kind].toLocaleLowerCase() }}</h1>
     <h2 class="mt-2">Search for something else?</h2>
   </div>
-  <div v-else class="min-h-0 overflow-auto pb-50">
+  <div v-else ref="scroller" class="h-full overflow-y-auto pb-50">
     <div
       class="grid grid-cols-[auto_1fr] gap-4 bg-linear-to-b from-white p-4 pt-20"
       :style="{
@@ -21,7 +21,7 @@
         class="self-end rounded-md shadow-xl"
         @click="showEditDialog = true"
       />
-      <div v-else class="size-57.5 animate-pulse rounded-md bg-white/40"></div>
+      <div v-else class="size-57.5 rounded-md bg-white/40"></div>
 
       <div class="flex flex-col justify-end">
         <span class="mb-3" v-if="!loadingContainer && container && !isAlbum(container)">Playlist</span>
@@ -36,7 +36,7 @@
             </span>
           </component>
         </h1>
-        <div v-else class="h-10 w-70 animate-pulse rounded-md bg-white/40"></div>
+        <div v-else class="h-10 w-70 rounded-md bg-white/40"></div>
 
         <h3 v-if="!loadingContainer && container" class="ms-1 mt-2 text-sm">
           <template v-if="isAlbum(container)">
@@ -48,150 +48,177 @@
             {{ formatDuration(container.totalSeconds) }}
           </span>
         </h3>
-        <div v-else class="mt-2 h-5 w-50 animate-pulse rounded-md bg-white/40"></div>
+        <div v-else class="mt-2 h-5 w-50 rounded-md bg-white/40"></div>
       </div>
     </div>
 
     <div
-      class="to-surface flex flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
+      class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
       :style="{ '--tw-gradient-from': hslToCSS(accentColor, 0.15) }"
       ref="itemsContainer"
     >
       <div class="grid h-12 grid-cols-[3em_1fr_auto]">
-        <div class="mb-4 grid items-center border-b border-b-white/15 px-4 text-sm text-white/75">#</div>
+        <div class="mb-4 grid items-center border-b border-b-white/15 ps-5.5 text-sm text-white/75">#</div>
         <div class="mb-4 grid items-center border-b border-b-white/15 text-sm text-white/75">Title</div>
         <div class="mb-4 grid items-center justify-end border-b border-b-white/15 pe-4 text-sm text-white/75">
           <Clock size="xs" />
         </div>
       </div>
 
-      <ContextMenuRoot v-for="i in container?.songCount ?? 15" :key="songs?.[i - 1]?.id ?? ''">
-        <ContextMenuTrigger>
-          <div
-            class="group grid h-14 grid-cols-[3em_1fr_auto] rounded-sm font-medium hover:bg-white/15 data-selected:bg-white/35"
-            :class="{
-              'pointer-events-none': loadingSongs,
-              'rounded-b-none': selectedSongIndices.has(i),
-              'rounded-t-none': selectedSongIndices.has(i - 2),
-              'border-t-brand-500 border-t-4': currentDrag?.index == i - 1 && currentDrag.side == 'top',
-              'border-b-brand-500 border-b-4': currentDrag?.index == i - 1 && currentDrag.side == 'bottom',
-            }"
-            data-song
-            :data-selected="!loadingSongs && selectedSongIndices.has(i - 1) ? true : undefined"
-            :data-playing="
-              songs?.[i - 1] &&
-              app.playerState?.song?.id == songs[i - 1].id &&
-              app.playerState.contextID == container?.id
-                ? true
-                : undefined
-            "
-            @mouseup="(e) => onItemClicked(e, i - 1)"
-            @dblclick="startPlaySong(i - 1)"
-            :draggable="!!container && !isAlbum(container) && !loadingSongs"
-            @dragstart="(e) => onDragStart(e, i - 1)"
-            @dragover="(e) => onDragOver(e, i - 1)"
-            @dragend="(e) => onDragEnd(e, i - 1)"
-          >
-            <div class="grid items-center px-4 opacity-80">
-              <span
-                class="group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300 group-hover:hidden"
-                >{{ i }}</span
-              >
-              <span class="-ms-1.5 not-group-hover:hidden" @click="startPlaySong(i - 1)">
-                <Play pack="filled" />
-              </span>
-            </div>
-            <div class="flex min-w-0 flex-col justify-center pe-2">
-              <template v-if="songs?.[i - 1] && !loadingSongs">
+      <div ref="rows" class="relative" :style="{ height: `${virtualizer.getTotalSize()}px` }">
+        <ContextMenuRoot
+          v-for="{ index, start } in virtualizer.getVirtualItems()"
+          :key="songs[index]?.id ?? `placeholder-${index}`"
+        >
+          <ContextMenuTrigger>
+            <div
+              class="group absolute inset-x-0 top-0 grid h-14 grid-cols-[3em_1fr_auto] rounded-sm font-medium hover:bg-white/15 data-selected:bg-white/35"
+              :class="{
+                'pointer-events-none': !songs[index],
+                'rounded-b-none': selectedSongIndices.has(index + 1),
+                'rounded-t-none': selectedSongIndices.has(index - 1),
+                'border-t-brand-500 border-t-4': currentDrag?.index == index && currentDrag.side == 'top',
+                'border-b-brand-500 border-b-4': currentDrag?.index == index && currentDrag.side == 'bottom',
+              }"
+              :style="{ transform: `translateY(${start - scrollMargin}px)` }"
+              data-song
+              :data-selected="songs[index] && selectedSongIndices.has(index) ? true : undefined"
+              :data-playing="
+                songs[index] &&
+                app.playerState?.song?.id == songs[index].id &&
+                app.playerState.contextID == container?.id
+                  ? true
+                  : undefined
+              "
+              @mouseup="(e) => onItemClicked(e, index)"
+              @dblclick="startPlaySong(index)"
+              :draggable="!!container && !isAlbum(container) && !!songs[index]"
+              @dragstart="(e) => onDragStart(e, index)"
+              @dragover="(e) => onDragOver(e, index)"
+              @dragend="(e) => onDragEnd(e, index)"
+            >
+              <div v-if="songs[index]" class="relative flex items-center justify-center opacity-80">
+                <span
+                  class="group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300 absolute right-5 text-end group-hover:hidden group-data-selected:hidden"
+                >
+                  {{ index + 1 }}
+                </span>
+                <span
+                  class="invisible ms-0.5 group-hover:visible group-data-selected:visible"
+                  @click="startPlaySong(index)"
+                >
+                  <Play pack="filled" size="sm" />
+                </span>
+              </div>
+              <div v-else class="flex items-center justify-center">
+                <div class="size-3 rounded-sm bg-white/40" />
+              </div>
+
+              <div class="flex min-w-0 flex-col justify-center pe-2">
                 <div class="flex min-w-0 items-center">
-                  <img
-                    v-if="showAlbumCovers"
-                    :src="songs[i - 1].primaryImage.thumbnail"
-                    class="me-2.5 rounded-md"
-                    width="40"
-                    height="40"
-                  />
+                  <template v-if="songs[index]">
+                    <img
+                      v-if="showAlbumCovers"
+                      :src="songs[index].primaryImage.thumbnail"
+                      class="me-2.5 rounded-md"
+                      width="40"
+                      height="40"
+                    />
 
-                  <div class="min-w-0">
-                    <p
-                      class="group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300 min-w-0 truncate"
-                    >
-                      {{ songs[i - 1].title }}
-                    </p>
-                    <p class="truncate text-sm text-white/70">
-                      <ArtistNameList :artists="songs[i - 1].artists" />
-                    </p>
-                  </div>
+                    <div class="min-w-0">
+                      <p
+                        class="group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300 min-w-0 truncate"
+                      >
+                        {{ songs[index].title }}
+                      </p>
+                      <p class="truncate text-sm text-white/70">
+                        <ArtistNameList :artists="songs[index].artists" />
+                      </p>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <div class="me-4 size-10 bg-white/30" />
+
+                    <div>
+                      <div
+                        class="h-2.5 rounded-sm bg-white/30 mb-2"
+                        :style="{ width: 100 + (Math.sin((index + 1) * 2) + 1) * 50 + 'px' }"
+                      />
+                      <div
+                        class="h-2.5 rounded-sm bg-white/30"
+                        :style="{ width: 40 + (Math.sin((index + 1) * 3) + 1) * 30 + 'px' }"
+                      />
+                    </div>
+                  </template>
                 </div>
-              </template>
-              <div
-                v-else
-                class="h-3 animate-pulse rounded-sm bg-white/40"
-                :style="{ width: 100 + (Math.sin(i * 2) + 1) * 50 + 'px' }"
-              ></div>
+              </div>
+              <div class="grid items-center pe-3 text-end font-mono text-sm text-white/70">
+                <template v-if="songs[index]">
+                  {{ formatDurationShort(songs[index].duration) }}
+                </template>
+              </div>
             </div>
-            <div class="grid items-center pe-3 text-end font-mono text-sm text-white/70">
-              <template v-if="songs?.[i - 1] && !loadingSongs">
-                {{ formatDurationShort(songs[i - 1].duration) }}
-              </template>
-            </div>
-          </div>
-        </ContextMenuTrigger>
-        <ContextMenuPortal>
-          <ContextMenuContent class="bg-surface-raised min-w-60 rounded-sm p-1 text-sm shadow-lg shadow-black">
-            <ContextMenuSub>
-              <ContextMenuSubTrigger class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10">
-                <Plus class="me-2 inline" size="xs" />
-                Add to playlist
-                <CaretRight class="ms-auto -me-1" size="sm" />
-              </ContextMenuSubTrigger>
-              <ContextMenuPortal>
-                <ContextMenuSubContent class="bg-surface-raised w-70 rounded-sm p-1 text-sm shadow-lg shadow-black">
-                  <ContextMenuPlaylistList class="p-1" @picked="(p) => addToPlaylist(p)" @create-new="createPlaylist" />
-                </ContextMenuSubContent>
-              </ContextMenuPortal>
-            </ContextMenuSub>
+          </ContextMenuTrigger>
+          <ContextMenuPortal>
+            <ContextMenuContent class="bg-surface-raised min-w-60 rounded-sm p-1 text-sm shadow-lg shadow-black">
+              <ContextMenuSub>
+                <ContextMenuSubTrigger class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10">
+                  <Plus class="me-2 inline" size="xs" />
+                  Add to playlist
+                  <CaretRight class="ms-auto -me-1" size="sm" />
+                </ContextMenuSubTrigger>
+                <ContextMenuPortal>
+                  <ContextMenuSubContent class="bg-surface-raised w-70 rounded-sm p-1 text-sm shadow-lg shadow-black">
+                    <ContextMenuPlaylistList
+                      class="p-1"
+                      @picked="(p) => addToPlaylist(p)"
+                      @create-new="createPlaylist"
+                    />
+                  </ContextMenuSubContent>
+                </ContextMenuPortal>
+              </ContextMenuSub>
 
-            <ContextMenuItem
-              v-if="container && !isAlbum(container)"
-              class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
-              @select="removeFromPlaylist"
-            >
-              <MinusCircle class="me-2 inline" size="xs" />
-              Remove from this playlist
-            </ContextMenuItem>
+              <ContextMenuItem
+                v-if="container && !isAlbum(container)"
+                class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
+                @select="removeFromPlaylist"
+              >
+                <MinusCircle class="me-2 inline" size="xs" />
+                Remove from this playlist
+              </ContextMenuItem>
 
-            <ContextMenuItem
-              class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
-              @select="addToQueue"
-            >
-              <ListPlus class="me-2 inline" size="xs" />
-              Add to queue
-            </ContextMenuItem>
+              <ContextMenuItem
+                class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
+                @select="addToQueue"
+              >
+                <ListPlus class="me-2 inline" size="xs" />
+                Add to queue
+              </ContextMenuItem>
 
-            <!-- <ContextMenuSeparator class="my-2 border-b border-white/20" />
+              <!-- <ContextMenuSeparator class="my-2 border-b border-white/20" />
 
-            <ContextMenuSub>
-              <ContextMenuSubTrigger class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10">
-                <Copy class="me-2 inline" size="xs" />
-                Copy
-                <CaretRight class="ms-auto -me-1" size="sm" />
-              </ContextMenuSubTrigger>
-              <ContextMenuPortal>
-                <ContextMenuSubContent class="w-70 rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black">
-                  <ContextMenuItem
-                    v-for="kind in Object.keys(songs![i - 1].provider_ids).sort()"
-                    class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
-                    @select="toClipboard(kind)"
-                  >
-                    {{ providerIdNames[kind] ?? kind }}
-                  </ContextMenuItem>
-                </ContextMenuSubContent>
-              </ContextMenuPortal>
-            </ContextMenuSub> -->
-          </ContextMenuContent>
-        </ContextMenuPortal>
-      </ContextMenuRoot>
+              <ContextMenuSub>
+                <ContextMenuSubTrigger class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10">
+                  <Copy class="me-2 inline" size="xs" />
+                  Copy
+                  <CaretRight class="ms-auto -me-1" size="sm" />
+                </ContextMenuSubTrigger>
+                <ContextMenuPortal>
+                  <ContextMenuSubContent class="w-70 rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black">
+                    <ContextMenuItem
+                      v-for="kind in Object.keys(songs![index].provider_ids).sort()"
+                      class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
+                      @select="toClipboard(kind)"
+                    >
+                      {{ providerIdNames[kind] ?? kind }}
+                    </ContextMenuItem>
+                  </ContextMenuSubContent>
+                </ContextMenuPortal>
+              </ContextMenuSub> -->
+            </ContextMenuContent>
+          </ContextMenuPortal>
+        </ContextMenuRoot>
+      </div>
     </div>
   </div>
 
@@ -206,7 +233,8 @@
 <script setup lang="ts">
 import { computed, onUnmounted, reactive, ref, useTemplateRef, watch } from "vue";
 import { Vibrant } from "@/vibrant";
-import { computedAsync, onClickOutside, useMagicKeys, whenever } from "@vueuse/core";
+import { computedAsync, onClickOutside, useDebounceFn, useMagicKeys, useResizeObserver, whenever } from "@vueuse/core";
+import { useVirtualizer } from "@tanstack/vue-virtual";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -236,7 +264,7 @@ import {
 import { useAppStore } from "@/state/app";
 import { emitter, useEmitterOn } from "@/events";
 import FallbackImage from "@/components/FallbackImage.vue";
-import { LibraryController, PlayerController, SongQueueController, type Playlist } from "@/rpc.generated";
+import { LibraryController, PlayerController, SongQueueController, type Playlist, type Song } from "@/rpc.generated";
 import ArtistNameList from "@/components/ArtistNameList.vue";
 
 const props = defineProps<{
@@ -256,7 +284,7 @@ onUnmounted(() => {
 });
 
 const reloadCounter = ref(0);
-emitter.on("reload", () => {
+useEmitterOn("reload", () => {
   selectedSongIndices.clear();
   reloadCounter.value++;
 });
@@ -279,15 +307,99 @@ const container = computedAsync<SongContainer | null>(
   loadingContainer,
 );
 
-const loadingSongs = ref(true);
-const songs = computedAsync(
-  async () => {
-    reloadCounter.value;
+const songsPerPage = 15;
+const songs = ref<(Song | undefined)[]>([]);
+const songTotal = ref<number>();
+const requestedPages = new Set<number>();
+let songsGeneration = 0;
 
-    return reactive(await LibraryController.getContainerSongs(props.id));
+function resetSongs() {
+  songsGeneration++;
+  requestedPages.clear();
+  songs.value = [];
+  songTotal.value = undefined;
+}
+
+watch([() => props.id, reloadCounter], () => {
+  resetSongs();
+  loadVisiblePages();
+});
+
+async function loadPage(page: number) {
+  if (requestedPages.has(page)) return;
+  requestedPages.add(page);
+
+  const generation = songsGeneration;
+  try {
+    const { page: items, total } = await LibraryController.getContainerSongs(
+      props.id,
+      page * songsPerPage,
+      songsPerPage,
+    );
+    if (generation != songsGeneration) return;
+
+    songTotal.value = total;
+    songs.value.length = total;
+    for (let i = 0; i < items.length; i++) {
+      songs.value[page * songsPerPage + i] = items[i];
+    }
+  } catch (e) {
+    if (generation == songsGeneration) requestedPages.delete(page);
+    throw e;
+  }
+}
+
+const songCount = computed(() => songTotal.value ?? container.value?.songCount ?? 15);
+
+const scrollerEl = useTemplateRef("scroller");
+const rowsEl = useTemplateRef("rows");
+
+// Distance from the top of the scroll container to the first row, since the header scrolls along with the list
+const scrollMargin = ref(0);
+function updateScrollMargin() {
+  if (!scrollerEl.value || !rowsEl.value) return;
+
+  scrollMargin.value =
+    rowsEl.value.getBoundingClientRect().top -
+    scrollerEl.value.getBoundingClientRect().top +
+    scrollerEl.value.scrollTop;
+}
+useResizeObserver(scrollerEl, updateScrollMargin);
+useResizeObserver(() => scrollerEl.value?.firstElementChild as HTMLElement | undefined, updateScrollMargin);
+
+const virtualizer = useVirtualizer(
+  computed(() => ({
+    count: songCount.value,
+    getScrollElement: () => scrollerEl.value,
+    estimateSize: () => 56,
+    overscan: 10,
+    scrollMargin: scrollMargin.value,
+  })),
+);
+
+function loadVisiblePages() {
+  const items = virtualizer.value.getVirtualIndexes();
+  if (!items.length) {
+    loadPage(0);
+    return;
+  }
+
+  const firstVisiblePage = Math.floor(items[0] / songsPerPage);
+  const lastVisiblePage = Math.floor(items[items.length - 1] / songsPerPage);
+
+  for (let page = firstVisiblePage; page <= lastVisiblePage; page++) {
+    loadPage(page);
+  }
+}
+
+const loadVisiblePagesDebounced = useDebounceFn(loadVisiblePages, 100);
+watch(
+  () => {
+    const items = virtualizer.value.getVirtualIndexes();
+    return items.length ? `${items[0]}-${items[items.length - 1]}` : "";
   },
-  null,
-  loadingSongs,
+  () => (requestedPages.size == 0 ? loadVisiblePages() : loadVisiblePagesDebounced()),
+  { immediate: true },
 );
 
 const showAlbumCovers = computed(() => container.value && !isAlbum(container.value));
@@ -328,14 +440,12 @@ function startPlaySong(index: number) {
 
 const itemsContainerEl = useTemplateRef("itemsContainer");
 const selectedSongIndices = reactive(new Set<number>());
-const selectedSongIds = computed(() => [...selectedSongIndices].map((i) => songs.value![i].id));
-const selectedSongs = computed(() => [...selectedSongIndices].map((i) => songs.value![i]));
+const selectedSongs = computed(() => [...selectedSongIndices].map((i) => songs.value[i]).filter((s): s is Song => !!s));
+const selectedSongIds = computed(() => selectedSongs.value.map((s) => s.id));
 
 function selectIds(ids: string[]) {
-  if (!songs.value) return;
-
   for (const id of ids) {
-    const index = songs.value.findIndex((s) => s.id == id);
+    const index = songs.value.findIndex((s) => s?.id == id);
     if (index >= 0) selectedSongIndices.add(index);
   }
 }
@@ -346,9 +456,7 @@ const magicKeys = useMagicKeys();
 const selectAll = magicKeys["Ctrl+A"];
 
 whenever(selectAll, () => {
-  if (!songs.value) return;
-
-  for (let i = 0; i < songs.value.length; i++) {
+  for (let i = 0; i < songCount.value; i++) {
     selectedSongIndices.add(i);
   }
 });
@@ -387,10 +495,9 @@ function onItemClicked(e: MouseEvent, index: number) {
 }
 
 async function addToQueue() {
-  if (!songs.value) return;
-
   for (const songIndex of [...selectedSongIndices].sort((a, b) => a - b)) {
     const song = songs.value[songIndex];
+    if (!song) continue;
 
     await SongQueueController.enqueue(song.id);
   }
@@ -399,7 +506,7 @@ async function addToQueue() {
 }
 
 async function addToPlaylist(playlist: Playlist) {
-  if (!songs.value) return;
+  if (selectedSongs.value.length == 0) return;
 
   // TODO: add songs to playlist
   // await libraryDoPlaylistAction(playlist.id, { AddSongs: selectedSongIds.value });
@@ -408,7 +515,7 @@ async function addToPlaylist(playlist: Playlist) {
 }
 
 async function createPlaylist() {
-  if (!songs.value || selectedSongs.value.length == 0) return;
+  if (selectedSongs.value.length == 0) return;
 
   // const title = selectedSongs.value[0].title;
   // TODO: create playlist
@@ -425,7 +532,7 @@ async function createPlaylist() {
 }
 
 async function removeFromPlaylist() {
-  if (!songs.value || !container.value || isAlbum(container.value)) return;
+  if (!container.value || isAlbum(container.value)) return;
 
   const toRemove = selectedSongIds.value;
   // TODO: remove songs from playlist
@@ -449,7 +556,7 @@ function onDragStart(e: DragEvent, index: number) {
 
   e.dataTransfer?.items.add(String(index), "application/song");
 
-  const song = songs.value![index];
+  const song = songs.value[index]!;
   const tooltip =
     selectedSongIndices.size == 1
       ? `${song.title} • ${song.artists.map((a) => a.name)[0]}`
@@ -491,7 +598,7 @@ function onDragOver(e: DragEvent, index: number) {
 }
 
 async function onDragEnd(_e: DragEvent, _index: number) {
-  if (!currentDrag.value || !songs.value) return;
+  if (!currentDrag.value) return;
 
   const selectedIndices = [...selectedSongIndices];
   selectedIndices.sort((a, b) => a - b);
