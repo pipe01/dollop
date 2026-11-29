@@ -285,10 +285,11 @@ onUnmounted(() => {
 });
 
 const reloadCounter = ref(0);
-useEmitterOn("reload", () => {
-  selectedSongIndices.clear();
-  reloadCounter.value++;
-});
+useEmitterOn("reload", () => reloadCounter.value++);
+watch(
+  () => props.id,
+  () => reloadCounter.value++,
+);
 
 const loadingContainer = ref(true);
 const container = computedAsync<SongContainer | null>(
@@ -312,16 +313,15 @@ const songsPerPage = 15;
 const songs = ref<(Song | undefined)[]>([]);
 const songTotal = ref<number>();
 const requestedPages = new Set<number>();
-let songsGeneration = 0;
 
 function resetSongs() {
-  songsGeneration++;
   requestedPages.clear();
   songs.value = [];
   songTotal.value = undefined;
 }
 
-watch([() => props.id, reloadCounter], () => {
+watch(reloadCounter, () => {
+  selectedSongIndices.clear();
   resetSongs();
   loadVisiblePages();
 });
@@ -330,14 +330,14 @@ async function loadPage(page: number) {
   if (requestedPages.has(page)) return;
   requestedPages.add(page);
 
-  const generation = songsGeneration;
+  const generation = reloadCounter.value;
   try {
     const { page: items, total } = await LibraryController.getContainerSongs(
       props.id,
       page * songsPerPage,
       songsPerPage,
     );
-    if (generation != songsGeneration) return;
+    if (generation != reloadCounter.value) return;
 
     songTotal.value = total;
     songs.value.length = total;
@@ -345,7 +345,7 @@ async function loadPage(page: number) {
       songs.value[page * songsPerPage + i] = items[i];
     }
   } catch (e) {
-    if (generation == songsGeneration) requestedPages.delete(page);
+    if (generation == reloadCounter.value) requestedPages.delete(page);
     throw e;
   }
 }
