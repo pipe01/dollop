@@ -83,9 +83,10 @@ public class Player : IPlayer
 
         Logger.LogDebug("Playing context {ContextID} at index {SongIndex}", contextID, songIndex);
 
-        var context = await LibraryContainerContext.Create(contextID, Library, cancellationToken);
+        if (SongQueue.Context is not LibraryContainerContext containerContext || containerContext.ContainerId != contextID)
+            containerContext = await LibraryContainerContext.Create(contextID, Library, cancellationToken);
 
-        SongQueue.SetContext(context, songIndex);
+        SongQueue.SetContext(containerContext, songIndex);
 
         await PlayNextSong(canLoopSong: false, ignoreQueued: false, cancellationToken);
     }

@@ -6,7 +6,7 @@ class LibraryContainerContext : ISongContext
 {
     private const int PageSize = 100;
 
-    private readonly string ContainerId;
+    public string ContainerId { get; }
     private readonly ILibrary Library;
 
     private int CurrentPage;
