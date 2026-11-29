@@ -25,11 +25,12 @@ class LibraryContainerContext : ISongContext
         PageItems = pageItems;
     }
 
-    public static async Task<LibraryContainerContext> Create(string containerId, ILibrary library, CancellationToken cancellationToken = default)
+    public static async Task<LibraryContainerContext> Create(string containerId, ILibrary library, int initialLoadIndex = 0, CancellationToken cancellationToken = default)
     {
-        var page = await library.GetContainerSongs(containerId, 0, PageSize, cancellationToken);
+        int initialPage = initialLoadIndex / PageSize;
+        var page = await library.GetContainerSongs(containerId, initialPage * PageSize, PageSize, cancellationToken);
 
-        return new(containerId, library, page.Total, 0, page.Page);
+        return new(containerId, library, page.Total, initialPage, page.Page);
     }
 
     public async Task<Song> Get(int index, CancellationToken cancellationToken = default)
