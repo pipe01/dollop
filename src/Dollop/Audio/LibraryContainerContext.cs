@@ -9,6 +9,8 @@ class LibraryContainerContext : ISongContext
     public string ContainerId { get; }
     private readonly ILibrary Library;
 
+    private readonly SemaphoreSlim Lock = new(1, 1);
+
     private int CurrentPage;
     private Song[] PageItems;
 
@@ -34,14 +36,22 @@ class LibraryContainerContext : ISongContext
     {
         int wantPage = index / PageSize;
 
-        if (wantPage != CurrentPage)
+        await Lock.WaitAsync(cancellationToken);
+        try
         {
-            var result = await Library.GetContainerSongs(ContainerId, wantPage * PageSize, PageSize, cancellationToken);
+            if (wantPage != CurrentPage)
+            {
+                var result = await Library.GetContainerSongs(ContainerId, wantPage * PageSize, PageSize, cancellationToken);
 
-            CurrentPage = wantPage;
-            PageItems = result.Page;
+                CurrentPage = wantPage;
+                PageItems = result.Page;
+            }
+
+            return PageItems[index - wantPage * PageSize];
         }
-
-        return PageItems[index - wantPage * PageSize];
+        finally
+        {
+            Lock.Release();
+        }
     }
 }
