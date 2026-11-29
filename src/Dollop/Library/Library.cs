@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Dollop.API;
 using Microsoft.Extensions.Logging;
 
@@ -8,20 +7,39 @@ internal class Library : ILibrary
 {
     private class ItemCache<T>(Func<string, CancellationToken, Task<T?>> Fetcher)
     {
-        private readonly ConcurrentDictionary<string, T> Cache = [];
+        private const int MaxCacheSize = 100;
+
+        private readonly Dictionary<string, T> Cache = [];
+        private readonly Queue<string> RecentlyAdded = [];
+
+        private readonly SemaphoreSlim Lock = new(1, 1);
 
         public async Task<T?> Get(string id, CancellationToken cancellationToken = default)
         {
-            if (Cache.TryGetValue(id, out var item))
+            await Lock.WaitAsync(cancellationToken);
+            try
+            {
+                if (Cache.TryGetValue(id, out var item))
+                    return item;
+
+                item = await Fetcher(id, cancellationToken);
+
+                // Only cache if the item has been found
+                if (item != null)
+                {
+                    Cache[id] = item;
+                    RecentlyAdded.Enqueue(id);
+
+                    while (RecentlyAdded.Count > MaxCacheSize)
+                        Cache.Remove(RecentlyAdded.Dequeue());
+                }
+
                 return item;
-
-            item = await Fetcher(id, cancellationToken);
-
-            // Only cache if the item has been found
-            if (item != null)
-                Cache[id] = item;
-
-            return item;
+            }
+            finally
+            {
+                Lock.Release();
+            }
         }
     }
 
