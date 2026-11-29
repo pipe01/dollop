@@ -46,7 +46,7 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
 import { isAlbum, isSong, linkToItem, type LibraryItem } from "@/utils";
-import { LibraryController, PlayerController } from "@/rpc.generated";
+import { PlayerController } from "@/rpc.generated";
 import FallbackImage from "../FallbackImage.vue";
 import { Play } from "@boxicons/vue";
 import ArtistNameList from "../ArtistNameList.vue";
@@ -61,14 +61,7 @@ async function playItem() {
   if (!item) return;
 
   if (isSong(item)) {
-    const albumSongs = await LibraryController.getContainerSongs(item.albumID);
-    const songIndex = albumSongs.findIndex((s) => s.id == item.id);
-
-    if (songIndex >= 0)
-      await PlayerController.playSong(
-        item.albumID,
-        albumSongs.findIndex((s) => s.id == item.id),
-      );
+    await PlayerController.playSong(item.albumID, item.indexInAlbum);
   } else {
     await PlayerController.playSong(item.id, 0);
   }

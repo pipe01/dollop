@@ -249,7 +249,8 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             Artists: ParseShortArtists(item.ArtistItems),
             AlbumID: item.AlbumId.ToString()!,
             Duration: ((float)item.RunTimeTicks!) / 10_000_000,
-            PrimaryImage: GetImageSet(item)
+            PrimaryImage: GetImageSet(item),
+            IndexInAlbum: (item.IndexNumber ?? 1) - 1
         );
     }
 
