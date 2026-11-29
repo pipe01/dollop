@@ -22,6 +22,7 @@ export type Song = {
   albumID: string;
   duration: number;
   primaryImage: ImageSet;
+  indexInAlbum: number;
 }
 export type PlayerState = {
   song?: Song;

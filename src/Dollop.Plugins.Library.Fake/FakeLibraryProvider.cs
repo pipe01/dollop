@@ -72,7 +72,7 @@ internal class FakeLibraryProvider : ILibraryProvider
             {
                 // Occasional featured artist on a track
                 var trackArtists = rng.NextDouble() < 0.1 ? [.. albumArtists, ToShort(Artists[rng.Next(Artists.Length)])] : albumArtists;
-                tracks[t] = Songs[songIndex] = new(Id(3, songIndex), Guid.Empty, names.SongTitle(), trackArtists, albumId, ToneSeconds, image);
+                tracks[t] = Songs[songIndex] = new(Id(3, songIndex), Guid.Empty, names.SongTitle(), trackArtists, albumId, ToneSeconds, image, t);
                 songIndex++;
             }
 

@@ -37,7 +37,8 @@ public record Album(string Id, Guid MBReleaseGroupID, string Title, ShortArtist[
 /// <param name="AlbumID">The ID of the album to which the song belongs.</param>
 /// <param name="Duration">The duration of the song in seconds.</param>
 /// <param name="PrimaryImage">The primary image for the song.</param>
-public record Song(string Id, Guid MBTrackID, string Title, ShortArtist[] Artists, string AlbumID, float Duration, ImageSet PrimaryImage);
+/// <param name="IndexInAlbum">The index of the song within its album, starting from 0.</param>
+public record Song(string Id, Guid MBTrackID, string Title, ShortArtist[] Artists, string AlbumID, float Duration, ImageSet PrimaryImage, int IndexInAlbum);
 
 /// <summary>
 /// Represents a playlist in the library.
