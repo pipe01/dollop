@@ -95,7 +95,8 @@
               :draggable="!!container && !isAlbum(container) && !!songs[index]"
               @dragstart="(e) => onDragStart(e, index)"
               @dragover="(e) => onDragOver(e, index)"
-              @dragend="(e) => onDragEnd(e, index)"
+              @drop="onDrop"
+              @dragend="onDragEnd"
             >
               <div v-if="songs[index]" class="relative flex items-center justify-center opacity-80">
                 <span
@@ -141,7 +142,7 @@
 
                     <div>
                       <div
-                        class="h-2.5 rounded-sm bg-white/30 mb-2"
+                        class="mb-2 h-2.5 rounded-sm bg-white/30"
                         :style="{ width: 100 + (Math.sin((index + 1) * 2) + 1) * 50 + 'px' }"
                       />
                       <div
@@ -597,8 +598,9 @@ function onDragOver(e: DragEvent, index: number) {
   currentDrag.value.side = side;
 }
 
-async function onDragEnd(_e: DragEvent, _index: number) {
+async function onDrop(e: DragEvent) {
   if (!currentDrag.value) return;
+  e.preventDefault();
 
   const selectedIndices = [...selectedSongIndices];
   selectedIndices.sort((a, b) => a - b);
@@ -651,6 +653,10 @@ async function onDragEnd(_e: DragEvent, _index: number) {
       duration: 1000,
     });
   }
+}
+
+function onDragEnd() {
+  if (!currentDrag.value) return;
 
   document.body.removeChild(currentDrag.value.ghostEl);
   currentDrag.value = null;
