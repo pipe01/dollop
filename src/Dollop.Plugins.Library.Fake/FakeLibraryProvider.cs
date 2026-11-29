@@ -81,18 +81,14 @@ internal class FakeLibraryProvider : ILibraryProvider
         }
 
         for (int p = 0; p < options.Playlists && Songs.Length > 0; p++)
-        {
-            var size = rng.Next(1, options.PlaylistSize * 2 + 1);
-            var items = new PlaylistItem[size];
-            for (int i = 0; i < size; i++)
-                items[i] = new(Songs[rng.Next(Songs.Length)], $"{p}-{i}");
+            AddPlaylist(rng, names, p, rng.Next(1, options.PlaylistSize * 2 + 1), () => $"{p + 1}. {names.PlaylistTitle()}");
 
-            var title = $"{p + 1}. {names.PlaylistTitle()}";
-            var playlistId = Id(4, p);
-            Playlists[playlistId] = (
-                new(playlistId, title, size * ToneSeconds, size, rng.NextDouble() < 0.5 ? names.Sentence() : null, Image(title, rng.Next(360), round: false)),
-                items
-            );
+        // A few much bigger playlists, generated after the regular ones so they don't change those for a given seed.
+        // The first is exactly bigPlaylistSize; the rest are spread between a fifth of that and the full size.
+        for (int b = 0; b < options.BigPlaylists && Songs.Length > 0; b++)
+        {
+            var size = b == 0 ? options.BigPlaylistSize : rng.Next(Math.Max(1, options.BigPlaylistSize / 5), options.BigPlaylistSize + 1);
+            AddPlaylist(rng, names, options.Playlists + b, size, () => $"Big {b + 1}. {names.PlaylistTitle()} ({size:N0} songs)");
         }
 
         ArtistsById = Artists.ToDictionary(a => a.Id);
@@ -101,6 +97,21 @@ internal class FakeLibraryProvider : ILibraryProvider
 
         Logger.LogInformation("Generated fake library with {Artists} artists, {Albums} albums, {Songs} songs and {Playlists} playlists in {Elapsed}ms",
             Artists.Length, Albums.Length, Songs.Length, Playlists.Count, sw.ElapsedMilliseconds);
+    }
+
+    private void AddPlaylist(Random rng, NameGenerator names, int index, int size, Func<string> makeTitle)
+    {
+        var items = new PlaylistItem[size];
+        for (int i = 0; i < size; i++)
+            items[i] = new(Songs[rng.Next(Songs.Length)], $"{index}-{i}");
+
+        // Title after items, to keep the same random sequence as before for a given seed
+        var title = makeTitle();
+        var playlistId = Id(4, index);
+        Playlists[playlistId] = (
+            new(playlistId, title, size * ToneSeconds, size, rng.NextDouble() < 0.5 ? names.Sentence() : null, Image(title, rng.Next(360), round: false)),
+            items
+        );
     }
 
     private ShortArtist[] PickArtists(Random rng)
