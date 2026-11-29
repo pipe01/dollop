@@ -86,8 +86,8 @@ const context = computedAsync(async (onCancel) => {
   onCancel(() => abortController.abort());
 
   const r = await Promise.all([
-    LibraryController.lookupPlaylist(contextID, { abort: abortController.signal }),
-    LibraryController.lookupAlbum(contextID, { abort: abortController.signal }),
+    LibraryController.getPlaylist(contextID, { abort: abortController.signal }),
+    LibraryController.getAlbum(contextID, { abort: abortController.signal }),
   ]);
   return r.find(Boolean); // Get whichever one isn't null
 });

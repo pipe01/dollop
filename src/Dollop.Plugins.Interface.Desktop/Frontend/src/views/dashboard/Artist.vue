@@ -29,7 +29,7 @@ const props = defineProps<{
   id: string;
 }>();
 
-const { state: artist, isLoading } = useAsyncState(() => LibraryController.lookupArtist(props.id), null);
+const { state: artist, isLoading } = useAsyncState(() => LibraryController.getArtist(props.id), null);
 
 const containerEl = useTemplateRef("container");
 const nameBigEl = useTemplateRef("nameBig");
