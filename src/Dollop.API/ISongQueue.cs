@@ -14,8 +14,9 @@ public interface ISongContext
     /// Gets the song at the given index in this context.
     /// </summary>
     /// <param name="index">The index of the song to get.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <exception cref="ArgumentOutOfRangeException">Thrown if the index is out of range.</exception>
-    Song Get(int index);
+    Task<Song> Get(int index, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -82,10 +83,10 @@ public interface ISongQueue
     /// If the queue is not empty and <paramref name="ignoreQueued"/> is <c>false</c>, a song is dequeued and returned.
     /// Otherwise, the song in the context at <see cref="SongQueueState.NextPosition"/> is returned and advanced.
     /// </summary>
-    /// <param name="wrappedAround">Whether the context wrapped around.</param>
     /// <param name="ignoreQueued">Whether to ignore manually queued songs.</param>
-    /// <returns>The next song to play, or <c>null</c> if the queue is empty.</returns>
-    Song? Advance(out bool wrappedAround, bool ignoreQueued = false);
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The next song to play, or null if there are no more songs to play. The second item in the tuple indicates whether the context wrapped around to the beginning.</returns>
+    Task<(Song Song, bool WrappedAround)?> Advance(bool ignoreQueued = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Rewinds the context so that a call to <see cref="Advance"/> would return the previous song (ignoring the manual queue).

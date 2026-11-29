@@ -9,7 +9,7 @@ class SongQueueController(ISongQueue SongQueue, ILibrary Library) : IController
 
     public async Task Enqueue(string songID, CancellationToken cancellationToken = default)
     {
-        var song = await Library.LookupSong(songID, cancellationToken) ?? throw new ArgumentException($"Song with ID {songID} not found");
+        var song = await Library.GetSong(songID, cancellationToken) ?? throw new ArgumentException($"Song with ID {songID} not found");
 
         SongQueue.Enqueue(song);
     }
@@ -19,7 +19,7 @@ class SongQueueController(ISongQueue SongQueue, ILibrary Library) : IController
     public void MoveQueued(int fromIndex, int toIndex) => SongQueue.MoveQueued(fromIndex, toIndex);
     public void RemoveQueued(int index) => SongQueue.RemoveQueued(index);
 
-    public IReadOnlyCollection<Song>? GetContextSongs(int start, int limit)
+    public async Task<IReadOnlyCollection<Song>?> GetContextSongs(int start, int limit, CancellationToken cancellationToken = default)
     {
         if (SongQueue.Context == null)
             return null;
@@ -27,7 +27,7 @@ class SongQueueController(ISongQueue SongQueue, ILibrary Library) : IController
         var songs = new List<Song>(limit);
         for (int i = start; i < start + limit && i < SongQueue.Context.Count; i++)
         {
-            songs.Add(SongQueue.Context.Get(i));
+            songs.Add(await SongQueue.Context.Get(i, cancellationToken));
         }
         return songs;
     }

@@ -2,9 +2,46 @@ using Dollop.API;
 
 namespace Dollop.Audio;
 
-class ListContext(IReadOnlyList<Song> Songs) : ISongContext
+class LibraryContainerContext : ISongContext
 {
-    public int Count => Songs.Count;
+    private const int PageSize = 100;
 
-    public Song Get(int index) => Songs[index];
+    private readonly string ContainerId;
+    private readonly ILibrary Library;
+
+    private int CurrentPage;
+    private Song[] PageItems;
+
+    public int Count { get; }
+
+    private LibraryContainerContext(string containerId, ILibrary library, int totalCount, int currentPage, Song[] pageItems)
+    {
+        ContainerId = containerId;
+        Library = library;
+        Count = totalCount;
+        CurrentPage = currentPage;
+        PageItems = pageItems;
+    }
+
+    public static async Task<LibraryContainerContext> Create(string containerId, ILibrary library, CancellationToken cancellationToken = default)
+    {
+        var page = await library.GetContainerSongs(containerId, 0, PageSize, cancellationToken);
+
+        return new(containerId, library, page.Total, 0, page.Page);
+    }
+
+    public async Task<Song> Get(int index, CancellationToken cancellationToken = default)
+    {
+        int wantPage = index / PageSize;
+
+        if (wantPage != CurrentPage)
+        {
+            var result = await Library.GetContainerSongs(ContainerId, wantPage * PageSize, PageSize, cancellationToken);
+
+            CurrentPage = wantPage;
+            PageItems = result.Page;
+        }
+
+        return PageItems[index - wantPage * PageSize];
+    }
 }

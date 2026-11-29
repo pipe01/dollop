@@ -268,9 +268,9 @@ const container = computedAsync<SongContainer | null>(
 
     switch (props.kind) {
       case ItemKind.Album:
-        return LibraryController.lookupAlbum(props.id);
+        return LibraryController.getAlbum(props.id);
       case ItemKind.Playlist:
-        return LibraryController.lookupPlaylist(props.id);
+        return LibraryController.getPlaylist(props.id);
       default:
         throw "Invalid";
     }

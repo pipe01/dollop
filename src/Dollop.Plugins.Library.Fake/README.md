@@ -21,7 +21,6 @@ fake://local?artists=5000&albums=20000&songs=200000&playlists=200&latency=50
 | `artists`      | `albums / 4`   | Number of artists                            |
 | `playlists`    | `50`           | Number of playlists                          |
 | `playlistSize` | `100`          | Songs per playlist                           |
-| `pageSize`     | `100`          | Items returned per page                      |
 | `latency`      | `0`            | Simulated latency per request, in ms         |
 | `weird`        | `0.05`         | Chance (0–1) of an unusual/long name         |
 | `images`       | on             | Set to `0` to disable cover art              |

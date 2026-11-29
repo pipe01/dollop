@@ -19,7 +19,7 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
             .Select(s =>
             {
                 if (s.Song != null)
-                    return Observable.FromAsync(ct => library.LookupAlbum(s.Song.AlbumID, ct));
+                    return Observable.FromAsync(ct => library.GetAlbum(s.Song.AlbumID, ct));
                 else
                     return Observable.Return<Album?>(null);
             })

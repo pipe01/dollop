@@ -22,39 +22,81 @@ public interface ILibraryProvider
     /// <summary>
     /// Gets all albums in the library.
     /// </summary>
+    /// <param name="offset">The number of albums to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of albums to return.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>An async enumerable that yields all albums in the library.</returns>
-    IAsyncEnumerable<Album> GetAllAlbums(CancellationToken cancellationToken = default);
+    Task<PageWithTotal<Album>> GetAllAlbums(int offset, int limit, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets all songs in the library.
     /// </summary>
+    /// <param name="offset">The number of songs to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of songs to return.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>An async enumerable that yields all songs in the library.</returns>
-    IAsyncEnumerable<Song> GetAllSongs(CancellationToken cancellationToken = default);
+    Task<PageWithTotal<Song>> GetAllSongs(int offset, int limit, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets all playlists in the library.
     /// </summary>
+    /// <param name="offset">The number of playlists to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of playlists to return.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>An async enumerable that yields all playlists in the library.</returns>
-    IAsyncEnumerable<Playlist> GetAllPlaylists(CancellationToken cancellationToken = default);
+    Task<PageWithTotal<Playlist>> GetAllPlaylists(int offset, int limit, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets all artists in the library.
     /// </summary>
+    /// <param name="offset">The number of artists to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of artists to return.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>An async enumerable that yields all artists in the library.</returns>
-    IAsyncEnumerable<Artist> GetAllArtists(CancellationToken cancellationToken = default);
+    Task<PageWithTotal<Artist>> GetAllArtists(int offset, int limit, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a single album by ID.
+    /// </summary>
+    /// <param name="id">The ID of the album to get.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The album if found, otherwise null.</returns>
+    Task<Album?> GetAlbum(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a single song by ID.
+    /// </summary>
+    /// <param name="id">The ID of the song to get.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The song if found, otherwise null.</returns>
+    Task<Song?> GetSong(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a single playlist by ID.
+    /// </summary>
+    /// <param name="id">The ID of the playlist to get.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The playlist if found, otherwise null.</returns>
+    Task<Playlist?> GetPlaylist(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a single artist by ID.
+    /// </summary>
+    /// <param name="id">The ID of the artist to get.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The artist if found, otherwise null.</returns>
+    Task<Artist?> GetArtist(string id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets all songs in a container.
     /// </summary>
     /// <remarks>A container is any item that can contain songs, e.g. an album or a playlist</remarks>
     /// <param name="containerID">The ID of the container to get songs from.</param>
+    /// <param name="offset">The number of songs to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of songs to return.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>An async enumerable that yields all songs in the container.</returns>
-    IAsyncEnumerable<Song> GetContainerSongs(string containerID, CancellationToken cancellationToken = default);
+    Task<PageWithTotal<Song>> GetContainerSongs(string containerID, int offset, int limit, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets all items in a playlist.
@@ -64,9 +106,11 @@ public interface ILibraryProvider
     /// instead of <see cref="Song"/>s, which allows for identifying items in a playlist across reorderings.
     /// </remarks>
     /// <param name="playlistID">The ID of the playlist to get items from.</param>
+    /// <param name="offset">The number of items to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of items to return.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>An async enumerable that yields all items in the playlist.</returns>
-    IAsyncEnumerable<PlaylistItem> GetPlaylistItems(string playlistID, CancellationToken cancellationToken = default);
+    Task<PageWithTotal<PlaylistItem>> GetPlaylistItems(string playlistID, int offset, int limit, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes playlists from the library.

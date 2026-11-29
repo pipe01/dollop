@@ -83,8 +83,7 @@ public class Player : IPlayer
 
         Logger.LogDebug("Playing context {ContextID} at index {SongIndex}", contextID, songIndex);
 
-        var items = await Library.GetContainerSongs(contextID, cancellationToken);
-        var context = new ListContext(items);
+        var context = await LibraryContainerContext.Create(contextID, Library, cancellationToken);
 
         SongQueue.SetContext(context, songIndex);
 
@@ -135,10 +134,28 @@ public class Player : IPlayer
 
         async Task PlayNextInner(CancellationToken cancellationToken)
         {
-            bool wrapped = false;
-            var next = canLoopSong && State.Value.LoopMode == LoopMode.Song && State.Value.Song != null
-                ? State.Value.Song
-                : SongQueue.Advance(out wrapped, ignoreQueued);
+            Song? next;
+            bool wrapped;
+
+            if (canLoopSong && State.Value.LoopMode == LoopMode.Song && State.Value.Song != null)
+            {
+                next = State.Value.Song;
+                wrapped = false;
+            }
+            else
+            {
+                var result = await SongQueue.Advance(ignoreQueued, cancellationToken);
+                if (result == null)
+                {
+                    next = null;
+                    wrapped = false;
+                }
+                else
+                {
+                    next = result.Value.Song;
+                    wrapped = result.Value.WrappedAround;
+                }
+            }
 
             if (next == null)
             {
