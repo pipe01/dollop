@@ -20,7 +20,9 @@ fake://local?artists=5000&albums=20000&songs=200000&playlists=200&latency=50
 | `albums`       | `songs / 10`   | Number of albums                             |
 | `artists`      | `albums / 4`   | Number of artists                            |
 | `playlists`    | `50`           | Number of playlists                          |
-| `playlistSize` | `100`          | Songs per playlist                           |
+| `playlistSize` | `100`          | Average songs per playlist (1 to 2× this)    |
+| `bigPlaylists` | `5`            | Extra large playlists, added after the rest  |
+| `bigPlaylistSize` | `5000`      | Max songs in a large playlist; the first one has exactly this many, the rest between a fifth of it and this |
 | `latency`      | `0`            | Simulated latency per request, in ms         |
 | `weird`        | `0.05`         | Chance (0–1) of an unusual/long name         |
 | `images`       | on             | Set to `0` to disable cover art              |
