@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Web;
 using Dollop.API;
 using Jellyfin.Sdk;
@@ -13,31 +12,19 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
 {
     public JellyfinApiClient Client => client;
 
-    private async IAsyncEnumerable<BaseItemDto> GetPagedAsync(string what, Action<ItemsRequestBuilder.ItemsRequestBuilderGetQueryParameters> cfg, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    private async Task<PageWithTotal<T>> GetPageAsync<T>(string what, int offset, int limit, Action<ItemsRequestBuilder.ItemsRequestBuilderGetQueryParameters> cfg, Func<BaseItemDto, T> parse, CancellationToken cancellationToken = default)
     {
-        int cursor = 0;
-        while (true)
+        Logger.LogDebug("Fetching {What} starting at {Offset} with limit {Limit}", what, offset, limit);
+
+        var results = await Client.Items.GetAsync(r =>
         {
-            Logger.LogDebug("Fetching {What} starting at {Cursor}", what, cursor);
+            cfg(r.QueryParameters);
+            r.QueryParameters.StartIndex = offset;
+            r.QueryParameters.Limit = limit;
+        }, cancellationToken);
 
-            var results = await Client.Items.GetAsync(r =>
-            {
-                cfg(r.QueryParameters);
-                r.QueryParameters.StartIndex = cursor;
-            }, cancellationToken);
-
-            if (results?.Items == null || results.Items.Count == 0)
-                break;
-            cursor += results.Items.Count;
-
-            foreach (var item in results.Items)
-            {
-                yield return item;
-            }
-
-            if (cursor == results.TotalRecordCount)
-                break;
-        }
+        var items = results?.Items?.Select(parse).ToArray() ?? [];
+        return new(items, results?.TotalRecordCount ?? items.Length);
     }
 
     private string GetImageURL(string itemId, int? size, string? tag)
@@ -65,81 +52,94 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         return new(GetImageURL(id, null, tag?.ToString()), GetImageURL(id, 64, tag?.ToString()));
     }
 
-    public async IAsyncEnumerable<Album> GetAllAlbums([EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public Task<PageWithTotal<Album>> GetAllAlbums(int offset, int limit, CancellationToken cancellationToken = default)
     {
-        await foreach (var item in GetPagedAsync("all albums", c =>
+        return GetPageAsync("all albums", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.MusicAlbum];
             c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
-        }, cancellationToken))
-        {
-            yield return ParseAlbum(item);
-        }
+        }, ParseAlbum, cancellationToken);
     }
 
-    public async IAsyncEnumerable<Song> GetAllSongs([EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public Task<PageWithTotal<Song>> GetAllSongs(int offset, int limit, CancellationToken cancellationToken = default)
     {
-        await foreach (var item in GetPagedAsync("all songs", c =>
+        return GetPageAsync("all songs", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Audio];
             c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
-        }, cancellationToken))
-        {
-            yield return ParseSong(item);
-        }
+        }, ParseSong, cancellationToken);
     }
 
-    public async IAsyncEnumerable<Playlist> GetAllPlaylists([EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public Task<PageWithTotal<Playlist>> GetAllPlaylists(int offset, int limit, CancellationToken cancellationToken = default)
     {
-        await foreach (var item in GetPagedAsync("all playlists", c =>
+        return GetPageAsync("all playlists", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Playlist];
             c.Fields = [ItemFields.ChildCount];
-        }, cancellationToken))
-        {
-            yield return ParsePlaylist(item);
-        }
+        }, ParsePlaylist, cancellationToken);
     }
 
-    public async IAsyncEnumerable<Artist> GetAllArtists([EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public Task<PageWithTotal<Artist>> GetAllArtists(int offset, int limit, CancellationToken cancellationToken = default)
     {
-        await foreach (var item in GetPagedAsync("all artists", c =>
+        return GetPageAsync("all artists", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.MusicArtist];
             c.Fields = [ItemFields.ProviderIds];
-        }, cancellationToken))
-        {
-            yield return ParseArtist(item);
-        }
+        }, ParseArtist, cancellationToken);
     }
 
-    public async IAsyncEnumerable<Song> GetContainerSongs(string containerID, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    private async Task<T?> GetSingleAsync<T>(string what, string id, BaseItemKind kind, ItemFields[] fields, Func<BaseItemDto, T> parse, CancellationToken cancellationToken) where T : class
     {
-        await foreach (var item in GetPagedAsync($"container {containerID} songs", c =>
+        if (!Guid.TryParse(id, out var guid))
+            return null;
+
+        Logger.LogDebug("Fetching {What} {Id}", what, id);
+
+        var results = await Client.Items.GetAsync(r =>
+        {
+            r.QueryParameters.Ids = [guid];
+            r.QueryParameters.IncludeItemTypes = [kind];
+            r.QueryParameters.Fields = fields;
+            r.QueryParameters.Recursive = true;
+        }, cancellationToken);
+
+        var item = results?.Items?.FirstOrDefault();
+        return item == null ? null : parse(item);
+    }
+
+    public Task<Album?> GetAlbum(string id, CancellationToken cancellationToken = default)
+        => GetSingleAsync("album", id, BaseItemKind.MusicAlbum, [ItemFields.ChildCount, ItemFields.ProviderIds], ParseAlbum, cancellationToken);
+
+    public Task<Song?> GetSong(string id, CancellationToken cancellationToken = default)
+        => GetSingleAsync("song", id, BaseItemKind.Audio, [ItemFields.ChildCount, ItemFields.ProviderIds], ParseSong, cancellationToken);
+
+    public Task<Playlist?> GetPlaylist(string id, CancellationToken cancellationToken = default)
+        => GetSingleAsync("playlist", id, BaseItemKind.Playlist, [ItemFields.ChildCount], ParsePlaylist, cancellationToken);
+
+    public Task<Artist?> GetArtist(string id, CancellationToken cancellationToken = default)
+        => GetSingleAsync("artist", id, BaseItemKind.MusicArtist, [ItemFields.ProviderIds], ParseArtist, cancellationToken);
+
+    public Task<PageWithTotal<Song>> GetContainerSongs(string containerID, int offset, int limit, CancellationToken cancellationToken = default)
+    {
+        return GetPageAsync($"container {containerID} songs", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Audio];
             c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
             c.ParentId = Guid.Parse(containerID);
-        }, cancellationToken))
-        {
-            yield return ParseSong(item);
-        }
+        }, ParseSong, cancellationToken);
     }
 
-    public async IAsyncEnumerable<PlaylistItem> GetPlaylistItems(string playlistID, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public Task<PageWithTotal<PlaylistItem>> GetPlaylistItems(string playlistID, int offset, int limit, CancellationToken cancellationToken = default)
     {
-        await foreach (var item in GetPagedAsync($"playlist {playlistID} items", c =>
+        return GetPageAsync($"playlist {playlistID} items", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Audio];
             c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
             c.ParentId = Guid.Parse(playlistID);
-        }, cancellationToken))
-        {
-            yield return new(
-                Song: ParseSong(item),
-                ItemID: item.PlaylistItemId!
-            );
-        }
+        }, item => new PlaylistItem(
+            Song: ParseSong(item),
+            ItemID: item.PlaylistItemId!
+        ), cancellationToken);
     }
 
     private Task DeleteItems(IEnumerable<string> ids, CancellationToken cancellationToken = default)

@@ -71,3 +71,11 @@ public record PlaylistItem(Song Song, string ItemID);
 /// Represents a library item, which can be an album, song, or playlist.
 /// </summary>
 public readonly union LibraryItem(Album, Song, Playlist);
+
+/// <summary>
+/// Represents a page of items along with the total number of items available.
+/// </summary>
+/// <typeparam name="T">The type of items in the page.</typeparam>
+/// <param name="Page">The items in the page.</param>
+/// <param name="Total">The total number of items available.</param>
+public record PageWithTotal<T>(T[] Page, int Total);

@@ -12,24 +12,72 @@ public interface ILibrary
     ILibraryProvider? Provider { get; set; }
 
     /// <summary>
-    /// Gets a collection of all albums in the library.
+    /// Gets a page of albums in the library from the provider. Returned albums are cached for lookup.
     /// </summary>
-    IReadOnlyCollection<Album> AllAlbums { get; }
+    /// <param name="offset">The number of albums to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of albums to return.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The requested page along with the total number of albums in the library.</returns>
+    Task<PageWithTotal<Album>> GetAlbums(int offset, int limit, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a collection of all songs in the library.
+    /// Gets a page of songs in the library from the provider. Returned songs are cached for lookup.
     /// </summary>
-    IReadOnlyCollection<Song> AllSongs { get; }
+    /// <param name="offset">The number of songs to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of songs to return.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The requested page along with the total number of songs in the library.</returns>
+    Task<PageWithTotal<Song>> GetSongs(int offset, int limit, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a collection of all playlists in the library.
+    /// Gets a page of playlists in the library from the provider. Returned playlists are cached for lookup.
     /// </summary>
-    IReadOnlyCollection<Playlist> AllPlaylists { get; }
+    /// <param name="offset">The number of playlists to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of playlists to return.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The requested page along with the total number of playlists in the library.</returns>
+    Task<PageWithTotal<Playlist>> GetPlaylists(int offset, int limit, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a collection of all artists in the library.
+    /// Gets a page of artists in the library from the provider. Returned artists are cached for lookup.
     /// </summary>
-    IReadOnlyCollection<Artist> AllArtists { get; }
+    /// <param name="offset">The number of artists to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of artists to return.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The requested page along with the total number of artists in the library.</returns>
+    Task<PageWithTotal<Artist>> GetArtists(int offset, int limit, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a single album by ID directly from the provider.
+    /// </summary>
+    /// <param name="id">The ID of the album to get.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The album if found, otherwise null.</returns>
+    Task<Album?> GetAlbum(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a single song by ID directly from the provider.
+    /// </summary>
+    /// <param name="id">The ID of the song to get.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The song if found, otherwise null.</returns>
+    Task<Song?> GetSong(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a single playlist by ID directly from the provider.
+    /// </summary>
+    /// <param name="id">The ID of the playlist to get.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The playlist if found, otherwise null.</returns>
+    Task<Playlist?> GetPlaylist(string id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a single artist by ID directly from the provider.
+    /// </summary>
+    /// <param name="id">The ID of the artist to get.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The artist if found, otherwise null.</returns>
+    Task<Artist?> GetArtist(string id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reloads all cached data. This will clear all cached data and repopulate it from the provider.
@@ -44,47 +92,13 @@ public interface ILibrary
     Task WaitForLoad(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Looks up an album by ID. Returns null if the item is not found.
-    /// Returns a cached object if the album has already been loaded, otherwise it will fetch the album from the provider.
-    /// </summary>
-    /// <param name="id">The ID of the album to look up.</param>
-    /// <param name="cancellationToken">The cancellation token to use.</param>
-    /// <returns>The album if found, otherwise null.</returns>
-    Task<Album?> LookupAlbum(string id, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Looks up a song by ID. Returns null if the item is not found.
-    /// Returns a cached object if the song has already been loaded, otherwise it will fetch the song from the provider.
-    /// </summary>
-    /// <param name="id">The ID of the song to look up.</param>
-    /// <param name="cancellationToken">The cancellation token to use.</param>
-    /// <returns>The song if found, otherwise null.</returns>
-    Task<Song?> LookupSong(string id, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Looks up a playlist by ID. Returns null if the item is not found.
-    /// Returns a cached object if the playlist has already been loaded, otherwise it will fetch the playlist from the provider.
-    /// </summary>
-    /// <param name="id">The ID of the playlist to look up.</param>
-    /// <param name="cancellationToken">The cancellation token to use.</param>
-    /// <returns>The playlist if found, otherwise null.</returns>
-    Task<Playlist?> LookupPlaylist(string id, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Looks up an artist by ID. Returns null if the item is not found.
-    /// Returns a cached object if the artist has already been loaded, otherwise it will fetch the artist from the provider.
-    /// </summary>
-    /// <param name="id">The ID of the artist to look up.</param>
-    /// <param name="cancellationToken">The cancellation token to use.</param>
-    /// <returns>The artist if found, otherwise null.</returns>
-    Task<Artist?> LookupArtist(string id, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Gets the songs in a container, i.e. an album or a playlist.
     /// </summary>
     /// <param name="containerID">The ID of the container to get songs from.</param>
+    /// <param name="offset">The number of songs to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of songs to return.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
-    Task<IReadOnlyList<Song>> GetContainerSongs(string containerID, CancellationToken cancellationToken = default);
+    Task<PageWithTotal<Song>> GetContainerSongs(string containerID, int offset, int limit, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the items in a playlist, where each item represents a song in a given position within the playlist.

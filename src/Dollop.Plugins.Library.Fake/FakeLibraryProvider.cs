@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Text;
 using Dollop.API;
 using Microsoft.Extensions.Logging;
@@ -27,6 +26,9 @@ internal class FakeLibraryProvider : ILibraryProvider
     private readonly Album[] Albums;
     private readonly Song[] Songs;
     private readonly Dictionary<string, Song[]> AlbumSongs = [];
+    private readonly Dictionary<string, Artist> ArtistsById;
+    private readonly Dictionary<string, Album> AlbumsById;
+    private readonly Dictionary<string, Song> SongsById;
 
     private readonly Lock PlaylistsLock = new();
     private readonly Dictionary<string, (Playlist Playlist, PlaylistItem[] Items)> Playlists = [];
@@ -93,6 +95,10 @@ internal class FakeLibraryProvider : ILibraryProvider
             );
         }
 
+        ArtistsById = Artists.ToDictionary(a => a.Id);
+        AlbumsById = Albums.ToDictionary(a => a.Id);
+        SongsById = Songs.ToDictionary(s => s.Id);
+
         Logger.LogInformation("Generated fake library with {Artists} artists, {Albums} albums, {Songs} songs and {Playlists} playlists in {Elapsed}ms",
             Artists.Length, Albums.Length, Songs.Length, Playlists.Count, sw.ElapsedMilliseconds);
     }
@@ -127,23 +133,16 @@ internal class FakeLibraryProvider : ILibraryProvider
     }
 
     /// <summary>
-    /// Yields items in pages, waiting <see cref="FakeLibraryOptions.LatencyMs"/> before each page like a remote server would.
-    /// An empty collection still costs one request.
+    /// Returns one page of <paramref name="items"/>, waiting <see cref="FakeLibraryOptions.LatencyMs"/> first like a remote server would.
     /// </summary>
-    private async IAsyncEnumerable<T> Paged<T>(IReadOnlyList<T> items, string what, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task<PageWithTotal<T>> Page<T>(IReadOnlyList<T> items, string what, int offset, int limit, CancellationToken cancellationToken)
     {
-        int cursor = 0;
-        do
-        {
-            Logger.LogDebug("Fetching {What} starting at {Cursor}", what, cursor);
-            await Latency(cancellationToken);
+        Logger.LogDebug("Fetching {What} starting at {Offset} with limit {Limit}", what, offset, limit);
+        await Latency(cancellationToken);
 
-            var end = Math.Min(cursor + Options.PageSize, items.Count);
-            for (int i = cursor; i < end; i++)
-                yield return items[i];
-
-            cursor += Options.PageSize;
-        } while (cursor < items.Count);
+        var start = Math.Clamp(offset, 0, items.Count);
+        var count = Math.Clamp(limit, 0, items.Count - start);
+        return new(items.Skip(start).Take(count).ToArray(), items.Count);
     }
 
     /// <summary>Waits <see cref="FakeLibraryOptions.LatencyMs"/>, or just yields when there's no latency so callers still see an async boundary.</summary>
@@ -155,38 +154,64 @@ internal class FakeLibraryProvider : ILibraryProvider
             await Task.Yield();
     }
 
-    public IAsyncEnumerable<Album> GetAllAlbums(CancellationToken cancellationToken = default) => Paged(Albums, "all albums", cancellationToken);
-    public IAsyncEnumerable<Song> GetAllSongs(CancellationToken cancellationToken = default) => Paged(Songs, "all songs", cancellationToken);
-    public IAsyncEnumerable<Artist> GetAllArtists(CancellationToken cancellationToken = default) => Paged(Artists, "all artists", cancellationToken);
+    public Task<PageWithTotal<Album>> GetAllAlbums(int offset, int limit, CancellationToken cancellationToken = default) => Page(Albums, "all albums", offset, limit, cancellationToken);
+    public Task<PageWithTotal<Song>> GetAllSongs(int offset, int limit, CancellationToken cancellationToken = default) => Page(Songs, "all songs", offset, limit, cancellationToken);
+    public Task<PageWithTotal<Artist>> GetAllArtists(int offset, int limit, CancellationToken cancellationToken = default) => Page(Artists, "all artists", offset, limit, cancellationToken);
 
-    public IAsyncEnumerable<Playlist> GetAllPlaylists(CancellationToken cancellationToken = default)
+    public Task<PageWithTotal<Playlist>> GetAllPlaylists(int offset, int limit, CancellationToken cancellationToken = default)
     {
         Playlist[] snapshot;
         lock (PlaylistsLock)
             snapshot = [.. Playlists.Values.Select(p => p.Playlist)];
-        return Paged(snapshot, "all playlists", cancellationToken);
+        return Page(snapshot, "all playlists", offset, limit, cancellationToken);
     }
 
-    public IAsyncEnumerable<Song> GetContainerSongs(string containerID, CancellationToken cancellationToken = default)
+    public async Task<Album?> GetAlbum(string id, CancellationToken cancellationToken = default)
     {
+        await Latency(cancellationToken);
+        return AlbumsById.GetValueOrDefault(id);
+    }
+
+    public async Task<Song?> GetSong(string id, CancellationToken cancellationToken = default)
+    {
+        await Latency(cancellationToken);
+        return SongsById.GetValueOrDefault(id);
+    }
+
+    public async Task<Artist?> GetArtist(string id, CancellationToken cancellationToken = default)
+    {
+        await Latency(cancellationToken);
+        return ArtistsById.GetValueOrDefault(id);
+    }
+
+    public async Task<Playlist?> GetPlaylist(string id, CancellationToken cancellationToken = default)
+    {
+        await Latency(cancellationToken);
+        lock (PlaylistsLock)
+            return Playlists.TryGetValue(id, out var p) ? p.Playlist : null;
+    }
+
+    public Task<PageWithTotal<Song>> GetContainerSongs(string containerID, int offset, int limit, CancellationToken cancellationToken = default)
+    {
+        var what = $"container {containerID} songs";
         if (AlbumSongs.TryGetValue(containerID, out var tracks))
-            return Paged(tracks, $"container {containerID} songs", cancellationToken);
+            return Page(tracks, what, offset, limit, cancellationToken);
 
         lock (PlaylistsLock)
         {
             if (Playlists.TryGetValue(containerID, out var p))
-                return Paged(p.Items.Select(i => i.Song).ToArray(), $"container {containerID} songs", cancellationToken);
+                return Page(p.Items.Select(i => i.Song).ToArray(), what, offset, limit, cancellationToken);
         }
 
-        return Paged(Array.Empty<Song>(), $"container {containerID} songs", cancellationToken);
+        return Page(Array.Empty<Song>(), what, offset, limit, cancellationToken);
     }
 
-    public IAsyncEnumerable<PlaylistItem> GetPlaylistItems(string playlistID, CancellationToken cancellationToken = default)
+    public Task<PageWithTotal<PlaylistItem>> GetPlaylistItems(string playlistID, int offset, int limit, CancellationToken cancellationToken = default)
     {
         PlaylistItem[] items;
         lock (PlaylistsLock)
             items = Playlists.TryGetValue(playlistID, out var p) ? p.Items : [];
-        return Paged(items, $"playlist {playlistID} items", cancellationToken);
+        return Page(items, $"playlist {playlistID} items", offset, limit, cancellationToken);
     }
 
     public async Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default)

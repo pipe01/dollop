@@ -68,8 +68,11 @@ public class SongQueue : ISongQueue
         }
     }
 
-    public Song? Advance(out bool wrappedAround, bool ignoreQueued = false)
+    public async Task<(Song Song, bool WrappedAround)?> Advance(bool ignoreQueued = false, CancellationToken cancellationToken = default)
     {
+        bool wrappedAround;
+        int pos;
+
         lock (Lock)
         {
             if (!ignoreQueued && Queue.Count > 0)
@@ -78,17 +81,13 @@ public class SongQueue : ISongQueue
                 Queue.RemoveAt(Queue.Count - 1);
                 OnUpdate();
 
-                wrappedAround = false;
-                return next;
+                return (next, false);
             }
 
             if (Context == null)
-            {
-                wrappedAround = false;
                 return null;
-            }
 
-            int pos = NextPosition;
+            pos = NextPosition;
             if (NextPosition >= Context.Count)
             {
                 wrappedAround = true;
@@ -100,9 +99,10 @@ public class SongQueue : ISongQueue
             }
             NextPosition = pos + 1;
             OnUpdate();
-
-            return Context.Get(pos);
         }
+
+        var song = await Context.Get(pos, cancellationToken);
+        return (song, wrappedAround);
     }
 
     public void SetContext(ISongContext? context, int position)

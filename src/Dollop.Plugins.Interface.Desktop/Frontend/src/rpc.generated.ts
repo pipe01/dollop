@@ -145,17 +145,17 @@ export const LibraryController = {
   reload({abort}: {abort?: AbortSignal} = {}) {
     return call<void>("LibraryController", "Reload", [], abort);
   },
-  lookupAlbum(id: string,{abort}: {abort?: AbortSignal} = {}) {
-    return call<(Album | null)>("LibraryController", "LookupAlbum", [id], abort);
+  getAlbum(id: string,{abort}: {abort?: AbortSignal} = {}) {
+    return call<(Album | null)>("LibraryController", "GetAlbum", [id], abort);
   },
-  lookupSong(id: string,{abort}: {abort?: AbortSignal} = {}) {
-    return call<(Song | null)>("LibraryController", "LookupSong", [id], abort);
+  getSong(id: string,{abort}: {abort?: AbortSignal} = {}) {
+    return call<(Song | null)>("LibraryController", "GetSong", [id], abort);
   },
-  lookupPlaylist(id: string,{abort}: {abort?: AbortSignal} = {}) {
-    return call<(Playlist | null)>("LibraryController", "LookupPlaylist", [id], abort);
+  getPlaylist(id: string,{abort}: {abort?: AbortSignal} = {}) {
+    return call<(Playlist | null)>("LibraryController", "GetPlaylist", [id], abort);
   },
-  lookupArtist(id: string,{abort}: {abort?: AbortSignal} = {}) {
-    return call<(Artist | null)>("LibraryController", "LookupArtist", [id], abort);
+  getArtist(id: string,{abort}: {abort?: AbortSignal} = {}) {
+    return call<(Artist | null)>("LibraryController", "GetArtist", [id], abort);
   },
   deletePlaylists(ids: string[],{abort}: {abort?: AbortSignal} = {}) {
     return call<void>("LibraryController", "DeletePlaylists", [ids], abort);
@@ -169,8 +169,8 @@ export const LibraryController = {
   getPlaylists(start: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_Playlist>("LibraryController", "GetPlaylists", [start,limit], abort);
   },
-  getContainerSongs(containerID: string,{abort}: {abort?: AbortSignal} = {}) {
-    return call<Song[]>("LibraryController", "GetContainerSongs", [containerID], abort);
+  getContainerSongs(containerID: string,start: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
+    return call<PageWithTotal_Song>("LibraryController", "GetContainerSongs", [containerID,start,limit], abort);
   },
   getHomeScreenSections() {
     return call<HomeScreenSection[]>("LibraryController", "GetHomeScreenSections", []);
@@ -202,8 +202,8 @@ export const SongQueueController = {
   removeQueued(index: number,) {
     return call<void>("SongQueueController", "RemoveQueued", [index]);
   },
-  getContextSongs(start: number,limit: number,) {
-    return call<(Song[] | null)>("SongQueueController", "GetContextSongs", [start,limit]);
+  getContextSongs(start: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
+    return call<(Song[] | null)>("SongQueueController", "GetContextSongs", [start,limit], abort);
   },
   getState() {
     return getObservable<SongQueueState>("SongQueueController", "get_State", []);

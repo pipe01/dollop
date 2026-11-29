@@ -13,7 +13,6 @@ internal record FakeLibraryOptions(
     int Songs,
     int Playlists,
     int PlaylistSize,
-    int PageSize,
     int LatencyMs,
     double WeirdNameChance,
     bool Images)
@@ -40,7 +39,6 @@ internal record FakeLibraryOptions(
             Songs: songs,
             Playlists: Int("playlists", 50),
             PlaylistSize: Int("playlistSize", 100),
-            PageSize: Math.Max(1, Int("pageSize", 100)),
             LatencyMs: Int("latency", 0),
             WeirdNameChance: Dbl("weird", 0.05),
             Images: q["images"] != "0"
