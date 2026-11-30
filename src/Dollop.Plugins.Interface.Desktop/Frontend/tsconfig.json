@@ -6,6 +6,8 @@
     "lib": ["ES2021", "DOM"],
     "skipLibCheck": true,
 
+    "rootDir": ".",
+
     /* Bundler mode */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
@@ -29,6 +31,12 @@
       "@commands": ["./src/generated/commands.ts"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue", "scripts/*.ts", "e2e/**/*.ts"],
-  "references": [{ "path": "./tsconfig.node.json" }]
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue", "scripts/*.ts", "e2e/**/*.ts", "./typed-router.d.ts"],
+  "references": [{ "path": "./tsconfig.node.json" }],
+    "vueCompilerOptions": {
+    "plugins": [
+      "vue-router/volar/sfc-route-blocks",
+      "vue-router/volar/sfc-typed-router",
+    ],
+  },
 }

@@ -89,6 +89,8 @@ const props = defineProps<{
   id: string;
 }>();
 
+definePage({ name: "artist" });
+
 const {
   state: artist,
   isLoading,

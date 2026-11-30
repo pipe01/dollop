@@ -49,7 +49,7 @@ const router = useRouter();
 const previous = location.pathname != "/setup" ? location.pathname + location.search : undefined;
 
 router.replace({
-  name: "setup",
+  name: "/setup",
   query: { redirect: previous },
 });
 </script>
