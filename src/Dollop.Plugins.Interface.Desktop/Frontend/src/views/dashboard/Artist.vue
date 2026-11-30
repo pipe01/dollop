@@ -11,18 +11,26 @@
         backgroundImage: `linear-gradient(to top, rgba(0,0,0,.6), transparent 60%), url(${primaryImage.blobUrl})`,
       }"
     >
-      <div class="mt-auto">
-        <!-- The h1 needs to be inside an element because of fitty -->
-        <h1 class="font-extrabold" ref="nameBig">{{ artist.name }}</h1>
-      </div>
+      <ItemContextMenu :target="{ kind: 'artist', artist }">
+        <div class="mt-auto">
+          <!-- The h1 needs to be inside an element because of fitty -->
+          <h1 class="font-extrabold" ref="nameBig">{{ artist.name }}</h1>
+        </div>
+      </ItemContextMenu>
     </header>
 
     <div
       class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_11em] bg-no-repeat p-5 pb-30"
       :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.2) }"
     >
-      <div class="mb-6">
+      <div class="mb-6 flex items-stretch gap-5">
         <BrandedPlayButton big />
+
+        <ItemContextMenu :target="{ kind: 'artist', artist }" open-on-click>
+          <button class="cursor-pointer text-white/70 hover:text-white" aria-label="Show options">
+            <DotsHorizontalRounded size="md" />
+          </button>
+        </ItemContextMenu>
       </div>
 
       <section class="max-w-7/12" v-if="!featuredSongs || featuredSongs.length > 0">
@@ -65,7 +73,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
-import { AlertCircle } from "@boxicons/vue";
+import { AlertCircle, DotsHorizontalRounded } from "@boxicons/vue";
 import { useAsyncState, useResizeObserver } from "@vueuse/core";
 import fitty, { type FittyInstance } from "fitty";
 

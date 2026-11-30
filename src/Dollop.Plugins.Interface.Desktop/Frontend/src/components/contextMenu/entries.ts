@@ -83,7 +83,22 @@ const containers: Provider = (t) => {
   ];
 };
 
-const providers: Provider[] = [songs, containers];
+const artists: Provider = (t) => {
+  if (t.kind != "artist") return;
+
+  const artist = t.artist;
+
+  return [
+    {
+      type: "item",
+      label: "Copy MusicBrainz ID",
+      icon: User,
+      run: () => navigator.clipboard.writeText(artist.mbArtistID),
+    },
+  ];
+};
+
+const providers: Provider[] = [songs, containers, artists];
 
 export function entriesFor(target: MenuTarget): MenuEntry[] {
   const entries: MenuEntry[] = [];
