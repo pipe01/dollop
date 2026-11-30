@@ -39,22 +39,26 @@
     <div class="grid grid-cols-3 items-center">
       <div>
         <div class="grid grid-cols-[auto_1fr] items-center ps-2" v-if="app.playerState?.song">
-          <FallbackImage
-            class="size-14 cursor-pointer rounded-md object-cover"
-            :src="app.playerState.song.primaryImage.thumbnail"
-            :width="56"
-            :height="56"
-            @click="showNowPlaying = true"
-          />
+          <ItemContextMenu :target="{ kind: 'songs', songs: [app.playerState.song] }">
+            <FallbackImage
+              class="size-14 cursor-pointer rounded-md object-cover"
+              :src="app.playerState.song.primaryImage.thumbnail"
+              :width="56"
+              :height="56"
+              @click="showNowPlaying = true"
+            />
+          </ItemContextMenu>
 
           <div class="ms-3 flex min-w-0 flex-col font-medium">
             <p class="truncate text-sm">
-              <router-link
-                class="hover:underline"
-                :to="{ name: 'album', params: { id: app.playerState.song.albumID } }"
-              >
-                {{ app.playerState.song.title }}
-              </router-link>
+              <ItemContextMenu :target="{ kind: 'songs', songs: [app.playerState.song] }">
+                <router-link
+                  class="hover:underline"
+                  :to="{ name: 'album', params: { id: app.playerState.song.albumID } }"
+                >
+                  {{ app.playerState.song.title }}
+                </router-link>
+              </ItemContextMenu>
             </p>
             <p class="truncate text-sm opacity-60">
               <ArtistNameList :artists="app.playerState.song.artists" />
@@ -104,6 +108,7 @@
 import { ref, useTemplateRef } from "vue";
 import { useEventListener, useWindowFocus } from "@vueuse/core";
 import { Queue as QueueIcon, VolumeFull } from "@boxicons/vue";
+import { filter } from "rxjs";
 import { useSubscription } from "@vueuse/rxjs";
 
 import ResizablePanel from "@/components/ResizablePanel.vue";
@@ -120,7 +125,7 @@ import Queue from "./sidebar/Queue.vue";
 import NowPlaying from "./sidebar/NowPlaying.vue";
 import FallbackImage from "@/components/FallbackImage.vue";
 import ArtistNameList from "@/components/ArtistNameList.vue";
-import { filter } from "rxjs";
+import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
 
 const app = useAppStore();
 
