@@ -57,6 +57,10 @@
       :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.15) }"
       ref="itemsContainer"
     >
+      <div class="mb-6">
+        <BrandedPlayButton big @click="startPlaySong(0)" />
+      </div>
+
       <div class="grid h-12 grid-cols-[3em_1fr_auto]">
         <div class="mb-4 grid items-center border-b border-b-white/15 ps-5.5 text-sm text-white/75">#</div>
         <div class="mb-4 grid items-center border-b border-b-white/15 text-sm text-white/75">Title</div>
@@ -191,6 +195,7 @@ import FallbackImage from "@/components/FallbackImage.vue";
 import { LibraryController, PlayerController, SongQueueController, type Playlist, type Song } from "@/rpc.generated";
 import ArtistNameList from "@/components/ArtistNameList.vue";
 import ContainerListItem from "@/components/items/ContainerListItem.vue";
+import BrandedPlayButton from "@/components/BrandedPlayButton.vue";
 
 const props = defineProps<{
   id: string;

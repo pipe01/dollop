@@ -22,7 +22,7 @@
       :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.2) }"
     >
       <div class="mb-6">
-        <BrandedPlayButton size="md" class="p-3!" />
+        <BrandedPlayButton big />
       </div>
 
       <section class="max-w-7/12" v-if="!featuredSongs || featuredSongs.length > 0">
