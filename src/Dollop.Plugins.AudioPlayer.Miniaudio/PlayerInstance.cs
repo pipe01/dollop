@@ -145,9 +145,7 @@ class PlayerInstance : IDisposable
             position.OnNext(Reader.TimePosition);
             positionFrameCounter = 0;
 
-            int samplesPerSecond = SampleRate * Channels;
-
-            BytesPerSecond = samplesPerSecond * (float)Reader.BytePosition / Reader.SamplePosition;
+            BytesPerSecond = SampleRate * (float)Reader.BytePosition / Reader.SamplePosition;
         }
     }
 
