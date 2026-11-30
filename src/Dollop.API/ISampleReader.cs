@@ -31,11 +31,6 @@ public interface ISampleReader : IDisposable
     long SamplePosition { get; }
 
     /// <summary>
-    /// The current position in the audio stream in bytes.
-    /// </summary>
-    long BytePosition { get; }
-
-    /// <summary>
     /// If greater than zero, represents a number of milliseconds after which calls to <see cref="ReadSamples"/> and
     /// <see cref="SeekTo"/> will throw a <see cref="TimeoutException"/>.
     /// </summary>

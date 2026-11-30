@@ -32,7 +32,6 @@ class VorbisDecoderFactory : IAudioDecoder
 
         public bool IsEndOfStream => Reader.IsEndOfStream;
         public TimeSpan TimePosition => Reader.TimePosition;
-        public long BytePosition => Stream.Position;
         public long SamplePosition => Reader.SamplePosition;
 
         public int ReadTimeout
