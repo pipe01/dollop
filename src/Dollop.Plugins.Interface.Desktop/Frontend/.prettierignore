@@ -1,3 +1,4 @@
 /src/rpc.generated.ts
 /pnpm-lock.yaml
 /vite.config.js
+/typed-router.d.ts

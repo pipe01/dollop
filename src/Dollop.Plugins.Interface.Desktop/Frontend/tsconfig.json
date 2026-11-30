@@ -31,12 +31,17 @@
       "@commands": ["./src/generated/commands.ts"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue", "scripts/*.ts", "e2e/**/*.ts", "./typed-router.d.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "src/**/*.tsx",
+    "src/**/*.vue",
+    "scripts/*.ts",
+    "e2e/**/*.ts",
+    "./typed-router.d.ts"
+  ],
   "references": [{ "path": "./tsconfig.node.json" }],
-    "vueCompilerOptions": {
-    "plugins": [
-      "vue-router/volar/sfc-route-blocks",
-      "vue-router/volar/sfc-typed-router",
-    ],
-  },
+  "vueCompilerOptions": {
+    "plugins": ["vue-router/volar/sfc-route-blocks", "vue-router/volar/sfc-typed-router"]
+  }
 }
