@@ -45,7 +45,7 @@ function onClick(e: MouseEvent) {
   const box = el.getBoundingClientRect();
 
   e.currentTarget!.dispatchEvent(
-    new MouseEvent("contextmenu", { bubbles: true, clientX: box.left, clientY: box.bottom })
+    new MouseEvent("contextmenu", { bubbles: true, clientX: box.left, clientY: box.bottom }),
   );
 }
 </script>

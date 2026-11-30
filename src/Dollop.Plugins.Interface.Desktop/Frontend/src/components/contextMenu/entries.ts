@@ -35,22 +35,22 @@ const songs: Provider = (t) => {
   return [
     { type: "custom", component: AddToPlaylistSub, props: { songs } },
     source &&
-    isPlaylist(source) && {
-      type: "item",
-      label: "Remove from this playlist",
-      icon: MinusCircle,
-      run: () => removeSongsFromPlaylist(source, songs),
-    },
+      isPlaylist(source) && {
+        type: "item",
+        label: "Remove from this playlist",
+        icon: MinusCircle,
+        run: () => removeSongsFromPlaylist(source, songs),
+      },
     { type: "item", label: "Add to queue", icon: ListPlus, run: () => enqueueSongs(songs) },
 
     separator,
     single &&
-    !(source && isAlbum(source)) && {
-      type: "item",
-      label: "Go to album",
-      icon: Disc,
-      run: () => router.push(linkToItem(single)),
-    },
+      !(source && isAlbum(source)) && {
+        type: "item",
+        label: "Go to album",
+        icon: Disc,
+        run: () => router.push(linkToItem(single)),
+      },
     single && goToArtist(single.artists),
 
     {
@@ -58,8 +58,8 @@ const songs: Provider = (t) => {
       label: "Copy MusicBrainz ID" + (single ? "" : "s"),
       icon: Copy,
       run: () => {
-        navigator.clipboard.writeText(songs.map(s => s.mbTrackID).join("\n"));
-      }
+        navigator.clipboard.writeText(songs.map((s) => s.mbTrackID).join("\n"));
+      },
     },
   ];
 };

@@ -119,7 +119,7 @@ import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { hslToCSS, useVibrantColor } from "@/vibrant";
 import { computedAsync, onClickOutside, useDebounceFn, useMagicKeys, useResizeObserver, whenever } from "@vueuse/core";
 import { useVirtualizer } from "@tanstack/vue-virtual";
-import { AlertCircle, Clock, DotsHorizontal, DotsHorizontalRounded } from "@boxicons/vue";
+import { AlertCircle, Clock, DotsHorizontalRounded } from "@boxicons/vue";
 import { useRouter } from "vue-router";
 
 import PlaylistEditDialog from "@/components/PlaylistEditDialog.vue";
