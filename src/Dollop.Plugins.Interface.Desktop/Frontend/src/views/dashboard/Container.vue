@@ -71,94 +71,25 @@
           :key="songs[index]?.id ?? `placeholder-${index}`"
         >
           <ContextMenuTrigger>
-            <div
-              class="group absolute inset-x-0 top-0 grid h-14 grid-cols-[3em_1fr_auto] rounded-sm font-medium hover:bg-white/15 data-selected:bg-white/35"
-              :class="{
-                'pointer-events-none': !songs[index],
-                'rounded-b-none': selectedSongIndices.has(index + 1),
-                'rounded-t-none': selectedSongIndices.has(index - 1),
-                'border-t-brand-500 border-t-4': currentDrag?.index == index && currentDrag.side == 'top',
-                'border-b-brand-500 border-b-4': currentDrag?.index == index && currentDrag.side == 'bottom',
-              }"
+            <ContainerListItem
+              class="absolute inset-x-0 top-0"
               :style="{ transform: `translateY(${start - scrollMargin}px)` }"
-              data-song
-              :data-selected="songs[index] && selectedSongIndices.has(index) ? true : undefined"
-              :data-playing="
-                songs[index] &&
-                app.playerState?.song?.id == songs[index].id &&
-                app.playerState.contextID == container?.id
-                  ? true
-                  : undefined
-              "
-              @mouseup="(e) => onItemClicked(e, index)"
-              @dblclick="startPlaySong(index)"
+              :song="songs[index]"
+              :index="index"
+              :selected="selectedSongIndices.has(index)"
+              :playing="app.playerState?.song?.id == songs[index]?.id && app.playerState?.contextID == container?.id"
+              :show-album-cover="!!showAlbumCovers"
+              :connected-top="selectedSongIndices.has(index - 1)"
+              :connected-bottom="selectedSongIndices.has(index + 1)"
+              :drop-indicator="currentDrag?.index == index ? currentDrag.side : null"
               :draggable="!!container && !isAlbum(container) && !!songs[index]"
-              @dragstart="(e) => onDragStart(e, index)"
-              @dragover="(e) => onDragOver(e, index)"
+              @play="startPlaySong(index)"
+              @mouseup="(e: MouseEvent) => onItemClicked(e, index)"
+              @dragstart="(e: DragEvent) => onDragStart(e, index)"
+              @dragover="(e: DragEvent) => onDragOver(e, index)"
               @drop="onDrop"
               @dragend="onDragEnd"
-            >
-              <div v-if="songs[index]" class="relative flex items-center justify-center opacity-80">
-                <span
-                  class="group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300 absolute right-5 text-end group-hover:hidden group-data-selected:hidden"
-                >
-                  {{ index + 1 }}
-                </span>
-                <span
-                  class="invisible ms-0.5 group-hover:visible group-data-selected:visible"
-                  @click="startPlaySong(index)"
-                >
-                  <Play pack="filled" size="sm" />
-                </span>
-              </div>
-              <div v-else class="flex items-center justify-center">
-                <div class="size-3 rounded-sm bg-white/40" />
-              </div>
-
-              <div class="flex min-w-0 flex-col justify-center pe-2">
-                <div class="flex min-w-0 items-center">
-                  <template v-if="songs[index]">
-                    <img
-                      v-if="showAlbumCovers"
-                      :src="songs[index].primaryImage.thumbnail"
-                      class="me-2.5 rounded-md"
-                      width="40"
-                      height="40"
-                    />
-
-                    <div class="min-w-0">
-                      <p
-                        class="group-data-playing:text-brand-600 group-data-playing:group-data-selected:text-brand-300 min-w-0 truncate"
-                      >
-                        {{ songs[index].title }}
-                      </p>
-                      <p class="truncate text-sm text-white/70">
-                        <ArtistNameList :artists="songs[index].artists" />
-                      </p>
-                    </div>
-                  </template>
-                  <template v-else>
-                    <div class="me-4 size-10 bg-white/30" />
-
-                    <div>
-                      <div
-                        class="mb-2 h-2.5 rounded-sm bg-white/30"
-                        :style="{ width: 100 + (Math.sin((index + 1) * 2) + 1) * 50 + 'px' }"
-                      />
-                      <div
-                        class="h-2.5 rounded-sm bg-white/30"
-                        :style="{ width: 40 + (Math.sin((index + 1) * 3) + 1) * 30 + 'px' }"
-                      />
-                    </div>
-                  </template>
-                </div>
-              </div>
-              <div class="grid items-center pe-3 text-end font-mono text-sm text-white/70">
-                <template v-if="songs[index]">
-                  {{ formatDurationShort(songs[index].duration) }}
-                </template>
-              </div>
-            </div>
+            />
           </ContextMenuTrigger>
           <ContextMenuPortal>
             <ContextMenuContent class="bg-surface-raised min-w-60 rounded-sm p-1 text-sm shadow-lg shadow-black">
@@ -246,27 +177,20 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "reka-ui";
-import { AlertCircle, CaretRight, Clock, ListPlus, MinusCircle, Play, Plus } from "@boxicons/vue";
+import { AlertCircle, CaretRight, Clock, ListPlus, MinusCircle, Plus } from "@boxicons/vue";
 import { useRouter } from "vue-router";
 
 import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
 import PlaylistEditDialog from "@/components/PlaylistEditDialog.vue";
 import PlaylistContextMenu from "@/components/contextMenu/PlaylistContextMenu.vue";
 
-import {
-  formatDuration,
-  formatDurationShort,
-  isAlbum,
-  isPlaylist,
-  ItemKind,
-  reloadLibrary,
-  type SongContainer,
-} from "@/utils";
+import { formatDuration, isAlbum, isPlaylist, ItemKind, reloadLibrary, type SongContainer } from "@/utils";
 import { useAppStore } from "@/state/app";
 import { emitter, useEmitterOn } from "@/events";
 import FallbackImage from "@/components/FallbackImage.vue";
 import { LibraryController, PlayerController, SongQueueController, type Playlist, type Song } from "@/rpc.generated";
 import ArtistNameList from "@/components/ArtistNameList.vue";
+import ContainerListItem from "@/components/items/ContainerListItem.vue";
 
 const props = defineProps<{
   id: string;
