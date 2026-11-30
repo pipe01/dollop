@@ -23,6 +23,7 @@ export type Song = {
   duration: number;
   primaryImage: ImageSet;
   indexInAlbum: number;
+  shareUrl?: string;
 }
 export type PlayerState = {
   song?: Song;
@@ -111,6 +112,7 @@ export type Album = {
   totalSeconds: number;
   songCount: number;
   primaryImage: ImageSet;
+  shareUrl?: string;
 }
 export type Playlist = {
   id: string;
@@ -119,12 +121,14 @@ export type Playlist = {
   songCount: number;
   overview?: string;
   primaryImage: ImageSet;
+  shareUrl?: string;
 }
 export type Artist = {
   id: string;
   mbArtistID: string;
   name: string;
   primaryImage: ImageSet;
+  shareUrl?: string;
 }
 export type PageWithTotal_Album = {
   page: Album[];

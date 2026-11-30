@@ -25,7 +25,8 @@ public record ShortArtist(string Id, string Name);
 /// <param name="TotalSeconds">The total duration of the album in seconds.</param>
 /// <param name="SongCount">The number of songs in the album.</param>
 /// <param name="PrimaryImage">The primary image for the album.</param>
-public record Album(string Id, Guid MBReleaseGroupID, string Title, ShortArtist[] Artists, int Year, float TotalSeconds, int SongCount, ImageSet PrimaryImage);
+/// <param name="ShareUrl">A URL that can be shared to link to the album.</param>
+public record Album(string Id, Guid MBReleaseGroupID, string Title, ShortArtist[] Artists, int Year, float TotalSeconds, int SongCount, ImageSet PrimaryImage, string? ShareUrl);
 
 /// <summary>
 /// Represents a song in the library.
@@ -38,7 +39,8 @@ public record Album(string Id, Guid MBReleaseGroupID, string Title, ShortArtist[
 /// <param name="Duration">The duration of the song in seconds.</param>
 /// <param name="PrimaryImage">The primary image for the song.</param>
 /// <param name="IndexInAlbum">The index of the song within its album, starting from 0.</param>
-public record Song(string Id, Guid MBTrackID, string Title, ShortArtist[] Artists, string AlbumID, float Duration, ImageSet PrimaryImage, int IndexInAlbum);
+/// <param name="ShareUrl">A URL that can be shared to link to the song.</param>
+public record Song(string Id, Guid MBTrackID, string Title, ShortArtist[] Artists, string AlbumID, float Duration, ImageSet PrimaryImage, int IndexInAlbum, string? ShareUrl);
 
 /// <summary>
 /// Represents a playlist in the library.
@@ -49,7 +51,8 @@ public record Song(string Id, Guid MBTrackID, string Title, ShortArtist[] Artist
 /// <param name="SongCount">The number of songs in the playlist.</param>
 /// <param name="Overview">A brief user-editable overview of the playlist.</param>
 /// <param name="PrimaryImage">The primary image for the playlist.</param>
-public record Playlist(string Id, string Title, float TotalSeconds, int SongCount, string? Overview, ImageSet PrimaryImage);
+/// <param name="ShareUrl">A URL that can be shared to link to the playlist.</param>
+public record Playlist(string Id, string Title, float TotalSeconds, int SongCount, string? Overview, ImageSet PrimaryImage, string? ShareUrl);
 
 /// <summary>
 /// Represents an artist in the library.
@@ -58,7 +61,8 @@ public record Playlist(string Id, string Title, float TotalSeconds, int SongCoun
 /// <param name="MBArtistID">The MusicBrainz artist ID.</param>
 /// <param name="Name">The name of the artist.</param>
 /// <param name="PrimaryImage">The primary image of the artist.</param>
-public record Artist(string Id, Guid MBArtistID, string Name, ImageSet PrimaryImage);
+/// <param name="ShareUrl">A URL that can be shared to link to the artist.</param>
+public record Artist(string Id, Guid MBArtistID, string Name, ImageSet PrimaryImage, string? ShareUrl);
 
 /// <summary>
 /// Represents an item in a playlist, which consists of a song and its associated item ID.

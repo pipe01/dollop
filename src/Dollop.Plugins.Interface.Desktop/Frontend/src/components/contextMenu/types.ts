@@ -2,6 +2,8 @@ import type { Component } from "vue";
 import type { Album, Artist, Playlist, Song } from "@/rpc.generated";
 import type { SongContainer } from "@/utils";
 
+export type MaybeMenuEntry = MenuEntry | false | null | undefined;
+
 export type MenuTarget =
   | { kind: "songs"; songs: Song[]; source?: SongContainer }
   | { kind: "album"; album: Album }
@@ -10,6 +12,6 @@ export type MenuTarget =
 
 export type MenuEntry =
   | { type: "item"; label: string; icon?: Component; danger?: boolean; run: () => unknown }
-  | { type: "sub"; label: string; icon?: Component; children: MenuEntry[] }
+  | { type: "sub"; label: string; icon?: Component; children: MaybeMenuEntry[] }
   | { type: "custom"; component: Component; props?: Record<string, unknown> }
   | { type: "separator" };

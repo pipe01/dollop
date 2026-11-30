@@ -48,7 +48,8 @@ internal class FakeLibraryProvider : ILibraryProvider
         for (int i = 0; i < Artists.Length; i++)
         {
             var name = names.ArtistName();
-            Artists[i] = new(Id(1, i), Guid.Empty, name, Image(name, rng.Next(360), round: true));
+            var artistId = Id(1, i);
+            Artists[i] = new(artistId, Guid.Empty, name, Image(name, rng.Next(360), round: true), ShareUrl("artist", artistId));
         }
 
         // Spread songs over albums unevenly, like a real library: most albums ~10 tracks, a few huge ones, some singles
@@ -74,12 +75,13 @@ internal class FakeLibraryProvider : ILibraryProvider
             {
                 // Occasional featured artist on a track
                 var trackArtists = rng.NextDouble() < 0.1 ? [.. albumArtists, ToShort(Artists[rng.Next(Artists.Length)])] : albumArtists;
-                tracks[t] = Songs[songIndex] = new(Id(3, songIndex), Guid.Empty, names.SongTitle(), trackArtists, albumId, ToneSeconds, image, t);
+                var songId = Id(3, songIndex);
+                tracks[t] = Songs[songIndex] = new(songId, Guid.Empty, names.SongTitle(), trackArtists, albumId, ToneSeconds, image, t, ShareUrl("song", songId));
                 songIndex++;
             }
 
             AlbumSongs[albumId] = tracks;
-            Albums[a] = new(albumId, Guid.Empty, title, albumArtists, rng.Next(1960, 2027), tracks.Length * ToneSeconds, tracks.Length, image);
+            Albums[a] = new(albumId, Guid.Empty, title, albumArtists, rng.Next(1960, 2027), tracks.Length * ToneSeconds, tracks.Length, image, ShareUrl("album", albumId));
         }
 
         for (int p = 0; p < options.Playlists && Songs.Length > 0; p++)
@@ -126,7 +128,7 @@ internal class FakeLibraryProvider : ILibraryProvider
         var title = makeTitle();
         var playlistId = Id(4, index);
         Playlists[playlistId] = (
-            new(playlistId, title, size * ToneSeconds, size, rng.NextDouble() < 0.5 ? names.Sentence() : null, Image(title, rng.Next(360), round: false)),
+            new(playlistId, title, size * ToneSeconds, size, rng.NextDouble() < 0.5 ? names.Sentence() : null, Image(title, rng.Next(360), round: false), ShareUrl("playlist", playlistId)),
             items
         );
     }
@@ -141,6 +143,8 @@ internal class FakeLibraryProvider : ILibraryProvider
 
     /// <summary>Deterministic GUID-shaped IDs, so things look like they do with Jellyfin and stay stable across runs.</summary>
     private static string Id(short kind, int index) => new Guid(index, kind, 0, 0xFA, 0x4E, 0, 0, 0, 0, 0, 0).ToString();
+
+    private static string ShareUrl(string kind, string id) => $"https://fake.invalid/{kind}/{id}";
 
     private ImageSet Image(string label, int hue, bool round)
     {

@@ -232,53 +232,65 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             Year: item.ProductionYear ?? 0,
             TotalSeconds: ((float)item.RunTimeTicks!) / 10_000_000,
             SongCount: item.ChildCount ?? 0,
-            PrimaryImage: GetImageSet(item)
+            PrimaryImage: GetImageSet(item),
+            ShareUrl: GetWebDetailUrl(id)
         );
     }
 
     private Song ParseSong(BaseItemDto item)
     {
+        var id = item.Id!.Value.ToString();
+
         Guid mbID = Guid.Empty;
         if (item.ProviderIds?.AdditionalData.TryGetValue("MusicBrainzTrack", out var v) == true)
             mbID = (Guid)v;
 
         return new(
-            Id: item.Id!.Value.ToString(),
+            Id: id,
             MBTrackID: mbID,
             Title: item.Name!,
             Artists: ParseShortArtists(item.ArtistItems),
             AlbumID: item.AlbumId.ToString()!,
             Duration: ((float)item.RunTimeTicks!) / 10_000_000,
             PrimaryImage: GetImageSet(item),
-            IndexInAlbum: (item.IndexNumber ?? 1) - 1
+            IndexInAlbum: (item.IndexNumber ?? 1) - 1,
+            ShareUrl: GetWebDetailUrl(id)
         );
     }
 
     private Playlist ParsePlaylist(BaseItemDto item)
     {
+        var id = item.Id!.Value.ToString();
+
         return new(
-            Id: item.Id!.Value.ToString(),
+            Id: id,
             Title: item.Name!,
             TotalSeconds: ((float)item.RunTimeTicks!) / 10_000_000,
             SongCount: item.ChildCount!.Value,
             Overview: item.Overview,
-            PrimaryImage: GetImageSet(item)
+            PrimaryImage: GetImageSet(item),
+            ShareUrl: GetWebDetailUrl(id)
         );
     }
 
     private Artist ParseArtist(BaseItemDto item)
     {
+        var id = item.Id!.Value.ToString();
+
         Guid mbID = Guid.Empty;
         if (item.ProviderIds?.AdditionalData.TryGetValue("MusicBrainzArtist", out var v) == true)
             mbID = (Guid)v;
 
         return new(
-            Id: item.Id!.Value.ToString(),
+            Id: id,
             MBArtistID: mbID,
             Name: item.Name!,
-            PrimaryImage: GetImageSet(item)
+            PrimaryImage: GetImageSet(item),
+            ShareUrl: GetWebDetailUrl(id)
         );
     }
+
+    private string GetWebDetailUrl(string id) => $"{BaseURL}/web/#/details?id={id}";
 
     private static ShortArtist[] ParseShortArtists(IEnumerable<NameGuidPair>? pairs)
     {

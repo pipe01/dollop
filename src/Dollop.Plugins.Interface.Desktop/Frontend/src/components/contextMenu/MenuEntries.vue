@@ -10,7 +10,7 @@
       <MenuSubTrigger :icon="entry.icon">{{ entry.label }}</MenuSubTrigger>
       <ContextMenuPortal>
         <MenuSubContent>
-          <MenuEntries :entries="entry.children" />
+          <MenuEntries :entries="entry.children.filter((e) => !!e)" />
         </MenuSubContent>
       </ContextMenuPortal>
     </ContextMenuSub>
