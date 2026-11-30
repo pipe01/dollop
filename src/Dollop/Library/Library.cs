@@ -14,6 +14,20 @@ internal class Library : ILibrary
 
         private readonly SemaphoreSlim Lock = new(1, 1);
 
+        public async Task Clear()
+        {
+            await Lock.WaitAsync();
+            try
+            {
+                Cache.Clear();
+                RecentlyAdded.Clear();
+            }
+            finally
+            {
+                Lock.Release();
+            }
+        }
+
         public async Task<T?> Get(string id, CancellationToken cancellationToken = default)
         {
             await Lock.WaitAsync(cancellationToken);
@@ -65,10 +79,12 @@ internal class Library : ILibrary
 
     public async Task Reload(CancellationToken cancellationToken = default)
     {
-    }
-
-    public async Task WaitForLoad(CancellationToken cancellationToken = default)
-    {
+        await Task.WhenAll(
+            Albums.Clear(),
+            Songs.Clear(),
+            Playlists.Clear(),
+            Artists.Clear()
+        );
     }
 
     public Task<PageWithTotal<Album>> GetAlbums(int offset, int limit, CancellationToken cancellationToken = default)
