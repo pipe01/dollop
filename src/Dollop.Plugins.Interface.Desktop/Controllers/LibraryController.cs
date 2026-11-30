@@ -38,4 +38,7 @@ internal class LibraryController(ILibrary Library) : IController
 
     public Task<IReadOnlyCollection<LibraryItem>> GetHomeScreenSectionItems(string sectionId, int limit)
         => Library.Provider!.GetHomeScreenSectionItems(sectionId, limit);
+
+    public Task<IReadOnlyCollection<SongWithPlayCount>> GetMostPlayedArtistSongs(string artistId, int limit, CancellationToken cancellationToken = default)
+        => Library.Provider!.GetMostPlayedArtistSongs(artistId, limit, cancellationToken);
 }

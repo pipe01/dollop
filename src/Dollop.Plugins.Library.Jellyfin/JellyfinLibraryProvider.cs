@@ -66,7 +66,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         return GetPageAsync("all songs", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Audio];
-            c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
+            c.Fields = [ItemFields.ProviderIds];
         }, ParseSong, cancellationToken);
     }
 
@@ -124,7 +124,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         return GetPageAsync($"container {containerID} songs", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Audio];
-            c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
+            c.Fields = [ItemFields.ProviderIds];
             c.ParentId = Guid.Parse(containerID);
         }, ParseSong, cancellationToken);
     }
@@ -297,5 +297,20 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             BaseItemDto_Type.Playlist => ParsePlaylist(item),
             _ => throw new ArgumentException($"Unknown library item type: {item.Type}", nameof(item))
         };
+    }
+
+    public async Task<IReadOnlyCollection<SongWithPlayCount>> GetMostPlayedArtistSongs(string artistId, int limit, CancellationToken cancellationToken = default)
+    {
+        var result = await Client.Items.GetAsync(c =>
+        {
+            c.QueryParameters.IncludeItemTypes = [BaseItemKind.Audio];
+            c.QueryParameters.Fields = [ItemFields.ProviderIds];
+            c.QueryParameters.ArtistIds = [Guid.Parse(artistId)];
+            c.QueryParameters.Limit = limit;
+            c.QueryParameters.SortBy = [ItemSortBy.PlayCount];
+            c.QueryParameters.SortOrder = [SortOrder.Descending];
+        }, cancellationToken);
+
+        return result?.Items?.Select(i => new SongWithPlayCount(ParseSong(i), i.UserData?.PlayCount ?? 0)).ToArray() ?? [];
     }
 }
