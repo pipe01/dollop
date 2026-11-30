@@ -25,6 +25,8 @@ internal class FakeLibraryProvider : ILibraryProvider
     private readonly Artist[] Artists;
     private readonly Album[] Albums;
     private readonly Song[] Songs;
+    private readonly int[] PlayCounts;
+    private readonly Dictionary<string, List<int>> ArtistSongIndexes = [];
     private readonly Dictionary<string, Song[]> AlbumSongs = [];
     private readonly Dictionary<string, Artist> ArtistsById;
     private readonly Dictionary<string, Album> AlbumsById;
@@ -89,6 +91,21 @@ internal class FakeLibraryProvider : ILibraryProvider
         {
             var size = b == 0 ? options.BigPlaylistSize : rng.Next(Math.Max(1, options.BigPlaylistSize / 5), options.BigPlaylistSize + 1);
             AddPlaylist(rng, names, options.Playlists + b, size, () => $"Big {b + 1}. {names.PlaylistTitle()} ({size:N0} songs)");
+        }
+
+        // Separate generator so play counts don't change the rest of the library for a given seed.
+        // Cubed so most songs have few plays and a handful have many, like a real listening history.
+        var playRng = new Random(options.Seed ^ 0x504C4159);
+        PlayCounts = new int[Songs.Length];
+        for (int s = 0; s < Songs.Length; s++)
+        {
+            PlayCounts[s] = (int)(Math.Pow(playRng.NextDouble(), 3) * 500);
+            foreach (var artist in Songs[s].Artists)
+            {
+                if (!ArtistSongIndexes.TryGetValue(artist.Id, out var list))
+                    ArtistSongIndexes[artist.Id] = list = [];
+                list.Add(s);
+            }
         }
 
         ArtistsById = Artists.ToDictionary(a => a.Id);
@@ -275,8 +292,16 @@ internal class FakeLibraryProvider : ILibraryProvider
     private static IEnumerable<T> Pick<T>(Random rng, T[] from, int count) =>
         from.Length == 0 ? [] : Enumerable.Range(0, Math.Min(count, from.Length)).Select(_ => from[rng.Next(from.Length)]).Distinct();
 
-    public Task<IReadOnlyCollection<SongWithPlayCount>> GetMostPlayedArtistSongs(string artistId, int limit, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyCollection<SongWithPlayCount>> GetMostPlayedArtistSongs(string artistId, int limit, CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException();
+        await Latency(cancellationToken);
+
+        if (!ArtistSongIndexes.TryGetValue(artistId, out var indexes))
+            return [];
+
+        return [.. indexes
+            .OrderByDescending(i => PlayCounts[i])
+            .Take(Math.Max(limit, 0))
+            .Select(i => new SongWithPlayCount(Songs[i], PlayCounts[i]))];
     }
 }
