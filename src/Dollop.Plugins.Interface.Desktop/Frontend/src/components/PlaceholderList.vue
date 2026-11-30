@@ -1,10 +1,7 @@
 <template>
   <slot v-if="items.length == 0 && query && false" name="empty" />
   <ScrollAreaRoot v-else class="min-h-0 min-w-0" :scroll-hide-delay="800">
-    <ScrollAreaViewport
-      ref="viewport"
-      :class="orientation == 'vertical' ? 'absolute inset-0 pe-2' : 'relative w-full'"
-    >
+    <ScrollAreaViewport ref="viewport" :class="orientation == 'vertical' ? 'absolute inset-0 pe-2' : 'relative w-full'">
       <ScrollAreaVirtualizer
         ref="virtualizer"
         v-slot="{ option, virtualItem }"

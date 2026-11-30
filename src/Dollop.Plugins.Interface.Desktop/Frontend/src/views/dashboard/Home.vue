@@ -1,6 +1,10 @@
 <template>
   <div class="flex min-w-0 flex-col gap-4 py-6">
-    <HomeSection v-for="(section, index) in sections" :key="(section?.id ?? index.toString()) + reloadCounter" :section="section" />
+    <HomeSection
+      v-for="(section, index) in sections"
+      :key="(section?.id ?? index.toString()) + reloadCounter"
+      :section="section"
+    />
   </div>
 </template>
 
