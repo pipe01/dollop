@@ -75,6 +75,7 @@
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { AlertCircle, DotsHorizontalRounded } from "@boxicons/vue";
 import { useAsyncState, useResizeObserver } from "@vueuse/core";
+import { useRoute } from "vue-router";
 import fitty, { type FittyInstance } from "fitty";
 
 import { LibraryController, PlayerController, type Song } from "@/rpc.generated";
@@ -85,19 +86,17 @@ import { useEmitterOn } from "@/events";
 import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
 import { targetFor } from "@/components/contextMenu/entries";
 
-const props = defineProps<{
-  id: string;
-}>();
-
 definePage({ name: "artist" });
+
+const route = useRoute("artist");
 
 const {
   state: artist,
   isLoading,
   execute: reloadArtist,
-} = useAsyncState(() => LibraryController.getArtist(props.id), null);
+} = useAsyncState(() => LibraryController.getArtist(route.params.id), null);
 const { state: featuredSongs, execute: reloadFeatured } = useAsyncState(
-  () => LibraryController.getMostPlayedArtistSongs(props.id, 10),
+  () => LibraryController.getMostPlayedArtistSongs(route.params.id, 10),
   null,
 );
 const primaryImage = useVibrantColor(computed(() => artist.value?.primaryImage.full));
