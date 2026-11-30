@@ -27,14 +27,14 @@
         <span class="mb-3" v-if="!loadingContainer && container && !isAlbum(container)">Playlist</span>
 
         <h1 v-if="!loadingContainer && container" class="group text-5xl font-extrabold">
-          <component :is="isPlaylist(container) ? PlaylistContextMenu : 'div'" :playlist="container">
+          <ItemContextMenu :target="targetFor(container)" v-model:open="showContainerMenu">
             <span
               :class="{ 'cursor-pointer': !isAlbum(container) }"
               @click="!isAlbum(container) && (showEditDialog = true)"
             >
               {{ container.title }}
             </span>
-          </component>
+          </ItemContextMenu>
         </h1>
         <div v-else class="h-10 w-70 rounded-md bg-white/40"></div>
 
@@ -57,8 +57,12 @@
       :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.15) }"
       ref="itemsContainer"
     >
-      <div class="mb-6">
+      <div class="mb-6 flex items-stretch gap-5">
         <BrandedPlayButton big @click="startPlaySong(0)" />
+
+        <button class="cursor-pointer text-white/70 hover:text-white" aria-label="Show options" @click="showContainerMenu = true">
+          <DotsHorizontalRounded size="md" />
+        </button>
       </div>
 
       <div class="grid h-12 grid-cols-[3em_1fr_auto]">
@@ -70,90 +74,32 @@
       </div>
 
       <div ref="rows" class="relative" :style="{ height: `${virtualizer.getTotalSize()}px` }">
-        <ContextMenuRoot
+        <ItemContextMenu
           v-for="{ index, start } in virtualizer.getVirtualItems()"
           :key="songs[index]?.id ?? `placeholder-${index}`"
+          :target="() => songsTargetFor(index)"
+          :disabled="!songs[index]"
         >
-          <ContextMenuTrigger>
-            <ContainerListItem
-              class="absolute inset-x-0 top-0"
-              :style="{ transform: `translateY(${start - scrollMargin}px)` }"
-              :song="songs[index]"
-              :index="index"
-              :selected="selectedSongIndices.has(index)"
-              :playing="app.playerState?.song?.id == songs[index]?.id && app.playerState?.contextID == container?.id"
-              :show-album-cover="!!showAlbumCovers"
-              :connected-top="selectedSongIndices.has(index - 1)"
-              :connected-bottom="selectedSongIndices.has(index + 1)"
-              :drop-indicator="currentDrag?.index == index ? currentDrag.side : null"
-              :draggable="!!container && !isAlbum(container) && !!songs[index]"
-              @play="startPlaySong(index)"
-              @mouseup="(e: MouseEvent) => onItemClicked(e, index)"
-              @dragstart="(e: DragEvent) => onDragStart(e, index)"
-              @dragover="(e: DragEvent) => onDragOver(e, index)"
-              @drop="onDrop"
-              @dragend="onDragEnd"
-            />
-          </ContextMenuTrigger>
-          <ContextMenuPortal>
-            <ContextMenuContent class="bg-surface-raised min-w-60 rounded-sm p-1 text-sm shadow-lg shadow-black">
-              <ContextMenuSub>
-                <ContextMenuSubTrigger class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10">
-                  <Plus class="me-2 inline" size="xs" />
-                  Add to playlist
-                  <CaretRight class="ms-auto -me-1" size="sm" />
-                </ContextMenuSubTrigger>
-                <ContextMenuPortal>
-                  <ContextMenuSubContent class="bg-surface-raised w-70 rounded-sm p-1 text-sm shadow-lg shadow-black">
-                    <ContextMenuPlaylistList
-                      class="p-1"
-                      @picked="(p) => addToPlaylist(p)"
-                      @create-new="createPlaylist"
-                    />
-                  </ContextMenuSubContent>
-                </ContextMenuPortal>
-              </ContextMenuSub>
-
-              <ContextMenuItem
-                v-if="container && !isAlbum(container)"
-                class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
-                @select="removeFromPlaylist"
-              >
-                <MinusCircle class="me-2 inline" size="xs" />
-                Remove from this playlist
-              </ContextMenuItem>
-
-              <ContextMenuItem
-                class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
-                @select="addToQueue"
-              >
-                <ListPlus class="me-2 inline" size="xs" />
-                Add to queue
-              </ContextMenuItem>
-
-              <!-- <ContextMenuSeparator class="my-2 border-b border-white/20" />
-
-              <ContextMenuSub>
-                <ContextMenuSubTrigger class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10">
-                  <Copy class="me-2 inline" size="xs" />
-                  Copy
-                  <CaretRight class="ms-auto -me-1" size="sm" />
-                </ContextMenuSubTrigger>
-                <ContextMenuPortal>
-                  <ContextMenuSubContent class="w-70 rounded-sm bg-surface-raised p-1 text-sm shadow-lg shadow-black">
-                    <ContextMenuItem
-                      v-for="kind in Object.keys(songs![index].provider_ids).sort()"
-                      class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
-                      @select="toClipboard(kind)"
-                    >
-                      {{ providerIdNames[kind] ?? kind }}
-                    </ContextMenuItem>
-                  </ContextMenuSubContent>
-                </ContextMenuPortal>
-              </ContextMenuSub> -->
-            </ContextMenuContent>
-          </ContextMenuPortal>
-        </ContextMenuRoot>
+          <ContainerListItem
+            class="absolute inset-x-0 top-0"
+            :style="{ transform: `translateY(${start - scrollMargin}px)` }"
+            :song="songs[index]"
+            :index="index"
+            :selected="selectedSongIndices.has(index)"
+            :playing="app.playerState?.song?.id == songs[index]?.id && app.playerState?.contextID == container?.id"
+            :show-album-cover="!!showAlbumCovers"
+            :connected-top="selectedSongIndices.has(index - 1)"
+            :connected-bottom="selectedSongIndices.has(index + 1)"
+            :drop-indicator="currentDrag?.index == index ? currentDrag.side : null"
+            :draggable="!!container && !isAlbum(container) && !!songs[index]"
+            @play="startPlaySong(index)"
+            @mouseup="(e: MouseEvent) => onItemClicked(e, index)"
+            @dragstart="(e: DragEvent) => onDragStart(e, index)"
+            @dragover="(e: DragEvent) => onDragOver(e, index)"
+            @drop="onDrop"
+            @dragend="onDragEnd"
+          />
+        </ItemContextMenu>
       </div>
     </div>
   </div>
@@ -171,28 +117,19 @@ import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { hslToCSS, useVibrantColor } from "@/vibrant";
 import { computedAsync, onClickOutside, useDebounceFn, useMagicKeys, useResizeObserver, whenever } from "@vueuse/core";
 import { useVirtualizer } from "@tanstack/vue-virtual";
-import {
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuPortal,
-  ContextMenuRoot,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-  ContextMenuTrigger,
-} from "reka-ui";
-import { AlertCircle, CaretRight, Clock, ListPlus, MinusCircle, Plus } from "@boxicons/vue";
+import { AlertCircle, Clock, DotsHorizontal, DotsHorizontalRounded } from "@boxicons/vue";
 import { useRouter } from "vue-router";
 
-import ContextMenuPlaylistList from "@/components/ContextMenuPlaylistList.vue";
 import PlaylistEditDialog from "@/components/PlaylistEditDialog.vue";
-import PlaylistContextMenu from "@/components/contextMenu/PlaylistContextMenu.vue";
+import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
+import { targetFor } from "@/components/contextMenu/entries";
+import type { MenuTarget } from "@/components/contextMenu/types";
 
-import { formatDuration, isAlbum, isPlaylist, ItemKind, reloadLibrary, type SongContainer } from "@/utils";
+import { formatDuration, isAlbum, ItemKind, reloadLibrary, type SongContainer } from "@/utils";
 import { useAppStore } from "@/state/app";
 import { emitter, useEmitterOn } from "@/events";
 import FallbackImage from "@/components/FallbackImage.vue";
-import { LibraryController, PlayerController, SongQueueController, type Playlist, type Song } from "@/rpc.generated";
+import { LibraryController, PlayerController, type Song } from "@/rpc.generated";
 import ArtistNameList from "@/components/ArtistNameList.vue";
 import ContainerListItem from "@/components/items/ContainerListItem.vue";
 import BrandedPlayButton from "@/components/BrandedPlayButton.vue";
@@ -231,6 +168,8 @@ const container = computedAsync<SongContainer | null>(
 );
 
 const primaryImage = useVibrantColor(computed(() => container.value?.primaryImage.full));
+
+const showContainerMenu = ref(false);
 
 const songsPerPage = 15;
 const songs = ref<(Song | undefined)[]>([]);
@@ -388,57 +327,25 @@ function onItemClicked(e: MouseEvent, index: number) {
   }
 }
 
-async function addToQueue() {
-  for (const songIndex of [...selectedSongIndices].sort((a, b) => a - b)) {
-    const song = songs.value[songIndex];
-    if (!song) continue;
+function songsTargetFor(index: number): MenuTarget | null {
+  const song = songs.value[index];
+  if (!song) return null;
 
-    await SongQueueController.enqueue(song.id);
-  }
+  // If we right click a song that's selected, the menu is for the whole selection.
+  // Otherwise, it's just for the song that was right clicked.
 
-  emitter.emit("toast", { message: "Added to queue", severity: "info" });
+  const songsToUse = selectedSongIndices.has(index) ? selectedSongs.value : [song];
+  return { kind: "songs", songs: songsToUse, source: container.value ?? undefined };
 }
 
-async function addToPlaylist(playlist: Playlist) {
-  if (selectedSongs.value.length == 0) return;
+useEmitterOn("removedFromPlaylist", ({ playlist, songs: removed }) => {
+  if (!container.value || isAlbum(container.value) || playlist.id != container.value.id) return;
 
-  // TODO: add songs to playlist
-  // await libraryDoPlaylistAction(playlist.id, { AddSongs: selectedSongIds.value });
-
-  emitter.emit("toast", { message: `Added to ${playlist.title}`, severity: "info" });
-}
-
-async function createPlaylist() {
-  if (selectedSongs.value.length == 0) return;
-
-  // const title = selectedSongs.value[0].title;
-  // TODO: create playlist
-  // const playlist = await libraryCreatePlaylist(
-  //   title,
-  //   selectedSongs.value.map((s) => s.id),
-  // );
-
-  // Emit reload event without clearing cache, which will only reload the playlists since the
-  // backend clears that cache when creating a playlist
-  emitter.emit("reload");
-
-  // toast(`Created ${title}`, "info", { name: "playlist", params: { id: playlist.id } });
-}
-
-async function removeFromPlaylist() {
-  if (!container.value || isAlbum(container.value)) return;
-
-  const toRemove = selectedSongIds.value;
-  // TODO: remove songs from playlist
-  // await libraryDoPlaylistAction(container.value.id, {
-  //   RemoveSongs: [...selectedSongIndices].map((i) => songs.value![i].playlist_item_id!),
-  // });
-
-  container.value = { ...container.value, songCount: container.value.songCount - toRemove.length };
-  // songs.value = songs.value.filter((s) => !toRemove.includes(s.id));
+  container.value = { ...container.value, songCount: container.value.songCount - removed.length };
+  // songs.value = songs.value.filter((s) => !removed.some((r) => r.id == s?.id));
 
   selectedSongIndices.clear();
-}
+});
 
 const currentDrag = ref<{ index: number; side: "top" | "bottom"; ghostEl: HTMLElement } | null>(null);
 

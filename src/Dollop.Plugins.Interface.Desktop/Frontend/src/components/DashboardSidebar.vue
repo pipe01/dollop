@@ -1,5 +1,5 @@
 <template>
-  <div class="size-full flex flex-col ps-2 pt-2">
+  <div class="flex size-full flex-col ps-2 pt-2">
     <div class="mb-2 px-2">
       <h1 class="mt-2 mb-5 font-bold text-white">Your Library</h1>
 
@@ -33,11 +33,11 @@
       data-testid="sidebar-albums"
     >
       <template v-slot="{ item, index, searchQuery, isLoading }">
-        <component v-if="item" :is="isPlaylist(item) ? PlaylistContextMenu : 'div'" :playlist="item">
+        <ItemContextMenu v-if="item" :target="targetFor(item)">
           <router-link :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.id } }">
             <MediumListItem :item="item" :search-query="searchQuery" />
           </router-link>
-        </component>
+        </ItemContextMenu>
 
         <div v-else class="grid grid-cols-[auto_1fr] items-center gap-3 p-2" data-testid="sidebar-album-placeholder">
           <div class="size-12 rounded-md bg-white/30" :class="{ 'animate-pulse': isLoading }" />
@@ -66,9 +66,10 @@ import { ref } from "vue";
 import SongContainerList from "./SongContainerList.vue";
 import SmallSearchBox from "@/components/SmallSearchBox.vue";
 
-import { isPlaylist, ItemKind } from "@/utils";
+import { ItemKind } from "@/utils";
 
-import PlaylistContextMenu from "./contextMenu/PlaylistContextMenu.vue";
+import ItemContextMenu from "./contextMenu/ItemContextMenu.vue";
+import { targetFor } from "./contextMenu/entries";
 import MediumListItem from "./items/MediumListItem.vue";
 
 type Tab = "Albums" | "Playlists";

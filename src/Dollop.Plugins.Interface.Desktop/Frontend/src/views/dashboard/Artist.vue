@@ -6,7 +6,7 @@
   </div>
   <div v-else-if="artist" class="h-full w-full" ref="container">
     <header
-      class="bg-brand-800 flex h-4/10 w-full flex-col bg-cover bg-center px-5"
+      class="bg-brand-800 flex h-4/10 min-h-60 w-full flex-col bg-cover bg-center px-5"
       :style="{
         backgroundImage: `linear-gradient(to top, rgba(0,0,0,.6), transparent 60%), url(${primaryImage.blobUrl})`,
       }"
@@ -30,14 +30,19 @@
 
         <template v-if="featuredSongs">
           <div>
-            <ContainerListItem
+            <ItemContextMenu
               v-for="(item, index) in featuredSongs.slice(0, isFeaturedExpanded ? undefined : 5)"
-              :song="item.song"
-              :index="index"
-              :play-count="item.playCount"
-              show-album-cover
-              @play="() => playSong(item.song)"
-            />
+              :key="item.song.id"
+              :target="targetFor(item.song)"
+            >
+              <ContainerListItem
+                :song="item.song"
+                :index="index"
+                :play-count="item.playCount"
+                show-album-cover
+                @play="() => playSong(item.song)"
+              />
+            </ItemContextMenu>
           </div>
 
           <button
@@ -69,6 +74,8 @@ import { hslToCSS, useVibrantColor } from "@/vibrant";
 import ContainerListItem from "@/components/items/ContainerListItem.vue";
 import BrandedPlayButton from "@/components/BrandedPlayButton.vue";
 import { useEmitterOn } from "@/events";
+import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
+import { targetFor } from "@/components/contextMenu/entries";
 
 const props = defineProps<{
   id: string;
