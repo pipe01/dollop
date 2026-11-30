@@ -26,3 +26,7 @@ fake://local?artists=5000&albums=20000&songs=200000&playlists=200&latency=50
 | `latency`      | `0`            | Simulated latency per request, in ms         |
 | `weird`        | `0.05`         | Chance (0–1) of an unusual/long name         |
 | `images`       | on             | Set to `0` to disable cover art              |
+
+## Play counts
+
+Each song gets a fake play count, fixed for a given seed. Most songs have few plays and a handful have many (up to ~500), so an artist's most played songs look like a real listening history.
