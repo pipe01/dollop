@@ -3,6 +3,7 @@
 
   <teleport to="body">
     <toasts-view />
+    <dialog-host />
   </teleport>
 </template>
 
@@ -12,6 +13,7 @@ import { APCAcontrast, sRGBtoY } from "apca-w3";
 import { useRouter } from "vue-router";
 
 import ToastsView from "./components/ToastsView.vue";
+import DialogHost from "./components/DialogHost.vue";
 
 declare global {
   interface Window {

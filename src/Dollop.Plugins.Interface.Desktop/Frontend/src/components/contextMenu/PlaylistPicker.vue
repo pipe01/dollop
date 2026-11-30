@@ -47,8 +47,8 @@ import { ref } from "vue";
 import { ContextMenuItem, ContextMenuLabel } from "reka-ui";
 import { Plus, Search, X } from "@boxicons/vue";
 
-import SongContainerList from "./SongContainerList.vue";
-import MatchHighlighter from "./MatchHighlighter.ts";
+import SongContainerList from "../SongContainerList.vue";
+import MatchHighlighter from "../MatchHighlighter.ts";
 import { ItemKind } from "@/utils.ts";
 import type { Playlist } from "@/rpc.generated.ts";
 
