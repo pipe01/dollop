@@ -123,16 +123,7 @@ const artists: Provider = (t) => {
 
   const artist = t.artist;
 
-  return [
-    {
-      type: "item",
-      label: "Copy MusicBrainz ID",
-      icon: User,
-      run: () => navigator.clipboard.writeText(artist.mbArtistID),
-    },
-
-    shareSubmenu([{ shareUrl: artist.shareUrl, mbID: artist.mbArtistID }]),
-  ];
+  return [shareSubmenu([{ shareUrl: artist.shareUrl, mbID: artist.mbArtistID }])];
 };
 
 const providers: Provider[] = [songs, containers, artists];
