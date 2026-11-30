@@ -18,30 +18,70 @@
     </header>
 
     <div
-      class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_13em] bg-no-repeat p-5 pb-90"
-      :style="{ '--tw-gradient-from': hslToCSS([0, 0, 0.2]) }"
+      class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_11em] bg-no-repeat p-5 pb-30"
+      :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.2) }"
     >
-      <section>
-        <h2 class="text-2xl font-bold">Most played</h2>
+      <div class="mb-6">
+        <BrandedPlayButton size="md" class="p-3!" />
+      </div>
+
+      <section class="max-w-7/12" v-if="!featuredSongs || featuredSongs.length > 0">
+        <h2 class="mb-3 text-2xl font-bold">Most played</h2>
+
+        <template v-if="featuredSongs">
+          <div>
+            <ContainerListItem
+              v-for="(item, index) in featuredSongs.slice(0, isFeaturedExpanded ? undefined : 5)"
+              :song="item.song"
+              :index="index"
+              :play-count="item.playCount"
+              show-album-cover
+            />
+          </div>
+
+          <button
+            v-if="featuredSongs && featuredSongs.length > 5"
+            class="p-4 text-sm font-bold text-white/75 hover:text-white"
+            @click="isFeaturedExpanded = !isFeaturedExpanded"
+          >
+            Show {{ isFeaturedExpanded ? "less" : "more" }}
+          </button>
+        </template>
+        <template v-else>
+          <div v-for="i in 5">
+            <ContainerListItem :song="undefined" :index="i - 1" />
+          </div>
+        </template>
       </section>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, useTemplateRef, watch } from "vue";
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { AlertCircle } from "@boxicons/vue";
 import { useAsyncState, useResizeObserver } from "@vueuse/core";
 import fitty, { type FittyInstance } from "fitty";
 
 import { LibraryController } from "@/rpc.generated";
 import { hslToCSS, useVibrantColor } from "@/vibrant";
+import ContainerListItem from "@/components/items/ContainerListItem.vue";
+import BrandedPlayButton from "@/components/BrandedPlayButton.vue";
+import { useEmitterOn } from "@/events";
 
 const props = defineProps<{
   id: string;
 }>();
 
-const { state: artist, isLoading } = useAsyncState(() => LibraryController.getArtist(props.id), null);
+const {
+  state: artist,
+  isLoading,
+  execute: reloadArtist,
+} = useAsyncState(() => LibraryController.getArtist(props.id), null);
+const { state: featuredSongs, execute: reloadFeatured } = useAsyncState(
+  () => LibraryController.getMostPlayedArtistSongs(props.id, 10),
+  null,
+);
 const primaryImage = useVibrantColor(computed(() => artist.value?.primaryImage.full));
 
 const containerEl = useTemplateRef("container");
@@ -59,4 +99,11 @@ onBeforeUnmount(() => {
   if (fitter) fitter.unsubscribe();
 });
 useResizeObserver(containerEl, () => fitter?.fit());
+
+useEmitterOn("reload", () => {
+  reloadArtist();
+  reloadFeatured();
+});
+
+const isFeaturedExpanded = ref(false);
 </script>

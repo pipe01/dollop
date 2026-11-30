@@ -18,12 +18,7 @@
           <div
             class="absolute right-2 bottom-0 transition-[opacity,bottom] duration-300 not-group-hover:opacity-0 group-hover:bottom-2"
           >
-            <button
-              class="bg-brand-500 hover:not-active:bg-brand-400 active:bg-brand-600 cursor-pointer rounded-full p-2.5 shadow-lg/70 transition-[background-color,transform] duration-100 hover:not-active:scale-103"
-              @click.prevent="playItem"
-            >
-              <Play pack="filled" class="text-black" />
-            </button>
+            <BrandedPlayButton @click.prevent="playItem" />
           </div>
         </div>
 
@@ -50,6 +45,7 @@ import { PlayerController } from "@/rpc.generated";
 import FallbackImage from "../FallbackImage.vue";
 import { Play } from "@boxicons/vue";
 import ArtistNameList from "../ArtistNameList.vue";
+import BrandedPlayButton from "../BrandedPlayButton.vue";
 
 const props = defineProps<{
   item: LibraryItem | null | undefined;
