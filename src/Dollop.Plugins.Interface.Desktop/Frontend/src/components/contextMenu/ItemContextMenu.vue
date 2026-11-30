@@ -1,6 +1,6 @@
 <template>
   <ContextMenuRoot v-model:open="open">
-    <ContextMenuTrigger as-child :disabled="disabled || !target">
+    <ContextMenuTrigger as-child :disabled="disabled || !target" @click.stop="onClick">
       <slot />
     </ContextMenuTrigger>
 
@@ -26,6 +26,7 @@ const open = defineModel("open", { default: false });
 const props = defineProps<{
   target: MenuTarget | null | undefined | (() => MenuTarget | null | undefined);
   disabled?: boolean;
+  openOnClick?: boolean;
 }>();
 
 const entries = shallowRef<MenuEntry[]>([]);
@@ -36,4 +37,15 @@ watch(open, (open) => {
   const target = typeof props.target === "function" ? props.target() : props.target;
   entries.value = target ? entriesFor(target) : [];
 });
+
+function onClick(e: MouseEvent) {
+  if (!props.openOnClick) return;
+
+  const el = e.currentTarget! as HTMLElement;
+  const box = el.getBoundingClientRect();
+
+  e.currentTarget!.dispatchEvent(
+    new MouseEvent("contextmenu", { bubbles: true, clientX: box.left, clientY: box.bottom })
+  );
+}
 </script>
