@@ -291,7 +291,10 @@ public class Player : IPlayer
                     try
                     {
                         if (possible.TryDecode(stream, out reader))
+                        {
+                            reader = new RingBufferSampleReader(reader);
                             return true;
+                        }
                     }
                     catch (Exception e)
                     {

@@ -40,8 +40,6 @@ class PlayerInstance : IDisposable
 
     public event Action<Exception>? ReadErrored;
 
-    public float BytesPerSecond { get; private set; }
-
     public bool IsPaused { get; set; } = true;
 
     public event Action? SongEnded;
@@ -144,8 +142,6 @@ class PlayerInstance : IDisposable
         {
             position.OnNext(Reader.TimePosition);
             positionFrameCounter = 0;
-
-            BytesPerSecond = SampleRate * (float)Reader.BytePosition / Reader.SamplePosition;
         }
     }
 
