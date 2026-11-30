@@ -140,4 +140,13 @@ public interface ILibraryProvider
     /// <param name="limit">The maximum number of items to return.</param>
     /// <returns>A collection of the items in the section.</returns>
     Task<IReadOnlyCollection<LibraryItem>> GetHomeScreenSectionItems(string sectionId, int limit);
+
+    /// <summary>
+    /// Gets the most played songs by a given artist.
+    /// </summary>
+    /// <param name="artistId">The ID of the artist to get the most played songs for.</param>
+    /// <param name="limit">The maximum number of songs to return.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>A collection of the most played songs by the artist, along with the number of times it has been played.</returns>
+    Task<IReadOnlyCollection<SongWithPlayCount>> GetMostPlayedArtistSongs(string artistId, int limit, CancellationToken cancellationToken = default);
 }

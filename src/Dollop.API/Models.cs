@@ -80,3 +80,10 @@ public readonly union LibraryItem(Album, Song, Playlist);
 /// <param name="Page">The items in the page.</param>
 /// <param name="Total">The total number of items available.</param>
 public record PageWithTotal<T>(T[] Page, int Total);
+
+/// <summary>
+/// Represents a song along with its play count.
+/// </summary>
+/// <param name="Song">The song.</param>
+/// <param name="PlayCount">The number of times the song has been played.</param>
+public record SongWithPlayCount(Song Song, int PlayCount);

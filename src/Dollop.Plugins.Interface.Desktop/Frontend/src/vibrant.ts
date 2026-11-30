@@ -28,24 +28,27 @@ export function useVibrantColor(imageUrl: Ref<string | null | undefined>, defaul
   const color = ref<Color>(defaultColor);
   const blobUrl = ref<string>();
 
-  watch(imageUrl, async imageUrl => {
+  watch(imageUrl, async url => {
     if (blobUrl.value) URL.revokeObjectURL(blobUrl.value);
     blobUrl.value = undefined;
 
-    if (!imageUrl) return;
+    if (!url) return;
 
-    const resp = await fetch(imageUrl);
+    const resp = await fetch(url);
     const blob = await resp.blob();
 
     const dataUrl = URL.createObjectURL(blob);
-    blobUrl.value = dataUrl;
 
     const palette = await Vibrant.from(dataUrl).getPalette();
-    const hsl = palette.Vibrant?.hsl ?? [0, 0, 0];
+    const hsl = palette.Vibrant?.hsl ?? defaultColor;
 
     hsl[2] = Math.max(0.15, Math.min(0.25, hsl[2])); // Clamp brightness
 
-    color.value = hsl;
+    // Make sure it hasn't changed while we were awaiting
+    if (imageUrl.value == url) {
+      blobUrl.value = dataUrl;
+      color.value = hsl;
+    }
   }, { immediate: true });
   onUnmounted(() => {
     if (blobUrl.value) URL.revokeObjectURL(blobUrl.value);

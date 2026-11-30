@@ -142,6 +142,10 @@ export type HomeScreenSection = {
   id: string;
   title: string;
 }
+export type SongWithPlayCount = {
+  song: Song;
+  playCount: number;
+}
 export const LibraryController = {
   reload({abort}: {abort?: AbortSignal} = {}) {
     return call<void>("LibraryController", "Reload", [], abort);
@@ -178,6 +182,9 @@ export const LibraryController = {
   },
   getHomeScreenSectionItems(sectionId: string,limit: number,) {
     return call<(Album | Song | Playlist)[]>("LibraryController", "GetHomeScreenSectionItems", [sectionId,limit]);
+  },
+  getMostPlayedArtistSongs(artistId: string,limit: number,{abort}: {abort?: AbortSignal} = {}) {
+    return call<SongWithPlayCount[]>("LibraryController", "GetMostPlayedArtistSongs", [artistId,limit], abort);
   },
   events: mitt<{
     Loaded: boolean,

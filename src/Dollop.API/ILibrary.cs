@@ -80,16 +80,10 @@ public interface ILibrary
     Task<Artist?> GetArtist(string id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reloads all cached data. This will clear all cached data and repopulate it from the provider.
+    /// Reloads all cached data. This will clear all cached data and later repopulate it from the provider.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     Task Reload(CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Waits for the library to finish loading. If the library is already loaded, this will return immediately.
-    /// </summary>
-    /// <param name="cancellationToken">The cancellation token to use.</param>
-    Task WaitForLoad(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the songs in a container, i.e. an album or a playlist.

@@ -274,4 +274,9 @@ internal class FakeLibraryProvider : ILibraryProvider
 
     private static IEnumerable<T> Pick<T>(Random rng, T[] from, int count) =>
         from.Length == 0 ? [] : Enumerable.Range(0, Math.Min(count, from.Length)).Select(_ => from[rng.Next(from.Length)]).Distinct();
+
+    public Task<IReadOnlyCollection<SongWithPlayCount>> GetMostPlayedArtistSongs(string artistId, int limit, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
 }
