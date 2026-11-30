@@ -1,6 +1,6 @@
 <template>
   <div
-    class="group grid h-14 grid-cols-[3em_1fr_auto] rounded-sm font-medium hover:bg-white/15 data-selected:bg-white/35"
+    class="group grid h-14 rounded-sm font-medium hover:bg-white/15 data-selected:bg-white/35"
     :class="{
       'pointer-events-none': !song,
       'rounded-t-none': connectedTop,
@@ -8,6 +8,7 @@
       'border-t-brand-500 border-t-4': dropIndicator == 'top',
       'border-b-brand-500 border-b-4': dropIndicator == 'bottom',
     }"
+    :style="{ 'grid-template-columns': columns }"
     data-song
     :data-selected="song && selected ? true : undefined"
     :data-playing="song && playing ? true : undefined"
@@ -65,6 +66,9 @@
         </template>
       </div>
     </div>
+
+    <div v-if="playCount !== undefined" class="grid items-center text-sm text-white/70">{{ playCount }}</div>
+
     <div class="grid items-center pe-3 text-end font-mono text-sm text-white/70">
       <template v-if="song">
         {{ formatDurationShort(song.duration) }}
@@ -79,8 +83,9 @@ import { Play } from "@boxicons/vue";
 import type { Song } from "@/rpc.generated";
 import { formatDurationShort } from "@/utils";
 import ArtistNameList from "@/components/ArtistNameList.vue";
+import { computed } from "vue";
 
-defineProps<{
+const props = defineProps<{
   /** The song to display, or undefined to render a loading placeholder */
   song: Song | undefined;
   index: number;
@@ -92,9 +97,19 @@ defineProps<{
   /** Whether the next item is also selected, so the bottom corners shouldn't be rounded */
   connectedBottom?: boolean;
   dropIndicator?: "top" | "bottom" | null;
+  playCount?: number;
 }>();
 
 const emit = defineEmits<{
   (ev: "play"): void;
 }>();
+
+const columns = computed(() => {
+  const c = ["3em", "4fr"];
+
+  if (props.playCount !== undefined) c.push("1fr");
+
+  c.push("2fr");
+  return c.join(" ");
+});
 </script>
