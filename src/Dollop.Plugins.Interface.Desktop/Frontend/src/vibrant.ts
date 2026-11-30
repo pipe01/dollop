@@ -5,7 +5,7 @@ import { BasicPipeline, Vibrant } from "@vibrant/core";
 import { BrowserImage } from "@vibrant/image-browser";
 import { MMCQ } from "@vibrant/quantizer-mmcq";
 import { DefaultGenerator } from "@vibrant/generator-default";
-import { computed, onUnmounted, ref, unref, watch, watchEffect, type Ref } from "vue";
+import { computed, onUnmounted, ref, watch, type Ref } from "vue";
 
 const pipeline = new BasicPipeline().filter
   .register("default", (r, g, b, a) => a >= 125 && !(r > 250 && g > 250 && b > 250))
