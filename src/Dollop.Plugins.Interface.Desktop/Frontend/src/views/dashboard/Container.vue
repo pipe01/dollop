@@ -27,7 +27,7 @@
         <span class="mb-3" v-if="!loadingContainer && container && !isAlbum(container)">Playlist</span>
 
         <h1 v-if="!loadingContainer && container" class="group text-5xl font-extrabold">
-          <ItemContextMenu :target="targetFor(container)" v-model:open="showContainerMenu">
+          <ItemContextMenu :target="targetFor(container)">
             <span
               :class="{ 'cursor-pointer': !isAlbum(container) }"
               @click="!isAlbum(container) && (showEditDialog = true)"
@@ -57,12 +57,14 @@
       :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.15) }"
       ref="itemsContainer"
     >
-      <div class="mb-6 flex items-stretch gap-5">
+      <div class="mb-6 flex items-stretch gap-5" v-if="container">
         <BrandedPlayButton big @click="startPlaySong(0)" />
 
-        <button class="cursor-pointer text-white/70 hover:text-white" aria-label="Show options" @click="showContainerMenu = true">
-          <DotsHorizontalRounded size="md" />
-        </button>
+        <ItemContextMenu :target="targetFor(container)" open-on-click>
+          <button class="cursor-pointer text-white/70 hover:text-white" aria-label="Show options">
+            <DotsHorizontalRounded size="md" />
+          </button>
+        </ItemContextMenu>
       </div>
 
       <div class="grid h-12 grid-cols-[3em_1fr_auto]">
@@ -168,8 +170,6 @@ const container = computedAsync<SongContainer | null>(
 );
 
 const primaryImage = useVibrantColor(computed(() => container.value?.primaryImage.full));
-
-const showContainerMenu = ref(false);
 
 const songsPerPage = 15;
 const songs = ref<(Song | undefined)[]>([]);
