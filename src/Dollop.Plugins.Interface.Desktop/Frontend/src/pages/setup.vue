@@ -221,7 +221,7 @@ async function onSubmit() {
   try {
     await ConnectionController.logIn(connectionId.value, baseUrl.value, authMethodId.value, fields.value);
 
-    router.replace({ name: "dashboard" });
+    router.replace("/");
   } catch (e: any) {
     error.value = e.message;
   } finally {

@@ -3,12 +3,13 @@ import vue from "@vitejs/plugin-vue";
 import process from "node:process";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
+import vueRouter from 'vue-router/vite'
 
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue(), tailwindcss()],
+  plugins: [vueRouter(), vue(), tailwindcss()],
 
   resolve: {
     alias: {
