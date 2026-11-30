@@ -1,14 +1,14 @@
-import { Copy, Disc, ListPlus, MinusCircle, Play, Trash, User } from "@boxicons/vue";
+import { Copy, Disc, ListPlus, MinusCircle, Play, Share, Trash, User } from "@boxicons/vue";
 
 import { router } from "@/router";
 import { isAlbum, isPlaylist, isSong, linkToItem, type LibraryItem } from "@/utils";
 import type { ShortArtist } from "@/rpc.generated";
 import AddToPlaylistSub from "./AddToPlaylistSub.vue";
 import { deletePlaylist, enqueueSongs, playContainer, removeSongsFromPlaylist } from "./operations";
-import type { MenuEntry, MenuTarget } from "./types";
+import type { MaybeMenuEntry, MenuEntry, MenuTarget } from "./types";
 import { h } from "vue";
 
-type Provider = (target: MenuTarget) => (MenuEntry | false | null | undefined)[] | undefined;
+type Provider = (target: MenuTarget) => MaybeMenuEntry[] | undefined;
 
 const separator: MenuEntry = { type: "separator" };
 
@@ -24,6 +24,42 @@ function goToArtist(artists: ShortArtist[]): MenuEntry | undefined {
     icon: User,
     children: artists.map((a) => ({ type: "item", label: a.name, run: link(a) })),
   };
+}
+
+function shareSubmenu(items: { shareUrl: string | undefined; mbID: string | undefined }[]): MaybeMenuEntry {
+  return (
+    items.some((i) => i.shareUrl || i.mbID) && {
+      type: "sub",
+      label: "Share",
+      icon: Share,
+      children: [
+        items.some((i) => i.shareUrl) && {
+          type: "item",
+          label: "Copy URL" + (items.length == 1 ? "" : "s"),
+          icon: Copy,
+          run: () =>
+            navigator.clipboard.writeText(
+              items
+                .filter((i) => i.shareUrl)
+                .map((i) => i.shareUrl)
+                .join("\n"),
+            ),
+        },
+        items.some((i) => i.mbID) && {
+          type: "item",
+          label: "Copy MusicBrainz ID" + (items.length == 1 ? "" : "s"),
+          icon: Copy,
+          run: () =>
+            navigator.clipboard.writeText(
+              items
+                .filter((i) => i.shareUrl)
+                .map((i) => i.mbID)
+                .join("\n"),
+            ),
+        },
+      ],
+    }
+  );
 }
 
 const songs: Provider = (t) => {
@@ -53,20 +89,16 @@ const songs: Provider = (t) => {
       },
     single && goToArtist(single.artists),
 
-    {
-      type: "item",
-      label: "Copy MusicBrainz ID" + (single ? "" : "s"),
-      icon: Copy,
-      run: () => {
-        navigator.clipboard.writeText(songs.map((s) => s.mbTrackID).join("\n"));
-      },
-    },
+    separator,
+    shareSubmenu(songs.map((s) => ({ shareUrl: s.shareUrl, mbID: s.mbTrackID }))),
   ];
 };
 
 const containers: Provider = (t) => {
   const container = t.kind == "album" ? t.album : t.kind == "playlist" ? t.playlist : undefined;
   if (!container) return;
+
+  const mbID = isAlbum(container) ? container.mbReleaseGroupID : undefined;
 
   return [
     { type: "item", label: "Play", icon: h(Play, { pack: "filled" }), run: () => playContainer(container) },
@@ -80,6 +112,9 @@ const containers: Provider = (t) => {
       danger: true,
       run: () => deletePlaylist(t.playlist),
     },
+
+    separator,
+    shareSubmenu([{ shareUrl: container.shareUrl, mbID: mbID }]),
   ];
 };
 
@@ -95,6 +130,8 @@ const artists: Provider = (t) => {
       icon: User,
       run: () => navigator.clipboard.writeText(artist.mbArtistID),
     },
+
+    shareSubmenu([{ shareUrl: artist.shareUrl, mbID: artist.mbArtistID }]),
   ];
 };
 
