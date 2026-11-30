@@ -5,6 +5,7 @@ import { BasicPipeline, Vibrant } from "@vibrant/core";
 import { BrowserImage } from "@vibrant/image-browser";
 import { MMCQ } from "@vibrant/quantizer-mmcq";
 import { DefaultGenerator } from "@vibrant/generator-default";
+import { computed, onUnmounted, ref, unref, watch, watchEffect, type Ref } from "vue";
 
 const pipeline = new BasicPipeline().filter
   .register("default", (r, g, b, a) => a >= 125 && !(r > 250 && g > 250 && b > 250))
@@ -16,5 +17,41 @@ Vibrant.DefaultOpts.ImageClass = BrowserImage;
 Vibrant.DefaultOpts.quantizer = "mmcq";
 Vibrant.DefaultOpts.generators = ["default"];
 Vibrant.DefaultOpts.filters = ["default"];
+
+export type Color = [number, number, number];
+
+export function hslToCSS(hsl: [number, number, number], luminance?: number): string {
+  return `hsl(${hsl[0] * 360} ${hsl[1] * 100}% ${(luminance ?? hsl[2]) * 100}%)`;
+}
+
+export function useVibrantColor(imageUrl: Ref<string | null | undefined>, defaultColor = [0, 0, 0.2] as Color) {
+  const color = ref<Color>(defaultColor);
+  const blobUrl = ref<string>();
+
+  watch(imageUrl, async imageUrl => {
+    if (blobUrl.value) URL.revokeObjectURL(blobUrl.value);
+    blobUrl.value = undefined;
+
+    if (!imageUrl) return;
+
+    const resp = await fetch(imageUrl);
+    const blob = await resp.blob();
+
+    const dataUrl = URL.createObjectURL(blob);
+    blobUrl.value = dataUrl;
+
+    const palette = await Vibrant.from(dataUrl).getPalette();
+    const hsl = palette.Vibrant?.hsl ?? [0, 0, 0];
+
+    hsl[2] = Math.max(0.15, Math.min(0.25, hsl[2])); // Clamp brightness
+
+    color.value = hsl;
+  }, { immediate: true });
+  onUnmounted(() => {
+    if (blobUrl.value) URL.revokeObjectURL(blobUrl.value);
+  })
+
+  return computed(() => ({ color: color.value, blobUrl: blobUrl.value }));
+}
 
 export { Vibrant };
