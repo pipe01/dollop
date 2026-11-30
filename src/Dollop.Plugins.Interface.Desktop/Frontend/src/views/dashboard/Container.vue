@@ -8,13 +8,13 @@
     <div
       class="grid grid-cols-[auto_1fr] gap-4 bg-linear-to-b from-white p-4 pt-20"
       :style="{
-        '--tw-gradient-to': hslToCSS(accentColor),
-        '--tw-gradient-from': hslToCSS(accentColor, accentColor[2] + 0.3),
+        '--tw-gradient-to': hslToCSS(primaryImage.color),
+        '--tw-gradient-from': hslToCSS(primaryImage.color, primaryImage.color[2] + 0.3),
       }"
     >
       <FallbackImage
-        v-if="!loadingContainer && coverUrl"
-        :src="coverUrl"
+        v-if="!loadingContainer && primaryImage.blobUrl"
+        :src="primaryImage.blobUrl"
         :width="230"
         :height="230"
         :icon-size="0.3"
@@ -54,7 +54,7 @@
 
     <div
       class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
-      :style="{ '--tw-gradient-from': hslToCSS(accentColor, 0.15) }"
+      :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.15) }"
       ref="itemsContainer"
     >
       <div class="grid h-12 grid-cols-[3em_1fr_auto]">
@@ -232,8 +232,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, reactive, ref, useTemplateRef, watch } from "vue";
-import { Vibrant } from "@/vibrant";
+import { computed, reactive, ref, useTemplateRef, watch } from "vue";
+import { hslToCSS, useVibrantColor } from "@/vibrant";
 import { computedAsync, onClickOutside, useDebounceFn, useMagicKeys, useResizeObserver, whenever } from "@vueuse/core";
 import { useVirtualizer } from "@tanstack/vue-virtual";
 import {
@@ -276,14 +276,6 @@ const props = defineProps<{
 const router = useRouter();
 const app = useAppStore();
 
-const defaultAccentColor = [0, 0, 0.2] as [number, number, number];
-
-const accentColor = ref(defaultAccentColor);
-const coverUrl = ref<string>();
-onUnmounted(() => {
-  if (coverUrl.value) URL.revokeObjectURL(coverUrl.value);
-});
-
 const reloadCounter = ref(0);
 useEmitterOn("reload", () => reloadCounter.value++);
 watch(
@@ -308,6 +300,8 @@ const container = computedAsync<SongContainer | null>(
   null,
   loadingContainer,
 );
+
+const primaryImage = useVibrantColor(computed(() => container.value?.primaryImage.full));
 
 const songsPerPage = 15;
 const songs = ref<(Song | undefined)[]>([]);
@@ -404,36 +398,6 @@ watch(
 );
 
 const showAlbumCovers = computed(() => container.value && !isAlbum(container.value));
-
-function hslToCSS(hsl: [number, number, number], luminance?: number): string {
-  return `hsl(${hsl[0] * 360} ${hsl[1] * 100}% ${(luminance ?? hsl[2]) * 100}%)`;
-}
-
-watch(
-  container,
-  async (container) => {
-    if (!container) return;
-
-    if (coverUrl.value) URL.revokeObjectURL(coverUrl.value);
-    coverUrl.value = undefined;
-
-    if (!container!.primaryImage.full) return;
-
-    const resp = await fetch(container!.primaryImage.full);
-    const blob = await resp.blob();
-
-    const dataUrl = URL.createObjectURL(blob);
-    coverUrl.value = dataUrl;
-
-    const palette = await Vibrant.from(dataUrl).getPalette();
-    const hsl = palette.Vibrant?.hsl ?? [0, 0, 0];
-
-    hsl[2] = Math.max(0.15, Math.min(0.25, hsl[2])); // Clamp brightness
-
-    accentColor.value = hsl;
-  },
-  { immediate: true },
-);
 
 function startPlaySong(index: number) {
   PlayerController.playSong(props.id, index);
