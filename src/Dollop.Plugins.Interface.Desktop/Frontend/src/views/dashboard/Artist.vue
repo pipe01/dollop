@@ -36,6 +36,7 @@
               :index="index"
               :play-count="item.playCount"
               show-album-cover
+              @play="() => playSong(item.song)"
             />
           </div>
 
@@ -63,7 +64,7 @@ import { AlertCircle } from "@boxicons/vue";
 import { useAsyncState, useResizeObserver } from "@vueuse/core";
 import fitty, { type FittyInstance } from "fitty";
 
-import { LibraryController } from "@/rpc.generated";
+import { LibraryController, PlayerController, type Song } from "@/rpc.generated";
 import { hslToCSS, useVibrantColor } from "@/vibrant";
 import ContainerListItem from "@/components/items/ContainerListItem.vue";
 import BrandedPlayButton from "@/components/BrandedPlayButton.vue";
@@ -106,4 +107,8 @@ useEmitterOn("reload", () => {
 });
 
 const isFeaturedExpanded = ref(false);
+
+function playSong(song: Song) {
+  PlayerController.playSong(song.albumID, song.indexInAlbum);
+}
 </script>
