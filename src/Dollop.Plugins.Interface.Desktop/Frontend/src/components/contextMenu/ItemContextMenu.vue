@@ -1,6 +1,6 @@
 <template>
   <ContextMenuRoot v-model:open="open">
-    <ContextMenuTrigger as-child :disabled="disabled || !target" @click.stop="onClick">
+    <ContextMenuTrigger as-child :disabled="disabled || !target" @click.stop="onClick" v-bind="$attrs">
       <slot />
     </ContextMenuTrigger>
 
