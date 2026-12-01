@@ -144,8 +144,9 @@ LibraryController.events.on("Loaded", (_) => {
   else emitter.emit("toast", { message: "Reloaded library", severity: "info", duration: 1500 });
 });
 
-useEventListener(window, "keydown", async (e) => {
+useEventListener(window, "keydown", (e) => {
   if (e.key == "F5") {
+    e.preventDefault();
     if (e.ctrlKey) location.reload();
     else reloadLibrary();
   }
