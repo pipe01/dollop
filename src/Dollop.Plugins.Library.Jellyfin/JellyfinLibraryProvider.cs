@@ -12,6 +12,12 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
 {
     public JellyfinApiClient Client => client;
 
+    private static readonly ItemFields[] AlbumFields = [ItemFields.ChildCount, ItemFields.ProviderIds];
+    private static readonly ItemFields[] SongFields = [ItemFields.ProviderIds];
+    private static readonly ItemFields[] PlaylistFields = [ItemFields.ChildCount];
+    private static readonly ItemFields[] ArtistFields = [ItemFields.ProviderIds];
+    private static readonly ItemFields[] LibraryItemFields = [.. AlbumFields.Union(SongFields).Union(PlaylistFields)];
+
     private async Task<PageWithTotal<T>> GetPageAsync<T>(string what, int offset, int limit, Action<ItemsRequestBuilder.ItemsRequestBuilderGetQueryParameters> cfg, Func<BaseItemDto, T> parse, CancellationToken cancellationToken = default)
     {
         Logger.LogDebug("Fetching {What} starting at {Offset} with limit {Limit}", what, offset, limit);
@@ -57,7 +63,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         return GetPageAsync("all albums", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.MusicAlbum];
-            c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
+            c.Fields = AlbumFields;
         }, ParseAlbum, cancellationToken);
     }
 
@@ -66,7 +72,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         return GetPageAsync("all songs", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Audio];
-            c.Fields = [ItemFields.ProviderIds];
+            c.Fields = SongFields;
         }, ParseSong, cancellationToken);
     }
 
@@ -75,7 +81,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         return GetPageAsync("all playlists", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Playlist];
-            c.Fields = [ItemFields.ChildCount];
+            c.Fields = PlaylistFields;
         }, ParsePlaylist, cancellationToken);
     }
 
@@ -84,7 +90,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         return GetPageAsync("all artists", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.MusicArtist];
-            c.Fields = [ItemFields.ProviderIds];
+            c.Fields = ArtistFields;
         }, ParseArtist, cancellationToken);
     }
 
@@ -108,23 +114,23 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
     }
 
     public Task<Album?> GetAlbum(string id, CancellationToken cancellationToken = default)
-        => GetSingleAsync("album", id, BaseItemKind.MusicAlbum, [ItemFields.ChildCount, ItemFields.ProviderIds], ParseAlbum, cancellationToken);
+        => GetSingleAsync("album", id, BaseItemKind.MusicAlbum, AlbumFields, ParseAlbum, cancellationToken);
 
     public Task<Song?> GetSong(string id, CancellationToken cancellationToken = default)
-        => GetSingleAsync("song", id, BaseItemKind.Audio, [ItemFields.ChildCount, ItemFields.ProviderIds], ParseSong, cancellationToken);
+        => GetSingleAsync("song", id, BaseItemKind.Audio, SongFields, ParseSong, cancellationToken);
 
     public Task<Playlist?> GetPlaylist(string id, CancellationToken cancellationToken = default)
-        => GetSingleAsync("playlist", id, BaseItemKind.Playlist, [ItemFields.ChildCount], ParsePlaylist, cancellationToken);
+        => GetSingleAsync("playlist", id, BaseItemKind.Playlist, PlaylistFields, ParsePlaylist, cancellationToken);
 
     public Task<Artist?> GetArtist(string id, CancellationToken cancellationToken = default)
-        => GetSingleAsync("artist", id, BaseItemKind.MusicArtist, [ItemFields.ProviderIds], ParseArtist, cancellationToken);
+        => GetSingleAsync("artist", id, BaseItemKind.MusicArtist, ArtistFields, ParseArtist, cancellationToken);
 
     public Task<PageWithTotal<Song>> GetContainerSongs(string containerID, int offset, int limit, CancellationToken cancellationToken = default)
     {
         return GetPageAsync($"container {containerID} songs", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Audio];
-            c.Fields = [ItemFields.ProviderIds];
+            c.Fields = SongFields;
             c.ParentId = Guid.Parse(containerID);
         }, ParseSong, cancellationToken);
     }
@@ -134,7 +140,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         return GetPageAsync($"playlist {playlistID} items", offset, limit, c =>
         {
             c.IncludeItemTypes = [BaseItemKind.Audio];
-            c.Fields = [ItemFields.ChildCount, ItemFields.ProviderIds];
+            c.Fields = PlaylistFields;
             c.ParentId = Guid.Parse(playlistID);
         }, item => new PlaylistItem(
             Song: ParseSong(item),
@@ -191,6 +197,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
                         c.QueryParameters.SortBy = [ItemSortBy.DatePlayed];
                         c.QueryParameters.SortOrder = [SortOrder.Descending];
                         c.QueryParameters.Filters = [ItemFilter.IsPlayed];
+                        c.QueryParameters.Fields = LibraryItemFields;
                     }))!.Items!.Select(ParseLibraryItem)
                 ],
             SectionMostPlayed =>
@@ -202,6 +209,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
                         c.QueryParameters.SortBy = [ItemSortBy.PlayCount];
                         c.QueryParameters.SortOrder = [SortOrder.Descending];
                         c.QueryParameters.Filters = [ItemFilter.IsPlayed];
+                        c.QueryParameters.Fields = LibraryItemFields;
                     }))!.Items!.Select(ParseLibraryItem)
                 ],
             SectionRecentlyAdded =>
@@ -210,6 +218,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
                     {
                         c.QueryParameters.Limit = limit;
                         c.QueryParameters.IncludeItemTypes = [BaseItemKind.MusicAlbum];
+                        c.QueryParameters.Fields = LibraryItemFields;
                     }))!.Select(ParseLibraryItem)
                 ],
             _ => throw new ArgumentException($"Unknown home screen section ID: {sectionId}", nameof(sectionId)),
@@ -316,7 +325,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         var result = await Client.Items.GetAsync(c =>
         {
             c.QueryParameters.IncludeItemTypes = [BaseItemKind.Audio];
-            c.QueryParameters.Fields = [ItemFields.ProviderIds];
+            c.QueryParameters.Fields = SongFields;
             c.QueryParameters.ArtistIds = [Guid.Parse(artistId)];
             c.QueryParameters.Limit = limit;
             c.QueryParameters.SortBy = [ItemSortBy.PlayCount];
