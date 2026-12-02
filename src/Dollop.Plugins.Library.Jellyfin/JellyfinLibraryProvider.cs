@@ -125,6 +125,20 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
     public Task<Artist?> GetArtist(string id, CancellationToken cancellationToken = default)
         => GetSingleAsync("artist", id, BaseItemKind.MusicArtist, ArtistFields, ParseArtist, cancellationToken);
 
+    public Task<PageWithTotal<Album>> GetArtistAlbums(string artistID, int offset, int limit, CancellationToken cancellationToken = default)
+    {
+        return GetPageAsync("artist albums", offset, limit, c =>
+        {
+            c.IncludeItemTypes = [BaseItemKind.MusicAlbum];
+            c.Fields = AlbumFields;
+            c.AlbumArtistIds = [Guid.Parse(artistID)];
+            c.SortBy = [ItemSortBy.PremiereDate, ItemSortBy.ProductionYear, ItemSortBy.SortName];
+            c.SortOrder = [SortOrder.Descending, SortOrder.Descending, SortOrder.Ascending];
+            c.StartIndex = offset;
+            c.Limit = limit;
+        }, ParseAlbum, cancellationToken);
+    }
+
     public Task<PageWithTotal<Song>> GetContainerSongs(string containerID, int offset, int limit, CancellationToken cancellationToken = default)
     {
         return GetPageAsync($"container {containerID} songs", offset, limit, c =>

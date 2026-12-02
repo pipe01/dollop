@@ -3,7 +3,7 @@
     <component
       v-bind="$attrs"
       :is="item ? RouterLink : 'div'"
-      class="group relative block w-48 min-w-0 rounded-lg p-3"
+      class="group relative block min-w-0 rounded-lg p-3"
       :class="{ 'cursor-pointer': item }"
       :to="item ? linkToItem(item) : ''"
     >
@@ -14,8 +14,8 @@
         />
 
         <div class="relative flex flex-col">
-          <div class="relative mb-3">
-            <FallbackImage :src="item.primaryImage.full" :width="170" :height="170" class="rounded-md" />
+          <div class="relative mb-3 aspect-square">
+            <FallbackImage :src="item.primaryImage.full" class="rounded-md" />
 
             <div
               class="absolute right-2 bottom-0 transition-[opacity,bottom] duration-300 not-group-hover:opacity-0 group-hover:bottom-2"
@@ -24,7 +24,7 @@
             </div>
           </div>
 
-          <span class="truncate font-medium">{{ item.title }}</span>
+          <span class="truncate font-medium hover:underline" :title="item.title">{{ item.title }}</span>
           <span class="truncate text-sm text-white/75">
             <ArtistNameList v-if="isAlbum(item) || isSong(item)" :artists="item.artists" />
             <span v-else>Playlist</span>
@@ -32,10 +32,10 @@
         </div>
       </template>
       <template v-else>
-        <div class="mb-4 size-42.5 rounded-md bg-white/30" :class="{ 'animate-pulse': isLoading }" />
+        <div class="mb-4 aspect-square w-full rounded-md bg-white/30" :class="{ 'animate-pulse': isLoading }" />
 
-        <div class="mb-2 h-4 w-28 rounded-sm bg-white/30" :class="{ 'animate-pulse': isLoading }" />
-        <div class="h-4 w-15 rounded-sm bg-white/30" :class="{ 'animate-pulse': isLoading }" />
+        <div class="mb-2 h-4 w-4/6 rounded-sm bg-white/30" :class="{ 'animate-pulse': isLoading }" />
+        <div class="h-4 w-2/6 rounded-sm bg-white/30" :class="{ 'animate-pulse': isLoading }" />
       </template>
     </component>
   </ItemContextMenu>

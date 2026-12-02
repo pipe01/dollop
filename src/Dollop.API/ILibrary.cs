@@ -86,6 +86,16 @@ public interface ILibrary
     Task Reload(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets all albums that belong (at least in part) to an the artist identified by <paramref name="artistID"/>.
+    /// </summary>
+    /// <param name="artistID">The artist whose albums to return.</param>
+    /// <param name="offset">The number of items to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of items to return.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The albums in the requested page, along with the total number of albums by the artist.</returns>
+    Task<PageWithTotal<Album>> GetArtistAlbums(string artistID, int offset, int limit, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets the songs in a container, i.e. an album or a playlist.
     /// </summary>
     /// <param name="containerID">The ID of the container to get songs from.</param>

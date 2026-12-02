@@ -101,6 +101,9 @@ internal class Library : ILibrary
     public Task<Playlist?> GetPlaylist(string id, CancellationToken cancellationToken = default) => Playlists.Get(id, cancellationToken);
     public Task<Artist?> GetArtist(string id, CancellationToken cancellationToken = default) => Artists.Get(id, cancellationToken);
 
+    public Task<PageWithTotal<Album>> GetArtistAlbums(string artistID, int offset, int limit, CancellationToken cancellationToken = default)
+        => ProviderOrThrow.GetArtistAlbums(artistID, offset, limit, cancellationToken);
+
     public Task<PageWithTotal<Song>> GetContainerSongs(string containerID, int offset, int limit, CancellationToken cancellationToken = default)
         => ProviderOrThrow.GetContainerSongs(containerID, offset, limit, cancellationToken);
 

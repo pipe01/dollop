@@ -178,6 +178,9 @@ export const LibraryController = {
   getPlaylists(start: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_Playlist>("LibraryController", "GetPlaylists", [start,limit], abort);
   },
+  getArtistAlbums(artistID: string,offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
+    return call<PageWithTotal_Album>("LibraryController", "GetArtistAlbums", [artistID,offset,limit], abort);
+  },
   getContainerSongs(containerID: string,start: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_Song>("LibraryController", "GetContainerSongs", [containerID,start,limit], abort);
   },

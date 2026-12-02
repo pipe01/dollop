@@ -213,10 +213,10 @@ public class Router : IRouter
         try
         {
             if (!Controllers.TryGetValue(request.Controller, out var controller))
-                return Response(request.RequestID, "Invalid controller", true);
+                return Response(request.RequestID, $"Invalid controller '{request.Controller}'", true);
 
             if (!controller.Methods.TryGetValue(request.Method, out var method))
-                return Response(request.RequestID, "Invalid method", true);
+                return Response(request.RequestID, $"Invalid method '{request.Method}'", true);
 
             if (method.Parameters.Length != request.Arguments.Length)
                 return Response(request.RequestID, "Invalid argument count", true);

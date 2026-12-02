@@ -30,6 +30,9 @@ internal class LibraryController(ILibrary Library) : IController
     public Task<PageWithTotal<Playlist>> GetPlaylists(int start, int limit, CancellationToken cancellationToken = default)
         => Library.GetPlaylists(start, limit, cancellationToken);
 
+    public Task<PageWithTotal<Album>> GetArtistAlbums(string artistID, int offset, int limit, CancellationToken cancellationToken = default)
+        => Library.GetArtistAlbums(artistID, offset, limit, cancellationToken);
+
     public Task<PageWithTotal<Song>> GetContainerSongs(string containerID, int start, int limit, CancellationToken cancellationToken = default)
         => Library.GetContainerSongs(containerID, start, limit, cancellationToken);
 
