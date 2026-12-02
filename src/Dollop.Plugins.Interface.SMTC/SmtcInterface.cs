@@ -37,6 +37,7 @@ public class SmtcInterface : IHostedService
         var display = Smtc.DisplayUpdater;
 
         Subscription = Player.State
+            .DistinctUntilChanged(s => (s.Song, s.IsPaused))
             .Select(s =>
             {
                 if (s.Song != null)
