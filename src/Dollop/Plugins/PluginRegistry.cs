@@ -9,7 +9,9 @@ namespace Dollop.Plugins;
 
 class PluginRegistry : IPluginRegistry
 {
-    private readonly List<IPlugin> Plugins = [];
+    private record Plugin(IPlugin Instance, Assembly Assembly);
+
+    private readonly List<Plugin> Plugins = [];
 
     public PluginRegistry()
     {
@@ -17,7 +19,6 @@ class PluginRegistry : IPluginRegistry
 
         Directory.CreateDirectory(pluginsFolder);
 
-        int loadedPlugins = 0;
         foreach (var folder in Directory.EnumerateDirectories(pluginsFolder))
         {
             foreach (var file in Directory.EnumerateFiles(folder, "*Plugin*.dll"))
@@ -27,26 +28,28 @@ class PluginRegistry : IPluginRegistry
                 try
                 {
                     var assembly = loadContext.LoadFromAssemblyName(new(Path.GetFileNameWithoutExtension(file)!));
-                    var types = assembly.GetExportedTypes().Where(t => t.IsAssignableTo(typeof(IPlugin))).ToArray();
+                    var pluginTypes = assembly.GetExportedTypes().Count(t => t.IsAssignableTo(typeof(IPlugin)));
 
-                    if (types.Length == 0)
+                    switch (pluginTypes)
                     {
-                        Log.Warning("No plugin types found in {fileName}", file);
-                        continue;
+                        case 0:
+                            Log.Warning("No plugin types found in {fileName}, skipping load", file);
+                            break;
+
+                        case > 1:
+                            Log.Warning("Multiple plugin types found in {fileName}, skipping load", file);
+                            break;
+
+                        default:
+                            var type = assembly.GetExportedTypes().First(t => t.IsAssignableTo(typeof(IPlugin)));
+
+                            var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+                            Log.Debug("Loading plugin {name} v{version}", assembly.GetName().Name, version);
+
+                            var plugin = (IPlugin)Activator.CreateInstance(type)!;
+                            Plugins.Add(new(plugin, assembly));
+                            break;
                     }
-
-                    if (types.Length > 1)
-                    {
-                        Log.Warning("Multiple plugin types found in {fileName}, only the first will be loaded", file);
-                    }
-
-                    var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-                    Log.Debug("Loading plugin {name} v{version}", assembly.GetName().Name, version);
-
-                    var plugin = (IPlugin)Activator.CreateInstance(types[0])!;
-                    Plugins.Add(plugin);
-
-                    loadedPlugins++;
                 }
                 catch (Exception e)
                 {
@@ -55,14 +58,38 @@ class PluginRegistry : IPluginRegistry
             }
         }
 
-        Log.Information("Loaded {LoadedPlugins} plugin" + (loadedPlugins == 1 ? "" : "s"), loadedPlugins);
+        Log.Information("Loaded {LoadedPlugins} plugin" + (Plugins.Count == 1 ? "" : "s"), Plugins.Count);
+    }
+
+    private IEnumerable<Plugin> GetDependencyOrder()
+    {
+        var visited = new HashSet<Plugin>();
+
+        IEnumerable<Plugin> Visit(Plugin plugin)
+        {
+            if (visited.Contains(plugin))
+                return [];
+
+            visited.Add(plugin);
+            return GetDependencies(plugin).SelectMany(Visit).Append(plugin);
+        }
+
+        return Plugins.SelectMany(Visit);
+    }
+
+    private IEnumerable<Plugin> GetDependencies(Plugin plugin)
+    {
+        return plugin.Assembly
+            .GetReferencedAssemblies()
+            .Select(a => Plugins.FirstOrDefault(p => p.Assembly.GetName().Name == a.Name))
+            .Where(p => p != null)!;
     }
 
     public void AddCommands(RootCommand command)
     {
-        foreach (var plugin in Plugins)
+        foreach (var plugin in GetDependencyOrder())
         {
-            plugin.AddCommands(command);
+            plugin.Instance.AddCommands(command);
         }
     }
 
@@ -73,10 +100,10 @@ class PluginRegistry : IPluginRegistry
             throw new InvalidOperationException($"{nameof(OnRegister)} has already been called");
         CalledOnRegister = true;
 
-        foreach (var plugin in Plugins)
+        foreach (var plugin in GetDependencyOrder())
         {
             services.AddSingleton(plugin);
-            plugin.OnRegister(services);
+            plugin.Instance.OnRegister(services);
         }
     }
 
@@ -87,9 +114,9 @@ class PluginRegistry : IPluginRegistry
             throw new InvalidOperationException($"{nameof(OnBuilt)} has already been called");
         CalledOnBuilt = true;
 
-        foreach (var plugin in Plugins)
+        foreach (var plugin in GetDependencyOrder())
         {
-            plugin.OnBuilt(host);
+            plugin.Instance.OnBuilt(host);
         }
     }
 }
