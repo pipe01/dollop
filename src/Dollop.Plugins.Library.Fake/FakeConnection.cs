@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Dollop.Plugins.Library.Fake;
 
-class FakeConnection(ILogger<FakeConnection> Logger, ILoggerProvider LoggerProvider) : IConnection
+class FakeConnection(ILogger<FakeConnection> Logger, ILoggerFactory LoggerFactory) : IConnection
 {
     public string ID => "fake";
     public string Name => "Fake library (testing)";
@@ -38,7 +38,7 @@ class FakeConnection(ILogger<FakeConnection> Logger, ILoggerProvider LoggerProvi
     public Task<ILibraryProvider> GetProviderAsync(string url, string authToken, CancellationToken cancellationToken = default)
     {
         var options = FakeLibraryOptions.Parse(url);
-        var logger = LoggerProvider.CreateLogger(nameof(FakeLibraryProvider));
+        var logger = LoggerFactory.CreateLogger<FakeLibraryProvider>();
         return Task.FromResult<ILibraryProvider>(new FakeLibraryProvider(options, logger));
     }
 }
