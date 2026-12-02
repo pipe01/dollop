@@ -28,6 +28,7 @@ internal class FakeLibraryProvider : ILibraryProvider
     private readonly int[] PlayCounts;
     private readonly Dictionary<string, List<int>> ArtistSongIndexes = [];
     private readonly Dictionary<string, Song[]> AlbumSongs = [];
+    private readonly Dictionary<string, List<Album>> ArtistAlbums = [];
     private readonly Dictionary<string, Artist> ArtistsById;
     private readonly Dictionary<string, Album> AlbumsById;
     private readonly Dictionary<string, Song> SongsById;
@@ -82,6 +83,14 @@ internal class FakeLibraryProvider : ILibraryProvider
 
             AlbumSongs[albumId] = tracks;
             Albums[a] = new(albumId, Guid.Empty, title, albumArtists, rng.Next(1960, 2027), tracks.Length * ToneSeconds, tracks.Length, image, ShareUrl("album", albumId));
+
+            // Like Jellyfin's AlbumArtistIds: only album artists, not artists featured on a track
+            foreach (var artist in albumArtists)
+            {
+                if (!ArtistAlbums.TryGetValue(artist.Id, out var list))
+                    ArtistAlbums[artist.Id] = list = [];
+                list.Add(Albums[a]);
+            }
         }
 
         for (int p = 0; p < options.Playlists && Songs.Length > 0; p++)
@@ -222,6 +231,9 @@ internal class FakeLibraryProvider : ILibraryProvider
         lock (PlaylistsLock)
             return Playlists.TryGetValue(id, out var p) ? p.Playlist : null;
     }
+
+    public Task<PageWithTotal<Album>> GetArtistAlbums(string artistID, int offset, int limit, CancellationToken cancellationToken = default)
+        => Page(ArtistAlbums.TryGetValue(artistID, out var albums) ? albums : [], $"artist {artistID} albums", offset, limit, cancellationToken);
 
     public Task<PageWithTotal<Song>> GetContainerSongs(string containerID, int offset, int limit, CancellationToken cancellationToken = default)
     {

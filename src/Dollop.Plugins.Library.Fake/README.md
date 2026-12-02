@@ -31,6 +31,10 @@ fake://local?artists=5000&albums=20000&songs=200000&playlists=200&latency=50
 
 Each song gets a fake play count, fixed for a given seed. Most songs have few plays and a handful have many (up to ~500), so an artist's most played songs look like a real listening history.
 
+## Artist albums
+
+An artist's albums are the albums where they're an album artist, like Jellyfin's `AlbumArtistIds` filter. Albums where they're only featured on a track aren't included.
+
 ## Share URLs
 
 Artists, albums, songs and playlists get a fake share URL like `https://fake.invalid/album/<id>`. It doesn't point anywhere real (`.invalid` is a reserved domain).
