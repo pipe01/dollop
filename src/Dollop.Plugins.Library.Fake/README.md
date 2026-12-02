@@ -23,6 +23,8 @@ fake://local?artists=5000&albums=20000&songs=200000&playlists=200&latency=50
 | `playlistSize` | `100`          | Average songs per playlist (1 to 2× this)    |
 | `bigPlaylists` | `5`            | Extra large playlists, added after the rest  |
 | `bigPlaylistSize` | `5000`      | Max songs in a large playlist; the first one has exactly this many, the rest between a fifth of it and this |
+| `bigArtists`   | `3`            | Artists that get extra albums on top of their normal ones (the first N artists) |
+| `bigArtistAlbums` | `300`       | Extra albums for a big artist; the first one gets exactly this many, the rest between a fifth of it and this |
 | `latency`      | `0`            | Simulated latency per request, in ms         |
 | `weird`        | `0.05`         | Chance (0–1) of an unusual/long name         |
 | `images`       | on             | Set to `0` to disable cover art              |
@@ -34,6 +36,8 @@ Each song gets a fake play count, fixed for a given seed. Most songs have few pl
 ## Artist albums
 
 An artist's albums are the albums where they're an album artist, like Jellyfin's `AlbumArtistIds` filter. Albums where they're only featured on a track aren't included.
+
+The first `bigArtists` artists also get hundreds of extra albums (1–12 tracks each), for testing artist pages with lots of albums. These are generated last with their own seed, so they don't change the rest of the library. Their names and IDs are logged at startup.
 
 ## Share URLs
 

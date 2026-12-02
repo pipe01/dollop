@@ -61,37 +61,11 @@ internal class FakeLibraryProvider : ILibraryProvider
             songsPerAlbum[a]++;
         }
 
-        Albums = new Album[options.Albums];
-        Songs = new Song[options.Songs];
-        int songIndex = 0;
-        for (int a = 0; a < Albums.Length; a++)
-        {
-            var albumArtists = PickArtists(rng);
-            var title = $"{a + 1}. {names.AlbumTitle()}";
-            var albumId = Id(2, a);
-            var image = Image(title, rng.Next(360), round: false);
-
-            var tracks = new Song[songsPerAlbum[a]];
-            for (int t = 0; t < tracks.Length; t++)
-            {
-                // Occasional featured artist on a track
-                var trackArtists = rng.NextDouble() < 0.1 ? [.. albumArtists, ToShort(Artists[rng.Next(Artists.Length)])] : albumArtists;
-                var songId = Id(3, songIndex);
-                tracks[t] = Songs[songIndex] = new(songId, Guid.Empty, names.SongTitle(), trackArtists, albumId, ToneSeconds, image, t, ShareUrl("song", songId));
-                songIndex++;
-            }
-
-            AlbumSongs[albumId] = tracks;
-            Albums[a] = new(albumId, Guid.Empty, title, albumArtists, rng.Next(1960, 2027), tracks.Length * ToneSeconds, tracks.Length, image, ShareUrl("album", albumId));
-
-            // Like Jellyfin's AlbumArtistIds: only album artists, not artists featured on a track
-            foreach (var artist in albumArtists)
-            {
-                if (!ArtistAlbums.TryGetValue(artist.Id, out var list))
-                    ArtistAlbums[artist.Id] = list = [];
-                list.Add(Albums[a]);
-            }
-        }
+        var albums = new List<Album>(options.Albums);
+        var songs = new List<Song>(options.Songs);
+        for (int a = 0; a < options.Albums; a++)
+            AddAlbum(rng, names, PickArtists(rng), songsPerAlbum[a], albums, songs);
+        Songs = [.. songs];
 
         for (int p = 0; p < options.Playlists && Songs.Length > 0; p++)
             AddPlaylist(rng, names, p, rng.Next(1, options.PlaylistSize * 2 + 1), () => $"{p + 1}. {names.PlaylistTitle()}");
@@ -103,6 +77,21 @@ internal class FakeLibraryProvider : ILibraryProvider
             var size = b == 0 ? options.BigPlaylistSize : rng.Next(Math.Max(1, options.BigPlaylistSize / 5), options.BigPlaylistSize + 1);
             AddPlaylist(rng, names, options.Playlists + b, size, () => $"Big {b + 1}. {names.PlaylistTitle()} ({size:N0} songs)");
         }
+
+        // A few artists with hundreds of albums each. Separate generator, and added after everything else,
+        // so they don't change the rest of the library for a given seed.
+        // The first artist gets exactly bigArtistAlbums; the rest between a fifth of that and the full count.
+        var bigRng = new Random(options.Seed ^ 0x42494741);
+        var bigNames = new NameGenerator(bigRng, options.WeirdNameChance);
+        for (int b = 0; b < options.BigArtists; b++)
+        {
+            var count = b == 0 ? options.BigArtistAlbums : bigRng.Next(Math.Max(1, options.BigArtistAlbums / 5), options.BigArtistAlbums + 1);
+            for (int i = 0; i < count; i++)
+                AddAlbum(bigRng, bigNames, [ToShort(Artists[b])], bigRng.Next(1, 13), albums, songs);
+            Logger.LogInformation("Fake artist {Name} ({Id}) has {Count} extra albums", Artists[b].Name, Artists[b].Id, count);
+        }
+        Albums = [.. albums];
+        Songs = [.. songs];
 
         // Separate generator so play counts don't change the rest of the library for a given seed.
         // Cubed so most songs have few plays and a handful have many, like a real listening history.
@@ -125,6 +114,36 @@ internal class FakeLibraryProvider : ILibraryProvider
 
         Logger.LogInformation("Generated fake library with {Artists} artists, {Albums} albums, {Songs} songs and {Playlists} playlists in {Elapsed}ms",
             Artists.Length, Albums.Length, Songs.Length, Playlists.Count, sw.ElapsedMilliseconds);
+    }
+
+    /// <summary>Generates an album with <paramref name="trackCount"/> songs and appends it and its songs to the lists.</summary>
+    private void AddAlbum(Random rng, NameGenerator names, ShortArtist[] albumArtists, int trackCount, List<Album> albums, List<Song> songs)
+    {
+        var title = $"{albums.Count + 1}. {names.AlbumTitle()}";
+        var albumId = Id(2, albums.Count);
+        var image = Image(title, rng.Next(360), round: false);
+
+        var tracks = new Song[trackCount];
+        for (int t = 0; t < tracks.Length; t++)
+        {
+            // Occasional featured artist on a track
+            var trackArtists = rng.NextDouble() < 0.1 ? [.. albumArtists, ToShort(Artists[rng.Next(Artists.Length)])] : albumArtists;
+            var songId = Id(3, songs.Count);
+            tracks[t] = new(songId, Guid.Empty, names.SongTitle(), trackArtists, albumId, ToneSeconds, image, t, ShareUrl("song", songId));
+            songs.Add(tracks[t]);
+        }
+
+        AlbumSongs[albumId] = tracks;
+        var album = new Album(albumId, Guid.Empty, title, albumArtists, rng.Next(1960, 2027), tracks.Length * ToneSeconds, tracks.Length, image, ShareUrl("album", albumId));
+        albums.Add(album);
+
+        // Like Jellyfin's AlbumArtistIds: only album artists, not artists featured on a track
+        foreach (var artist in albumArtists)
+        {
+            if (!ArtistAlbums.TryGetValue(artist.Id, out var list))
+                ArtistAlbums[artist.Id] = list = [];
+            list.Add(album);
+        }
     }
 
     private void AddPlaylist(Random rng, NameGenerator names, int index, int size, Func<string> makeTitle)
