@@ -1,4 +1,4 @@
-import { Copy, Disc, ListPlus, MinusCircle, Play, Share, Trash, User } from "@boxicons/vue";
+import { Copy, Disc, Link, ListPlus, MinusCircle, Play, Share, Trash, User } from "@boxicons/vue";
 
 import { router } from "@/router";
 import { isAlbum, isPlaylist, isSong, linkToItem, type LibraryItem } from "@/utils";
@@ -36,7 +36,7 @@ function shareSubmenu(items: { shareUrl: string | undefined; mbID: string | unde
         items.some((i) => i.shareUrl) && {
           type: "item",
           label: "Copy URL" + (items.length == 1 ? "" : "s"),
-          icon: Copy,
+          icon: Link,
           run: () =>
             navigator.clipboard.writeText(
               items
