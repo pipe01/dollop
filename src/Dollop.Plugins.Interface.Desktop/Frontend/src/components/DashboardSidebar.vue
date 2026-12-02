@@ -5,14 +5,14 @@
 
       <div class="mb-1 flex gap-2">
         <button
-          class="cursor-pointer rounded-full bg-neutral-800 px-3 py-1 text-sm transition-colors duration-100 hover:bg-neutral-700 data-[active=true]:bg-white data-[active=true]:text-black"
+          class="cursor-pointer rounded-full bg-neutral-800 px-3 py-1 text-sm transition-colors duration-100 hover:bg-neutral-700/70 data-[active=true]:bg-white data-[active=true]:text-black"
           :data-active="currentTab == 'Albums'"
           @click="currentTab = 'Albums'"
         >
           Albums
         </button>
         <button
-          class="cursor-pointer rounded-full bg-neutral-800 px-3 py-1 text-sm transition-colors duration-100 hover:bg-neutral-700 data-[active=true]:bg-white data-[active=true]:text-black"
+          class="cursor-pointer rounded-full bg-neutral-800 px-3 py-1 text-sm transition-colors duration-100 hover:bg-neutral-700/70 data-[active=true]:bg-white data-[active=true]:text-black"
           :data-active="currentTab == 'Playlists'"
           @click="currentTab = 'Playlists'"
         >
