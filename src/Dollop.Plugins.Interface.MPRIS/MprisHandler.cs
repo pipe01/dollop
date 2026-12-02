@@ -19,13 +19,12 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
             .Select(s =>
             {
                 if (s.Song != null)
-                    return Observable.FromAsync(ct => library.GetAlbum(s.Song.AlbumID, ct));
+                    return Observable.FromAsync(ct => library.GetAlbum(s.Song.AlbumID, ct)).Select(a => (s, a));
                 else
-                    return Observable.Return<Album?>(null);
+                    return Observable.Return<(PlayerState, Album?)>((s, null));
             })
             .Switch()
-            .Zip(player.State)
-            .Subscribe(p => OnStateUpdated(p.Second, p.First));
+            .Subscribe(p => OnStateUpdated(p.Item1, p.Item2));
 
         player.Position.Subscribe(pos => OnPositionUpdated(pos, false));
         player.Seeked += pos => OnPositionUpdated(pos, true);
