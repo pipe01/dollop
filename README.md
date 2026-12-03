@@ -28,6 +28,7 @@ but you can also extend it to play local files or stream from other sources.
 * Self-contained builds for Linux (x64 and ARM64), Windows and macOS (Apple Silicon)
     * macOS builds are not supported and they have not been tested *at all* (I don't even know if it launches), use at your own risk
 * On Linux: MPRIS and media keys support
+* On Windows: System Media Transport Controls (SMTC) and media keys support
 
 ## AI usage
 
@@ -69,12 +70,14 @@ Use `--log-level` (e.g. `--log-level debug`) to control how much is printed to t
 Almost everything in Dollop is a plugin, including the UI, the music sources and the audio output. On startup, Dollop scans the `plugins`
 folder next to its executable and loads any plugin it finds there.
 
-| Plugin                                  | Type         | Description                                            |
-| --------------------------------------- | ------------ | ------------------------------------------------------ |
-| `Dollop.Plugins.Interface.Desktop`      | Interface    | The desktop UI, a Vue app running in a native web view |
-| `Dollop.Plugins.Interface.MPRIS`        | Interface    | MPRIS integration and media keys (Linux only)          |
-| `Dollop.Plugins.Library.Jellyfin`       | Library      | Plays music from a Jellyfin server                     |
-| `Dollop.Plugins.AudioPlayer.Miniaudio`  | Audio player | Audio output using [miniaudio](https://miniaud.io)     |
+| Plugin                                 | Type         | Description                                                  |
+| -------------------------------------- | ------------ | ------------------------------------------------------------ |
+| `Dollop.Plugins.Interface.Desktop`     | Interface    | The desktop UI, a Vue app running in a native web view       |
+| `Dollop.Plugins.Interface.MPRIS`       | Interface    | MPRIS integration and media keys (Linux only)                |
+| `Dollop.Plugins.Interface.SMTC`        | Interface    | System Media Transport Controls integration (Windows only)   |
+| `Dollop.Plugins.Library.Jellyfin`      | Library      | Plays music from a Jellyfin server                           |
+| `Dollop.Plugins.Library.Fake`          | Library      | Fake library for testing large libraries (Debug builds only) |
+| `Dollop.Plugins.AudioPlayer.Miniaudio` | Audio player | Audio output using [miniaudio](https://miniaud.io)           |
 
 ## Writing a plugin
 
