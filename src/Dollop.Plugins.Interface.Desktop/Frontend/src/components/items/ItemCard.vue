@@ -15,7 +15,7 @@
 
         <div class="relative flex flex-col">
           <div class="relative mb-3 aspect-square">
-            <FallbackImage :src="item.primaryImage.full" class="rounded-md" />
+            <FallbackImage :src="item.primaryImage.full" class="size-full rounded-md" />
 
             <div
               class="absolute right-2 bottom-0 transition-[opacity,bottom] duration-300 not-group-hover:opacity-0 group-hover:bottom-2"

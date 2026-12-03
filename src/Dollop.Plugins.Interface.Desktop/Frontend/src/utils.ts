@@ -1,14 +1,6 @@
 import { emitter, type Severity } from "./events";
 import { type RouteLocationRaw, useRouter } from "vue-router";
-import {
-  type MaybeRefOrGetter,
-  onUnmounted,
-  readonly,
-  ref,
-  type Ref,
-  toValue,
-  watch,
-} from "vue";
+import { type MaybeRefOrGetter, onUnmounted, ref, type Ref, toValue, watch } from "vue";
 import { LibraryController, type Album, type Song, type Playlist } from "./rpc.generated";
 import type { Emitter, EventType, Handler } from "mitt";
 import type { Virtualizer } from "@tanstack/vue-virtual";
@@ -116,14 +108,16 @@ emitter.on("reload", () => reloadCounter.value++);
 export function useVirtualizedPages<T>(
   virtualizer: MaybeRefOrGetter<Virtualizer<HTMLElement, Element> | null | undefined>,
   fetcher: (start: number, limit: number) => Promise<{ page: T[]; total: number }>,
-  pageSize = 50,
-  placeholderCount = 20,
+  {
+    pageSize = 50,
+    placeholderCount = 20,
+    divider = 1,
+  }: { pageSize?: number; placeholderCount?: number; divider?: MaybeRefOrGetter<number> } = {},
 ) {
   const placeholders = (c = placeholderCount) => Array.from<T | undefined>({ length: c });
 
   const requestedPages = new Set<number>();
   const items = ref<(T | undefined)[]>(placeholders());
-  const itemTotal = ref<number>();
 
   async function loadPage(page: number) {
     if (requestedPages.has(page)) return;
@@ -134,9 +128,8 @@ export function useVirtualizedPages<T>(
       const { page: pageItems, total } = await fetcher(page * pageSize, pageSize);
       if (generation != reloadCounter.value) return;
 
-      itemTotal.value = total;
       items.value.length = total;
-      pageItems.forEach((item, i) => items.value[page * pageSize + i] = item as any);
+      pageItems.forEach((item, i) => (items.value[page * pageSize + i] = item as any));
     } catch (e) {
       if (generation == reloadCounter.value) requestedPages.delete(page);
       throw e;
@@ -150,8 +143,9 @@ export function useVirtualizedPages<T>(
       return;
     }
 
-    const firstVisiblePage = Math.floor(items[0] / pageSize);
-    const lastVisiblePage = Math.floor(items[items.length - 1] / pageSize);
+    const dividerValue = toValue(divider);
+    const firstVisiblePage = Math.floor((dividerValue * items[0]) / pageSize);
+    const lastVisiblePage = Math.floor((dividerValue * items[items.length - 1]) / pageSize);
 
     for (let page = firstVisiblePage; page <= lastVisiblePage; page++) {
       loadPage(page);
@@ -162,7 +156,7 @@ export function useVirtualizedPages<T>(
   watch(
     () => {
       const items = toValue(virtualizer)?.getVirtualIndexes() ?? [];
-      return items.length ? `${items[0]}-${items[items.length - 1]}` : "";
+      return items.length ? [items[0], items[items.length - 1]] : [];
     },
     () => (requestedPages.size == 0 ? loadVisiblePages() : loadVisiblePagesDebounced()),
     { immediate: true },
@@ -170,11 +164,9 @@ export function useVirtualizedPages<T>(
 
   return {
     items,
-    total: readonly(itemTotal),
     reset() {
       requestedPages.clear();
       items.value = placeholders(Math.max(items.value.length, placeholderCount));
-      itemTotal.value = undefined;
       loadVisiblePages();
     },
   };

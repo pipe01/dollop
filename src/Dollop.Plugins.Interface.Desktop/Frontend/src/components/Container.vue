@@ -128,11 +128,7 @@ import { hslToCSS, useVibrantColor } from "@/vibrant";
 import { computedAsync, onClickOutside, useMagicKeys, whenever } from "@vueuse/core";
 import { AlertCircle, Clock, DotsHorizontalRounded } from "@boxicons/vue";
 import { useRouter } from "vue-router";
-import {
-  ScrollAreaRoot,
-  ScrollAreaViewport,
-  ScrollAreaVirtualizer,
-} from "reka-ui";
+import { ScrollAreaRoot, ScrollAreaViewport, ScrollAreaVirtualizer } from "reka-ui";
 import type { ComponentExposed } from "vue-component-type-helpers";
 
 import PlaylistEditDialog from "@/components/PlaylistEditDialog.vue";
@@ -148,7 +144,7 @@ import { LibraryController, PlayerController, type Song } from "@/rpc.generated"
 import ArtistNameList from "@/components/ArtistNameList.vue";
 import ContainerListItem from "@/components/items/ContainerListItem.vue";
 import BrandedPlayButton from "@/components/BrandedPlayButton.vue";
-import Scrollbar from './Scrollbar.vue'
+import Scrollbar from "./Scrollbar.vue";
 
 const props = defineProps<{
   id: string;
@@ -159,11 +155,7 @@ const router = useRouter();
 const app = useAppStore();
 
 const virtualizerEl = useTemplateRef<ComponentExposed<typeof ScrollAreaVirtualizer>>("virtualizer");
-const {
-  items: songs,
-  total: songTotal,
-  reset: resetSongs,
-} = useVirtualizedPages<Song>(
+const { items: songs, reset: resetSongs } = useVirtualizedPages<Song>(
   () => virtualizerEl.value?.virtualizer,
   (start, limit) => LibraryController.getContainerSongs(props.id, start, limit),
 );
@@ -196,8 +188,6 @@ watch(reloadCounter, () => {
   resetSongs();
 });
 
-const songCount = computed(() => songTotal.value ?? container.value?.songCount ?? 15);
-
 const showAlbumCovers = computed(() => container.value && !isAlbum(container.value));
 
 function startPlaySong(index: number) {
@@ -222,7 +212,7 @@ const magicKeys = useMagicKeys();
 const selectAll = magicKeys["Ctrl+A"];
 
 whenever(selectAll, () => {
-  for (let i = 0; i < songCount.value; i++) {
+  for (let i = 0; i < songs.value.length; i++) {
     selectedSongIndices.add(i);
   }
 });
