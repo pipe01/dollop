@@ -15,7 +15,7 @@
         <DashboardSidebar />
       </ResizablePanel>
 
-      <div class="bg-surface relative grow overflow-y-auto rounded-lg" ref="centerPanel">
+      <div class="bg-surface relative grow overflow-hidden rounded-lg" ref="centerPanel">
         <router-view v-slot="{ Component, route }">
           <Suspense>
             <component :is="Component" :key="route.path"></component>

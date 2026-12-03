@@ -4,115 +4,112 @@
     <h1 class="mt-6 text-3xl font-bold">Couldn't find that {{ ItemKind[props.kind].toLocaleLowerCase() }}</h1>
     <h2 class="mt-2">Search for something else?</h2>
   </div>
-  <ScrollAreaRoot v-else class="h-full overflow-hidden" :scroll-hide-delay="800">
-    <ScrollAreaViewport class="h-full">
-      <div
-        class="grid grid-cols-[auto_1fr] gap-4 bg-linear-to-b from-white p-4 pt-20"
-        :style="{
-          '--tw-gradient-to': hslToCSS(primaryImage.color),
-          '--tw-gradient-from': hslToCSS(primaryImage.color, primaryImage.color[2] + 0.3),
-        }"
-      >
-        <FallbackImage
-          v-if="!loadingContainer && primaryImage.blobUrl"
-          :src="primaryImage.blobUrl"
-          :width="230"
-          :height="230"
-          :icon-size="0.3"
-          class="self-end rounded-md shadow-xl"
-          @click="showEditDialog = true"
-        />
-        <div v-else class="size-57.5 rounded-md bg-white/40" />
+  <ScrollingContainer>
+    <div
+      class="grid grid-cols-[auto_1fr] gap-4 bg-linear-to-b from-white p-4 pt-20"
+      :style="{
+        '--tw-gradient-to': hslToCSS(primaryImage.color),
+        '--tw-gradient-from': hslToCSS(primaryImage.color, primaryImage.color[2] + 0.3),
+      }"
+    >
+      <FallbackImage
+        v-if="!loadingContainer && primaryImage.blobUrl"
+        :src="primaryImage.blobUrl"
+        :width="230"
+        :height="230"
+        :icon-size="0.3"
+        class="self-end rounded-md shadow-xl"
+        @click="showEditDialog = true"
+      />
+      <div v-else class="size-57.5 rounded-md bg-white/40" />
 
-        <div class="flex flex-col justify-end">
-          <span class="mb-3" v-if="!loadingContainer && container && !isAlbum(container)">Playlist</span>
+      <div class="flex flex-col justify-end">
+        <span class="mb-3" v-if="!loadingContainer && container && !isAlbum(container)">Playlist</span>
 
-          <h1 v-if="!loadingContainer && container" class="group text-5xl font-extrabold">
-            <ItemContextMenu :target="targetFor(container)">
-              <span
-                :class="{ 'cursor-pointer': !isAlbum(container) }"
-                @click="!isAlbum(container) && (showEditDialog = true)"
-              >
-                {{ container.title }}
-              </span>
-            </ItemContextMenu>
-          </h1>
-          <div v-else class="h-10 w-70 rounded-md bg-white/40"></div>
-
-          <h3 v-if="!loadingContainer && container" class="ms-1 mt-2 text-sm">
-            <template v-if="isAlbum(container)">
-              <ArtistNameList class="font-bold" :artists="container.artists" />
-            </template>
-            <span class="font-semibold opacity-70">
-              <template v-if="isAlbum(container)"> • {{ container.year }} • </template>
-              {{ container.songCount }} song{{ container.songCount === 1 ? "" : "s" }},
-              {{ formatDuration(container.totalSeconds) }}
-            </span>
-          </h3>
-          <div v-else class="mt-2 h-5 w-50 rounded-md bg-white/40"></div>
-        </div>
-      </div>
-
-      <div
-        class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
-        :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.15) }"
-        ref="itemsContainer"
-      >
-        <div class="mb-6 flex items-stretch gap-5" v-if="container">
-          <BrandedPlayButton big @click="startPlaySong(0)" />
-
-          <ItemContextMenu :target="targetFor(container)" open-on-click>
-            <button class="cursor-pointer text-white/70 hover:text-white" aria-label="Show options">
-              <DotsHorizontalRounded size="md" />
-            </button>
-          </ItemContextMenu>
-        </div>
-
-        <div class="grid h-12 grid-cols-[3em_1fr_auto]">
-          <div class="mb-4 grid items-center border-b border-b-white/15 ps-5.5 text-sm text-white/75">#</div>
-          <div class="mb-4 grid items-center border-b border-b-white/15 text-sm text-white/75">Title</div>
-          <div class="mb-4 grid items-center justify-end border-b border-b-white/15 pe-4 text-sm text-white/75">
-            <Clock size="xs" />
-          </div>
-        </div>
-
-        <div ref="rows" class="relative min-h-0">
-          <ScrollAreaVirtualizer
-            ref="virtualizer"
-            :options="songs"
-            v-slot="{ virtualItem: { index } }"
-            :estimate-size="56"
-          >
-            <ItemContextMenu
-              :key="songs[index]?.id ?? `placeholder-${index}`"
-              :target="() => songsTargetFor(index)"
-              :disabled="!songs[index]"
+        <h1 v-if="!loadingContainer && container" class="group text-5xl font-extrabold">
+          <ItemContextMenu :target="targetFor(container)">
+            <span
+              :class="{ 'cursor-pointer': !isAlbum(container) }"
+              @click="!isAlbum(container) && (showEditDialog = true)"
             >
-              <ContainerListItem
-                class="absolute inset-x-0 top-0"
-                :song="songs[index]"
-                :index="index"
-                :selected="selectedSongIndices.has(index)"
-                :playing="app.playerState?.song?.id == songs[index]?.id && app.playerState?.contextID == container?.id"
-                :show-album-cover="!!showAlbumCovers"
-                :connected-top="selectedSongIndices.has(index - 1)"
-                :connected-bottom="selectedSongIndices.has(index + 1)"
-                :drop-indicator="currentDrag?.index == index ? currentDrag.side : null"
-                :draggable="!!container && !isAlbum(container) && !!songs[index]"
-                @play="startPlaySong(index)"
-                @mouseup="(e: MouseEvent) => onItemClicked(e, index)"
-                @dragstart="(e: DragEvent) => onDragStart(e, index)"
-                @dragover="(e: DragEvent) => onDragOver(e, index)"
-                @drop="onDrop"
-                @dragend="onDragEnd"
-              />
-            </ItemContextMenu>
-          </ScrollAreaVirtualizer>
+              {{ container.title }}
+            </span>
+          </ItemContextMenu>
+        </h1>
+        <div v-else class="h-10 w-70 rounded-md bg-white/40"></div>
+
+        <h3 v-if="!loadingContainer && container" class="ms-1 mt-2 text-sm">
+          <template v-if="isAlbum(container)">
+            <ArtistNameList class="font-bold" :artists="container.artists" />
+          </template>
+          <span class="font-semibold opacity-70">
+            <template v-if="isAlbum(container)"> • {{ container.year }} • </template>
+            {{ container.songCount }} song{{ container.songCount === 1 ? "" : "s" }},
+            {{ formatDuration(container.totalSeconds) }}
+          </span>
+        </h3>
+        <div v-else class="mt-2 h-5 w-50 rounded-md bg-white/40"></div>
+      </div>
+    </div>
+
+    <div
+      class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
+      :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.15) }"
+      ref="itemsContainer"
+    >
+      <div class="mb-6 flex items-stretch gap-5" v-if="container">
+        <BrandedPlayButton big @click="startPlaySong(0)" />
+
+        <ItemContextMenu :target="targetFor(container)" open-on-click>
+          <button class="cursor-pointer text-white/70 hover:text-white" aria-label="Show options">
+            <DotsHorizontalRounded size="md" />
+          </button>
+        </ItemContextMenu>
+      </div>
+
+      <div class="grid h-12 grid-cols-[3em_1fr_auto]">
+        <div class="mb-4 grid items-center border-b border-b-white/15 ps-5.5 text-sm text-white/75">#</div>
+        <div class="mb-4 grid items-center border-b border-b-white/15 text-sm text-white/75">Title</div>
+        <div class="mb-4 grid items-center justify-end border-b border-b-white/15 pe-4 text-sm text-white/75">
+          <Clock size="xs" />
         </div>
       </div>
-    </ScrollAreaViewport>
-    <Scrollbar orientation="vertical" />
-  </ScrollAreaRoot>
+
+      <div ref="rows" class="relative min-h-0">
+        <ScrollAreaVirtualizer
+          ref="virtualizer"
+          :options="songs"
+          v-slot="{ virtualItem: { index } }"
+          :estimate-size="56"
+        >
+          <ItemContextMenu
+            :key="songs[index]?.id ?? `placeholder-${index}`"
+            :target="() => songsTargetFor(index)"
+            :disabled="!songs[index]"
+          >
+            <ContainerListItem
+              class="absolute inset-x-0 top-0"
+              :song="songs[index]"
+              :index="index"
+              :selected="selectedSongIndices.has(index)"
+              :playing="app.playerState?.song?.id == songs[index]?.id && app.playerState?.contextID == container?.id"
+              :show-album-cover="!!showAlbumCovers"
+              :connected-top="selectedSongIndices.has(index - 1)"
+              :connected-bottom="selectedSongIndices.has(index + 1)"
+              :drop-indicator="currentDrag?.index == index ? currentDrag.side : null"
+              :draggable="!!container && !isAlbum(container) && !!songs[index]"
+              @play="startPlaySong(index)"
+              @mouseup="(e: MouseEvent) => onItemClicked(e, index)"
+              @dragstart="(e: DragEvent) => onDragStart(e, index)"
+              @dragover="(e: DragEvent) => onDragOver(e, index)"
+              @drop="onDrop"
+              @dragend="onDragEnd"
+            />
+          </ItemContextMenu>
+        </ScrollAreaVirtualizer>
+      </div>
+    </div>
+  </ScrollingContainer>
 
   <PlaylistEditDialog
     v-if="container && !isAlbum(container)"
@@ -145,6 +142,7 @@ import ArtistNameList from "@/components/ArtistNameList.vue";
 import ContainerListItem from "@/components/items/ContainerListItem.vue";
 import BrandedPlayButton from "@/components/BrandedPlayButton.vue";
 import Scrollbar from "./Scrollbar.vue";
+import ScrollingContainer from "./ScrollingContainer.vue";
 
 const props = defineProps<{
   id: string;

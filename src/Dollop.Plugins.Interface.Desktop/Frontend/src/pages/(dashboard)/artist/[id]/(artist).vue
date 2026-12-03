@@ -4,7 +4,7 @@
     <h1 class="mt-6 text-3xl font-bold">Couldn't find that artist</h1>
     <h2 class="mt-2">Search for something else?</h2>
   </div>
-  <div v-else-if="artist" class="h-full w-full" ref="container">
+  <ScrollingContainer v-else-if="artist" class="w-full" ref="container">
     <header
       class="bg-brand-800 flex h-4/10 min-h-60 w-full flex-col items-center bg-cover bg-center px-5"
       :style="{
@@ -91,7 +91,7 @@
         </section>
       </div>
     </div>
-  </div>
+  </ScrollingContainer>
 </template>
 
 <script setup lang="ts">
@@ -109,6 +109,7 @@ import { useEmitterOn } from "@/events";
 import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
 import { targetFor } from "@/components/contextMenu/entries";
 import ItemCard from "@/components/items/ItemCard.vue";
+import ScrollingContainer from "@/components/ScrollingContainer.vue";
 
 definePage({ name: "artist" });
 

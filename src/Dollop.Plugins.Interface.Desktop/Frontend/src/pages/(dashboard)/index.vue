@@ -1,11 +1,11 @@
 <template>
-  <div class="flex min-w-0 flex-col gap-4 py-6">
+  <ScrollingContainer class="flex min-w-0 flex-col gap-4 py-6">
     <HomeSection
       v-for="(section, index) in sections"
       :key="(section?.id ?? index.toString()) + reloadCounter"
       :section="section"
     />
-  </div>
+  </ScrollingContainer>
 </template>
 
 <script setup lang="ts">
@@ -15,6 +15,7 @@ import { useAsyncState } from "@vueuse/core";
 import { LibraryController, type HomeScreenSection } from "@/rpc.generated";
 import { useEmitterOn } from "@/events";
 import HomeSection from "@/components/HomeSection.vue";
+import ScrollingContainer from "@/components/ScrollingContainer.vue";
 
 const { state: sections } = useAsyncState<(HomeScreenSection | undefined)[]>(
   () => LibraryController.getHomeScreenSections(),
