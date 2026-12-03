@@ -77,11 +77,29 @@ public record PlaylistItem(Song Song, string ItemID);
 /// </summary>
 public readonly union LibraryItem(Album, Song, Playlist, Artist);
 
+/// <summary>
+/// Identifies the kind of a <see cref="LibraryItem"/>.
+/// </summary>
 public enum LibraryItemKind
 {
+    /// <summary>
+    /// An <see cref="API.Album"/>.
+    /// </summary>
     Album,
+
+    /// <summary>
+    /// A <see cref="API.Song"/>.
+    /// </summary>
     Song,
+
+    /// <summary>
+    /// A <see cref="API.Playlist"/>.
+    /// </summary>
     Playlist,
+
+    /// <summary>
+    /// An <see cref="API.Artist"/>.
+    /// </summary>
     Artist,
 }
 

@@ -7,13 +7,33 @@ namespace Dollop.API;
 /// <param name="Format">The format of the audio data.</param>
 public record AudioStream(Stream DataStream, AudioFormat Format);
 
+/// <summary>
+/// Specifies the order in which items are returned by <see cref="ILibraryProvider.GetSidebarItems"/>.
+/// </summary>
 public enum SidebarQuerySortOrder
 {
+    /// <summary>
+    /// Most recently played items first.
+    /// </summary>
     Recents,
+
+    /// <summary>
+    /// Most recently added items first.
+    /// </summary>
     RecentlyAdded,
+
+    /// <summary>
+    /// Items sorted alphabetically by name.
+    /// </summary>
     Alphabetical,
 }
 
+/// <summary>
+/// Represents the options used to query the items shown in the sidebar.
+/// </summary>
+/// <param name="SortOrder">The order in which to return the items.</param>
+/// <param name="Query">If not null, only items matching this search term are returned.</param>
+/// <param name="OnlyKind">If not null, only items of this kind are returned.</param>
 public record SidebarQueryOptions(SidebarQuerySortOrder SortOrder, string? Query, LibraryItemKind? OnlyKind);
 
 /// <summary>
@@ -169,5 +189,13 @@ public interface ILibraryProvider
     /// <returns>A collection of the most played songs by the artist, along with the number of times each has been played.</returns>
     Task<IReadOnlyCollection<SongWithPlayCount>> GetMostPlayedArtistSongs(string artistId, int limit, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Gets the library items to show in the sidebar, e.g. albums, playlists and artists.
+    /// </summary>
+    /// <param name="options">The sort order and filters to apply to the items.</param>
+    /// <param name="offset">The number of items to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of items to return.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The items in the requested page, along with the total number of items matching the query.</returns>
     Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken);
 }

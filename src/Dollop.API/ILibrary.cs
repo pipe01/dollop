@@ -118,5 +118,13 @@ public interface ILibrary
     /// <param name="cancellationToken">The cancellation token to use.</param>
     Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Gets the library items to show in the sidebar, e.g. albums, playlists and artists.
+    /// </summary>
+    /// <param name="options">The sort order and filters to apply to the items.</param>
+    /// <param name="offset">The number of items to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of items to return.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The items in the requested page, along with the total number of items matching the query.</returns>
     Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken);
 }
