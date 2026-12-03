@@ -32,6 +32,8 @@ internal class FakeLibraryProvider : ILibraryProvider
     private readonly Dictionary<string, Artist> ArtistsById;
     private readonly Dictionary<string, Album> AlbumsById;
     private readonly Dictionary<string, Song> SongsById;
+    private readonly Dictionary<string, DateTime> AddedAt = [];
+    private readonly Dictionary<string, DateTime> LastPlayedAt = [];
 
     private readonly Lock PlaylistsLock = new();
     private readonly Dictionary<string, (Playlist Playlist, PlaylistItem[] Items)> Playlists = [];
@@ -112,6 +114,8 @@ internal class FakeLibraryProvider : ILibraryProvider
         AlbumsById = Albums.ToDictionary(a => a.Id);
         SongsById = Songs.ToDictionary(s => s.Id);
 
+        GenerateDates(options.Seed);
+
         Logger.LogInformation("Generated fake library with {Artists} artists, {Albums} albums, {Songs} songs and {Playlists} playlists in {Elapsed}ms",
             Artists.Length, Albums.Length, Songs.Length, Playlists.Count, sw.ElapsedMilliseconds);
     }
@@ -159,6 +163,44 @@ internal class FakeLibraryProvider : ILibraryProvider
             new(playlistId, title, size * ToneSeconds, size, rng.NextDouble() < 0.5 ? names.Sentence() : null, Image(title, rng.Next(360), round: false), ShareUrl("playlist", playlistId)),
             items
         );
+    }
+
+    /// <summary>
+    /// Generates fake "added" and "last played" dates for the sidebar's sort orders.
+    /// Uses its own generator so it doesn't change the rest of the library for a given seed.
+    /// </summary>
+    private void GenerateDates(int seed)
+    {
+        var rng = new Random(seed ^ 0x44415445);
+        var start = new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var span = TimeSpan.FromDays(5 * 365);
+        var end = start + span;
+
+        // Albums were added in the order they were generated, matching the home screen's "Recently added" section.
+        // Their songs were added with them, and an artist was added along with their first album.
+        for (int a = 0; a < Albums.Length; a++)
+        {
+            var added = start + span * ((double)a / Albums.Length);
+            AddedAt[Albums[a].Id] = added;
+            foreach (var song in AlbumSongs[Albums[a].Id])
+                AddedAt[song.Id] = added;
+            foreach (var artist in Albums[a].Artists)
+                AddedAt.TryAdd(artist.Id, added);
+        }
+
+        // Artists that are only ever featured on tracks, and playlists, get a random date
+        foreach (var artist in Artists)
+            AddedAt.TryAdd(artist.Id, start + span * rng.NextDouble());
+        foreach (var id in Playlists.Keys)
+            AddedAt[id] = start + span * rng.NextDouble();
+
+        // About a third of everything has been played at some point in the last 90 days
+        IEnumerable<string> allIds = [.. Albums.Select(a => a.Id), .. Songs.Select(s => s.Id), .. Artists.Select(a => a.Id), .. Playlists.Keys];
+        foreach (var id in allIds)
+        {
+            if (rng.NextDouble() < 0.3)
+                LastPlayedAt[id] = end - TimeSpan.FromDays(90) * rng.NextDouble();
+        }
     }
 
     private ShortArtist[] PickArtists(Random rng)
@@ -342,6 +384,41 @@ internal class FakeLibraryProvider : ILibraryProvider
 
     public Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        IEnumerable<(LibraryItem Item, string Id, string Name)> AlbumItems() => Albums.Select(a => ((LibraryItem)a, a.Id, a.Title));
+        IEnumerable<(LibraryItem Item, string Id, string Name)> SongItems() => Songs.Select(s => ((LibraryItem)s, s.Id, s.Title));
+        IEnumerable<(LibraryItem Item, string Id, string Name)> ArtistItems() => Artists.Select(a => ((LibraryItem)a, a.Id, a.Name));
+        IEnumerable<(LibraryItem Item, string Id, string Name)> PlaylistItems()
+        {
+            Playlist[] snapshot;
+            lock (PlaylistsLock)
+                snapshot = [.. Playlists.Values.Select(p => p.Playlist)];
+            return snapshot.Select(p => ((LibraryItem)p, p.Id, p.Title));
+        }
+
+        // Like Jellyfin: albums, playlists and artists unless a kind is asked for
+        var items = options.OnlyKind switch
+        {
+            LibraryItemKind.Album => AlbumItems(),
+            LibraryItemKind.Song => SongItems(),
+            LibraryItemKind.Playlist => PlaylistItems(),
+            LibraryItemKind.Artist => ArtistItems(),
+            null => AlbumItems().Concat(PlaylistItems()).Concat(ArtistItems()),
+            _ => throw new ArgumentException($"Unknown library item kind: {options.OnlyKind}", nameof(options)),
+        };
+
+        if (!string.IsNullOrWhiteSpace(options.Query))
+            items = items.Where(i => i.Name.Contains(options.Query.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        var byName = StringComparer.InvariantCultureIgnoreCase;
+        var sorted = options.SortOrder switch
+        {
+            // Never played items (MinValue) end up last
+            SidebarQuerySortOrder.Recents => items.OrderByDescending(i => LastPlayedAt.GetValueOrDefault(i.Id)).ThenBy(i => i.Name, byName),
+            SidebarQuerySortOrder.RecentlyAdded => items.OrderByDescending(i => AddedAt.GetValueOrDefault(i.Id)).ThenBy(i => i.Name, byName),
+            SidebarQuerySortOrder.Alphabetical => items.OrderBy(i => i.Name, byName),
+            _ => throw new ArgumentException($"Unknown sort order: {options.SortOrder}", nameof(options)),
+        };
+
+        return Page(sorted.Select(i => i.Item).ToArray(), "sidebar items", offset, limit, cancellationToken);
     }
 }

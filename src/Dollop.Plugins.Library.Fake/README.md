@@ -39,6 +39,15 @@ An artist's albums are the albums where they're an album artist, like Jellyfin's
 
 The first `bigArtists` artists also get hundreds of extra albums (1–12 tracks each), for testing artist pages with lots of albums. These are generated last with their own seed, so they don't change the rest of the library. Their names and IDs are logged at startup.
 
+## Sidebar
+
+The sidebar query works like Jellyfin's: albums, playlists and artists by default (or just one kind, songs included, when a kind is given), filtered by a case-insensitive substring match on the name.
+
+The sort orders use fake dates, fixed for a given seed and generated with their own seed so they don't change the rest of the library:
+
+- **Recently added**: albums were added in the order they were generated (matching the home screen's "Recently added" section), songs with their album, and artists with their first album. Playlists and artists that are only featured on tracks get a random date.
+- **Recents**: about a third of all items were played at a random time in the last 90 days. Items that were never played come last, sorted by name.
+
 ## Share URLs
 
 Artists, albums, songs and playlists get a fake share URL like `https://fake.invalid/album/<id>`. It doesn't point anywhere real (`.invalid` is a reserved domain).
