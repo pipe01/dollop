@@ -1,8 +1,18 @@
 import { emitter, type Severity } from "./events";
 import { type RouteLocationRaw, useRouter } from "vue-router";
-import { onUnmounted, ref, type Ref, watch } from "vue";
+import {
+  type MaybeRefOrGetter,
+  onUnmounted,
+  readonly,
+  ref,
+  type Ref,
+  toValue,
+  watch,
+} from "vue";
 import { LibraryController, type Album, type Song, type Playlist } from "./rpc.generated";
 import type { Emitter, EventType, Handler } from "mitt";
+import type { Virtualizer } from "@tanstack/vue-virtual";
+import { useDebounceFn } from "@vueuse/core";
 
 export type LibraryItem = Album | Playlist | Song;
 export type SongContainer = Album | Playlist;
@@ -98,4 +108,74 @@ export function linkToItem(item: LibraryItem): RouteLocationRaw {
   if (isPlaylist(item)) return { name: "playlist", params: { id: item.id } };
 
   throw new Error(`Unknown item type: ${JSON.stringify(item)}`);
+}
+
+const reloadCounter = ref(0);
+emitter.on("reload", () => reloadCounter.value++);
+
+export function useVirtualizedPages<T>(
+  virtualizer: MaybeRefOrGetter<Virtualizer<HTMLElement, Element> | null | undefined>,
+  fetcher: (start: number, limit: number) => Promise<{ page: T[]; total: number }>,
+  pageSize = 50,
+  placeholderCount = 20,
+) {
+  const placeholders = (c = placeholderCount) => Array.from<T | undefined>({ length: c });
+
+  const requestedPages = new Set<number>();
+  const items = ref<(T | undefined)[]>(placeholders());
+  const itemTotal = ref<number>();
+
+  async function loadPage(page: number) {
+    if (requestedPages.has(page)) return;
+    requestedPages.add(page);
+
+    const generation = reloadCounter.value;
+    try {
+      const { page: pageItems, total } = await fetcher(page * pageSize, pageSize);
+      if (generation != reloadCounter.value) return;
+
+      itemTotal.value = total;
+      items.value.length = total;
+      pageItems.forEach((item, i) => items.value[page * pageSize + i] = item as any);
+    } catch (e) {
+      if (generation == reloadCounter.value) requestedPages.delete(page);
+      throw e;
+    }
+  }
+
+  function loadVisiblePages() {
+    const items = toValue(virtualizer)?.getVirtualIndexes() ?? [];
+    if (!items.length) {
+      loadPage(0);
+      return;
+    }
+
+    const firstVisiblePage = Math.floor(items[0] / pageSize);
+    const lastVisiblePage = Math.floor(items[items.length - 1] / pageSize);
+
+    for (let page = firstVisiblePage; page <= lastVisiblePage; page++) {
+      loadPage(page);
+    }
+  }
+
+  const loadVisiblePagesDebounced = useDebounceFn(loadVisiblePages, 100);
+  watch(
+    () => {
+      const items = toValue(virtualizer)?.getVirtualIndexes() ?? [];
+      return items.length ? `${items[0]}-${items[items.length - 1]}` : "";
+    },
+    () => (requestedPages.size == 0 ? loadVisiblePages() : loadVisiblePagesDebounced()),
+    { immediate: true },
+  );
+
+  return {
+    items,
+    total: readonly(itemTotal),
+    reset() {
+      requestedPages.clear();
+      items.value = placeholders(Math.max(items.value.length, placeholderCount));
+      itemTotal.value = undefined;
+      loadVisiblePages();
+    },
+  };
 }

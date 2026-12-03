@@ -12,29 +12,15 @@
         <slot name="item" :item="option ?? null" :index="virtualItem.index" />
       </ScrollAreaVirtualizer>
     </ScrollAreaViewport>
-    <Transition name="fade" v-if="!hideScrollbar">
-      <ScrollAreaScrollbar
-        :orientation="orientation"
-        class="z-20 flex touch-none data-[orientation=horizontal]:h-2 data-[orientation=horizontal]:flex-col data-[orientation=vertical]:w-2"
-      >
-        <ScrollAreaThumb
-          class="relative flex-1 rounded-[10px] bg-white/30 transition-colors hover:bg-white/50 active:bg-white/70"
-        />
-      </ScrollAreaScrollbar>
-    </Transition>
+    <Scrollbar v-if="!hideScrollbar" :orientation />
   </ScrollAreaRoot>
 </template>
 
 <script setup lang="ts" generic="T extends { id: string }, TQuery">
 import { useTemplateRef, watch } from "vue";
-import {
-  ScrollAreaRoot,
-  ScrollAreaScrollbar,
-  ScrollAreaThumb,
-  ScrollAreaViewport,
-  ScrollAreaVirtualizer,
-} from "reka-ui";
+import { ScrollAreaRoot, ScrollAreaViewport, ScrollAreaVirtualizer } from "reka-ui";
 import { useScroll, watchDebounced } from "@vueuse/core";
+import Scrollbar from "./Scrollbar.vue";
 
 defineSlots<{
   item(props: { item: T | null; index: number }): any;
@@ -56,6 +42,10 @@ const emit = defineEmits<{
 
 const virtualizer = useTemplateRef("virtualizer");
 const viewport = useTemplateRef("viewport");
+
+// useVirtualizedPages(() => virtualizer.value?.virtualizer, async (start, limit) => {
+
+// })
 
 // const filteredItems = computed(() =>
 //   props.filter ? props.items.filter((i) => i && props.filter!(i, props.query)) : props.items,
@@ -95,15 +85,3 @@ watch(
   },
 );
 </script>
-
-<style lang="css" scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-</style>

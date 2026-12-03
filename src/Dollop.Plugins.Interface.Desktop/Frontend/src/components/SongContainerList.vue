@@ -7,7 +7,6 @@
     :items="allItems"
     :query="searchQuery"
     :filter="filter"
-    :placeholder-count="placeholderCount"
     @load-range="loadItems"
   >
     <template v-slot:item="{ item, index }">
@@ -24,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { ref, watch } from "vue";
 
 import PlaceholderList from "./PlaceholderList.vue";
 
@@ -44,19 +43,9 @@ const props = defineProps<{
 
 const initialPlaceholders = 100;
 
-const totalItemsCount = ref<number>();
-const lastSeenCount = ref<number>(); // same as totalItemsCount but it won't be reset on reload unless the kind changes
 const allItems = ref<(SongContainer | undefined)[]>(Array.from({ length: initialPlaceholders }));
 const doneLoading = ref(false);
 const reloadCounter = ref(0);
-
-const placeholderCount = computed(() =>
-  doneLoading.value
-    ? 0
-    : totalItemsCount.value !== undefined && totalItemsCount.value > allItems.value.length
-      ? totalItemsCount.value - allItems.value.length
-      : (lastSeenCount.value ?? 30),
-);
 
 function reset() {
   if (currentlyLoading.value > 0) return;
@@ -64,35 +53,25 @@ function reset() {
   console.log("Reloading song container list items");
 
   doneLoading.value = false;
-  totalItemsCount.value = undefined;
   allItems.value = Array.from({ length: initialPlaceholders });
 
   reloadCounter.value++;
 }
 
 useEmitterOn("reload", reset);
-watch(
-  () => props.kind,
-  () => {
-    lastSeenCount.value = undefined;
-    reset();
-  },
-);
+watch(() => props.kind, reset);
 
 const currentlyLoading = ref(0);
 async function loadItems(start: number, count: number) {
   currentlyLoading.value++;
 
   try {
-    console.log(`Loading items starting at ${start} out of ${totalItemsCount.value}`);
+    console.log(`Loading items starting at ${start}`);
 
     const { page, total } =
       props.kind == ItemKind.Album
         ? await LibraryController.getAlbums(start, count)
         : await LibraryController.getPlaylists(start, count);
-
-    totalItemsCount.value = total;
-    lastSeenCount.value = total;
 
     console.log(`Got ${page.length}, total is ${total}`);
 

@@ -39,6 +39,7 @@ declare module 'vue-router/auto-routes' {
       | '/(dashboard)/'
       | 'album'
       | 'artist'
+      | 'artistAlbums'
       | 'playlist'
     >,
     '/(dashboard)/': RouteRecordInfo<
@@ -57,7 +58,14 @@ declare module 'vue-router/auto-routes' {
     >,
     'artist': RouteRecordInfo<
       'artist',
-      '/artist_:id',
+      '/artist/:id',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
+    'artistAlbums': RouteRecordInfo<
+      'artistAlbums',
+      '/artist/:id/albums',
       { id: ParamValue<true> },
       { id: ParamValue<false> },
       | never
@@ -95,6 +103,7 @@ declare module 'vue-router/auto-routes' {
         | '/(dashboard)/'
         | 'album'
         | 'artist'
+        | 'artistAlbums'
         | 'playlist'
       views:
         | 'default'
@@ -117,13 +126,21 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | 'id'
     }
-    'src/pages/(dashboard)/artist_[id].vue': {
+    'src/pages/(dashboard)/artist/[id]/(artist).vue': {
       routes:
         | 'artist'
       views:
         | never
       pathParamNames:
-        | 'id'
+        | never
+    }
+    'src/pages/(dashboard)/artist/[id]/albums.vue': {
+      routes:
+        | 'artistAlbums'
+      views:
+        | never
+      pathParamNames:
+        | never
     }
     'src/pages/(dashboard)/playlist_[id].vue': {
       routes:

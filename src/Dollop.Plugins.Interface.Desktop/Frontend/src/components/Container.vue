@@ -4,107 +4,115 @@
     <h1 class="mt-6 text-3xl font-bold">Couldn't find that {{ ItemKind[props.kind].toLocaleLowerCase() }}</h1>
     <h2 class="mt-2">Search for something else?</h2>
   </div>
-  <div v-else ref="scroller" class="h-full overflow-y-auto pb-50">
-    <div
-      class="grid grid-cols-[auto_1fr] gap-4 bg-linear-to-b from-white p-4 pt-20"
-      :style="{
-        '--tw-gradient-to': hslToCSS(primaryImage.color),
-        '--tw-gradient-from': hslToCSS(primaryImage.color, primaryImage.color[2] + 0.3),
-      }"
-    >
-      <FallbackImage
-        v-if="!loadingContainer && primaryImage.blobUrl"
-        :src="primaryImage.blobUrl"
-        :width="230"
-        :height="230"
-        :icon-size="0.3"
-        class="self-end rounded-md shadow-xl"
-        @click="showEditDialog = true"
-      />
-      <div v-else class="size-57.5 rounded-md bg-white/40"></div>
+  <ScrollAreaRoot v-else class="h-full overflow-hidden" :scroll-hide-delay="800">
+    <ScrollAreaViewport class="h-full">
+      <div
+        class="grid grid-cols-[auto_1fr] gap-4 bg-linear-to-b from-white p-4 pt-20"
+        :style="{
+          '--tw-gradient-to': hslToCSS(primaryImage.color),
+          '--tw-gradient-from': hslToCSS(primaryImage.color, primaryImage.color[2] + 0.3),
+        }"
+      >
+        <FallbackImage
+          v-if="!loadingContainer && primaryImage.blobUrl"
+          :src="primaryImage.blobUrl"
+          :width="230"
+          :height="230"
+          :icon-size="0.3"
+          class="self-end rounded-md shadow-xl"
+          @click="showEditDialog = true"
+        />
+        <div v-else class="size-57.5 rounded-md bg-white/40" />
 
-      <div class="flex flex-col justify-end">
-        <span class="mb-3" v-if="!loadingContainer && container && !isAlbum(container)">Playlist</span>
+        <div class="flex flex-col justify-end">
+          <span class="mb-3" v-if="!loadingContainer && container && !isAlbum(container)">Playlist</span>
 
-        <h1 v-if="!loadingContainer && container" class="group text-5xl font-extrabold">
-          <ItemContextMenu :target="targetFor(container)">
-            <span
-              :class="{ 'cursor-pointer': !isAlbum(container) }"
-              @click="!isAlbum(container) && (showEditDialog = true)"
-            >
-              {{ container.title }}
+          <h1 v-if="!loadingContainer && container" class="group text-5xl font-extrabold">
+            <ItemContextMenu :target="targetFor(container)">
+              <span
+                :class="{ 'cursor-pointer': !isAlbum(container) }"
+                @click="!isAlbum(container) && (showEditDialog = true)"
+              >
+                {{ container.title }}
+              </span>
+            </ItemContextMenu>
+          </h1>
+          <div v-else class="h-10 w-70 rounded-md bg-white/40"></div>
+
+          <h3 v-if="!loadingContainer && container" class="ms-1 mt-2 text-sm">
+            <template v-if="isAlbum(container)">
+              <ArtistNameList class="font-bold" :artists="container.artists" />
+            </template>
+            <span class="font-semibold opacity-70">
+              <template v-if="isAlbum(container)"> • {{ container.year }} • </template>
+              {{ container.songCount }} song{{ container.songCount === 1 ? "" : "s" }},
+              {{ formatDuration(container.totalSeconds) }}
             </span>
-          </ItemContextMenu>
-        </h1>
-        <div v-else class="h-10 w-70 rounded-md bg-white/40"></div>
-
-        <h3 v-if="!loadingContainer && container" class="ms-1 mt-2 text-sm">
-          <template v-if="isAlbum(container)">
-            <ArtistNameList class="font-bold" :artists="container.artists" />
-          </template>
-          <span class="font-semibold opacity-70">
-            <template v-if="isAlbum(container)"> • {{ container.year }} • </template>
-            {{ container.songCount }} song{{ container.songCount === 1 ? "" : "s" }},
-            {{ formatDuration(container.totalSeconds) }}
-          </span>
-        </h3>
-        <div v-else class="mt-2 h-5 w-50 rounded-md bg-white/40"></div>
-      </div>
-    </div>
-
-    <div
-      class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
-      :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.15) }"
-      ref="itemsContainer"
-    >
-      <div class="mb-6 flex items-stretch gap-5" v-if="container">
-        <BrandedPlayButton big @click="startPlaySong(0)" />
-
-        <ItemContextMenu :target="targetFor(container)" open-on-click>
-          <button class="cursor-pointer text-white/70 hover:text-white" aria-label="Show options">
-            <DotsHorizontalRounded size="md" />
-          </button>
-        </ItemContextMenu>
-      </div>
-
-      <div class="grid h-12 grid-cols-[3em_1fr_auto]">
-        <div class="mb-4 grid items-center border-b border-b-white/15 ps-5.5 text-sm text-white/75">#</div>
-        <div class="mb-4 grid items-center border-b border-b-white/15 text-sm text-white/75">Title</div>
-        <div class="mb-4 grid items-center justify-end border-b border-b-white/15 pe-4 text-sm text-white/75">
-          <Clock size="xs" />
+          </h3>
+          <div v-else class="mt-2 h-5 w-50 rounded-md bg-white/40"></div>
         </div>
       </div>
 
-      <div ref="rows" class="relative" :style="{ height: `${virtualizer.getTotalSize()}px` }">
-        <ItemContextMenu
-          v-for="{ index, start } in virtualizer.getVirtualItems()"
-          :key="songs[index]?.id ?? `placeholder-${index}`"
-          :target="() => songsTargetFor(index)"
-          :disabled="!songs[index]"
-        >
-          <ContainerListItem
-            class="absolute inset-x-0 top-0"
-            :style="{ transform: `translateY(${start - scrollMargin}px)` }"
-            :song="songs[index]"
-            :index="index"
-            :selected="selectedSongIndices.has(index)"
-            :playing="app.playerState?.song?.id == songs[index]?.id && app.playerState?.contextID == container?.id"
-            :show-album-cover="!!showAlbumCovers"
-            :connected-top="selectedSongIndices.has(index - 1)"
-            :connected-bottom="selectedSongIndices.has(index + 1)"
-            :drop-indicator="currentDrag?.index == index ? currentDrag.side : null"
-            :draggable="!!container && !isAlbum(container) && !!songs[index]"
-            @play="startPlaySong(index)"
-            @mouseup="(e: MouseEvent) => onItemClicked(e, index)"
-            @dragstart="(e: DragEvent) => onDragStart(e, index)"
-            @dragover="(e: DragEvent) => onDragOver(e, index)"
-            @drop="onDrop"
-            @dragend="onDragEnd"
-          />
-        </ItemContextMenu>
+      <div
+        class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
+        :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.15) }"
+        ref="itemsContainer"
+      >
+        <div class="mb-6 flex items-stretch gap-5" v-if="container">
+          <BrandedPlayButton big @click="startPlaySong(0)" />
+
+          <ItemContextMenu :target="targetFor(container)" open-on-click>
+            <button class="cursor-pointer text-white/70 hover:text-white" aria-label="Show options">
+              <DotsHorizontalRounded size="md" />
+            </button>
+          </ItemContextMenu>
+        </div>
+
+        <div class="grid h-12 grid-cols-[3em_1fr_auto]">
+          <div class="mb-4 grid items-center border-b border-b-white/15 ps-5.5 text-sm text-white/75">#</div>
+          <div class="mb-4 grid items-center border-b border-b-white/15 text-sm text-white/75">Title</div>
+          <div class="mb-4 grid items-center justify-end border-b border-b-white/15 pe-4 text-sm text-white/75">
+            <Clock size="xs" />
+          </div>
+        </div>
+
+        <div ref="rows" class="relative min-h-0">
+          <ScrollAreaVirtualizer
+            ref="virtualizer"
+            :options="songs"
+            v-slot="{ virtualItem: { index } }"
+            :estimate-size="56"
+          >
+            <ItemContextMenu
+              :key="songs[index]?.id ?? `placeholder-${index}`"
+              :target="() => songsTargetFor(index)"
+              :disabled="!songs[index]"
+            >
+              <ContainerListItem
+                class="absolute inset-x-0 top-0"
+                :song="songs[index]"
+                :index="index"
+                :selected="selectedSongIndices.has(index)"
+                :playing="app.playerState?.song?.id == songs[index]?.id && app.playerState?.contextID == container?.id"
+                :show-album-cover="!!showAlbumCovers"
+                :connected-top="selectedSongIndices.has(index - 1)"
+                :connected-bottom="selectedSongIndices.has(index + 1)"
+                :drop-indicator="currentDrag?.index == index ? currentDrag.side : null"
+                :draggable="!!container && !isAlbum(container) && !!songs[index]"
+                @play="startPlaySong(index)"
+                @mouseup="(e: MouseEvent) => onItemClicked(e, index)"
+                @dragstart="(e: DragEvent) => onDragStart(e, index)"
+                @dragover="(e: DragEvent) => onDragOver(e, index)"
+                @drop="onDrop"
+                @dragend="onDragEnd"
+              />
+            </ItemContextMenu>
+          </ScrollAreaVirtualizer>
+        </div>
       </div>
-    </div>
-  </div>
+    </ScrollAreaViewport>
+    <Scrollbar orientation="vertical" />
+  </ScrollAreaRoot>
 
   <PlaylistEditDialog
     v-if="container && !isAlbum(container)"
@@ -117,17 +125,22 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { hslToCSS, useVibrantColor } from "@/vibrant";
-import { computedAsync, onClickOutside, useDebounceFn, useMagicKeys, useResizeObserver, whenever } from "@vueuse/core";
-import { useVirtualizer } from "@tanstack/vue-virtual";
+import { computedAsync, onClickOutside, useMagicKeys, whenever } from "@vueuse/core";
 import { AlertCircle, Clock, DotsHorizontalRounded } from "@boxicons/vue";
 import { useRouter } from "vue-router";
+import {
+  ScrollAreaRoot,
+  ScrollAreaViewport,
+  ScrollAreaVirtualizer,
+} from "reka-ui";
+import type { ComponentExposed } from "vue-component-type-helpers";
 
 import PlaylistEditDialog from "@/components/PlaylistEditDialog.vue";
 import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
 import { targetFor } from "@/components/contextMenu/entries";
 import type { MenuTarget } from "@/components/contextMenu/types";
 
-import { formatDuration, isAlbum, ItemKind, reloadLibrary, type SongContainer } from "@/utils";
+import { formatDuration, isAlbum, ItemKind, reloadLibrary, useVirtualizedPages, type SongContainer } from "@/utils";
 import { useAppStore } from "@/state/app";
 import { emitter, useEmitterOn } from "@/events";
 import FallbackImage from "@/components/FallbackImage.vue";
@@ -135,6 +148,7 @@ import { LibraryController, PlayerController, type Song } from "@/rpc.generated"
 import ArtistNameList from "@/components/ArtistNameList.vue";
 import ContainerListItem from "@/components/items/ContainerListItem.vue";
 import BrandedPlayButton from "@/components/BrandedPlayButton.vue";
+import Scrollbar from './Scrollbar.vue'
 
 const props = defineProps<{
   id: string;
@@ -144,12 +158,18 @@ const props = defineProps<{
 const router = useRouter();
 const app = useAppStore();
 
+const virtualizerEl = useTemplateRef<ComponentExposed<typeof ScrollAreaVirtualizer>>("virtualizer");
+const {
+  items: songs,
+  total: songTotal,
+  reset: resetSongs,
+} = useVirtualizedPages<Song>(
+  () => virtualizerEl.value?.virtualizer,
+  (start, limit) => LibraryController.getContainerSongs(props.id, start, limit),
+);
+
 const reloadCounter = ref(0);
 useEmitterOn("reload", () => reloadCounter.value++);
-watch(
-  () => props.id,
-  () => reloadCounter.value++,
-);
 
 const loadingContainer = ref(true);
 const container = computedAsync<SongContainer | null>(
@@ -171,99 +191,12 @@ const container = computedAsync<SongContainer | null>(
 
 const primaryImage = useVibrantColor(computed(() => container.value?.primaryImage.full));
 
-const songsPerPage = 15;
-const songs = ref<(Song | undefined)[]>([]);
-const songTotal = ref<number>();
-const requestedPages = new Set<number>();
-
-function resetSongs() {
-  requestedPages.clear();
-  songs.value = [];
-  songTotal.value = undefined;
-}
-
 watch(reloadCounter, () => {
   selectedSongIndices.clear();
   resetSongs();
-  loadVisiblePages();
 });
 
-async function loadPage(page: number) {
-  if (requestedPages.has(page)) return;
-  requestedPages.add(page);
-
-  const generation = reloadCounter.value;
-  try {
-    const { page: items, total } = await LibraryController.getContainerSongs(
-      props.id,
-      page * songsPerPage,
-      songsPerPage,
-    );
-    if (generation != reloadCounter.value) return;
-
-    songTotal.value = total;
-    songs.value.length = total;
-    for (let i = 0; i < items.length; i++) {
-      songs.value[page * songsPerPage + i] = items[i];
-    }
-  } catch (e) {
-    if (generation == reloadCounter.value) requestedPages.delete(page);
-    throw e;
-  }
-}
-
 const songCount = computed(() => songTotal.value ?? container.value?.songCount ?? 15);
-
-const scrollerEl = useTemplateRef("scroller");
-const rowsEl = useTemplateRef("rows");
-
-// Distance from the top of the scroll container to the first row, since the header scrolls along with the list
-const scrollMargin = ref(0);
-function updateScrollMargin() {
-  if (!scrollerEl.value || !rowsEl.value) return;
-
-  scrollMargin.value =
-    rowsEl.value.getBoundingClientRect().top -
-    scrollerEl.value.getBoundingClientRect().top +
-    scrollerEl.value.scrollTop;
-}
-useResizeObserver(scrollerEl, updateScrollMargin);
-useResizeObserver(() => scrollerEl.value?.firstElementChild as HTMLElement | undefined, updateScrollMargin);
-
-const virtualizer = useVirtualizer(
-  computed(() => ({
-    count: songCount.value,
-    getScrollElement: () => scrollerEl.value,
-    estimateSize: () => 56,
-    overscan: 10,
-    scrollMargin: scrollMargin.value,
-  })),
-);
-
-function loadVisiblePages() {
-  const items = virtualizer.value.getVirtualIndexes();
-  if (!items.length) {
-    loadPage(0);
-    return;
-  }
-
-  const firstVisiblePage = Math.floor(items[0] / songsPerPage);
-  const lastVisiblePage = Math.floor(items[items.length - 1] / songsPerPage);
-
-  for (let page = firstVisiblePage; page <= lastVisiblePage; page++) {
-    loadPage(page);
-  }
-}
-
-const loadVisiblePagesDebounced = useDebounceFn(loadVisiblePages, 100);
-watch(
-  () => {
-    const items = virtualizer.value.getVirtualIndexes();
-    return items.length ? `${items[0]}-${items[items.length - 1]}` : "";
-  },
-  () => (requestedPages.size == 0 ? loadVisiblePages() : loadVisiblePagesDebounced()),
-  { immediate: true },
-);
 
 const showAlbumCovers = computed(() => container.value && !isAlbum(container.value));
 

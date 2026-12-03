@@ -8,7 +8,7 @@
     <div v-else class="ms-8 mb-3 h-8 w-50 animate-pulse rounded-md bg-white/30" />
 
     <div class="flex w-full min-w-0 scrollbar-none px-5" :class="[section ? 'overflow-x-auto' : 'overflow-x-hidden']">
-      <ItemCard v-for="item in items" class="shrink-0 w-48" :item="item" :is-loading="isVisible" />
+      <ItemCard v-for="item in items" class="w-48 shrink-0" :item="item" :is-loading="isVisible" />
     </div>
   </section>
 </template>

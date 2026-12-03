@@ -73,15 +73,19 @@
           <div class="mb-3 flex items-end">
             <h2 class="text-2xl font-bold">Discography</h2>
 
-            <a
+            <router-link
               v-if="shownAlbums.length < (albums?.total ?? 0)"
-              href="#"
+              :to="{ name: 'artistAlbums', params: { id: artist.id } }"
               class="ms-auto text-sm font-bold text-white/75 hover:underline"
-              >Show all</a
             >
+              Show all
+            </router-link>
           </div>
 
-          <div class="-mx-3 grid" :style="{ gridTemplateColumns: `repeat(${shownAlbums.length}, minmax(150px, 196px))` }">
+          <div
+            class="-mx-3 grid"
+            :style="{ gridTemplateColumns: `repeat(${shownAlbums.length}, minmax(150px, 196px))` }"
+          >
             <ItemCard v-for="album in shownAlbums" :item="album" :is-loading="albums == null" />
           </div>
         </section>
@@ -117,10 +121,21 @@ const {
   isLoading,
   execute: reloadArtist,
 } = useAsyncState(() => LibraryController.getArtist(route.params.id), null);
+
 const { state: featuredSongs, execute: reloadFeatured } = useAsyncState(
   () => LibraryController.getMostPlayedArtistSongs(route.params.id, 10),
   null,
 );
+const { state: albums, execute: reloadAlbums } = useAsyncState(
+  () => LibraryController.getArtistAlbums(route.params.id, 0, maxAlbums),
+  null,
+);
+useEmitterOn("reload", () => {
+  reloadArtist();
+  reloadFeatured();
+  reloadAlbums();
+});
+
 const primaryImage = useVibrantColor(computed(() => artist.value?.primaryImage.full));
 
 const containerEl = useTemplateRef("container");
@@ -134,16 +149,10 @@ watch(nameBigEl, (el) => {
     });
   }
 });
-onBeforeUnmount(() => {
-  if (fitter) fitter.unsubscribe();
-});
+onBeforeUnmount(() => fitter?.unsubscribe());
 useResizeObserver(containerEl, () => fitter?.fit());
 
 const maxAlbums = 10;
-const { state: albums, execute: reloadAlbums } = useAsyncState(
-  () => LibraryController.getArtistAlbums(route.params.id, 0, maxAlbums),
-  null,
-);
 
 const contentContainerSize = useElementSize(useTemplateRef("contentContainer"));
 
@@ -153,12 +162,6 @@ const shownAlbums = computed(() => {
 
   const count = Math.min(items.length, Math.ceil(contentContainerSize.width.value / albumCardWidthPx));
   return items.slice(0, count);
-});
-
-useEmitterOn("reload", () => {
-  reloadArtist();
-  reloadFeatured();
-  reloadAlbums();
 });
 
 function playSong(song: Song) {

@@ -85,3 +85,13 @@
 @utility text-brand {
   color: var(--brand-fg, white);
 }
+
+.scrollbar-fade-enter-active,
+.scrollbar-fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.scrollbar-fade-enter-from,
+.scrollbar-fade-leave-to {
+  opacity: 0;
+}
