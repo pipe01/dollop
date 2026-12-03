@@ -7,6 +7,15 @@ namespace Dollop.API;
 /// <param name="Format">The format of the audio data.</param>
 public record AudioStream(Stream DataStream, AudioFormat Format);
 
+public enum SidebarQuerySortOrder
+{
+    Recents,
+    RecentlyAdded,
+    Alphabetical,
+}
+
+public record SidebarQueryOptions(SidebarQuerySortOrder SortOrder, string? Query, LibraryItemKind? OnlyKind);
+
 /// <summary>
 /// Represents a provider for a music library, e.g. a local file system or a cloud service like Jellyfin.
 /// </summary>
@@ -157,6 +166,8 @@ public interface ILibraryProvider
     /// <param name="artistId">The ID of the artist to get the most played songs for.</param>
     /// <param name="limit">The maximum number of songs to return.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
-    /// <returns>A collection of the most played songs by the artist, along with the number of times it has been played.</returns>
+    /// <returns>A collection of the most played songs by the artist, along with the number of times each has been played.</returns>
     Task<IReadOnlyCollection<SongWithPlayCount>> GetMostPlayedArtistSongs(string artistId, int limit, CancellationToken cancellationToken = default);
+
+    Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken);
 }

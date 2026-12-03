@@ -1,18 +1,13 @@
 import { emitter, type Severity } from "./events";
 import { type RouteLocationRaw, useRouter } from "vue-router";
 import { type MaybeRefOrGetter, onUnmounted, ref, type Ref, toValue, watch } from "vue";
-import { LibraryController, type Album, type Song, type Playlist } from "./rpc.generated";
+import { LibraryController, type Album, type Song, type Playlist, type Artist } from "./rpc.generated";
 import type { Emitter, EventType, Handler } from "mitt";
 import type { Virtualizer } from "@tanstack/vue-virtual";
 import { useDebounceFn } from "@vueuse/core";
 
-export type LibraryItem = Album | Playlist | Song;
+export type LibraryItem = Album | Playlist | Song | Artist;
 export type SongContainer = Album | Playlist;
-
-export enum ItemKind {
-  Album,
-  Playlist,
-}
 
 export function formatDuration(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -43,6 +38,10 @@ export function isPlaylist(item: LibraryItem): item is Playlist {
 
 export function isSong(item: LibraryItem): item is Song {
   return "mbTrackID" in item;
+}
+
+export function isArtist(item: LibraryItem): item is Artist {
+  return "mbArtistID" in item;
 }
 
 let isReloading = false;
@@ -98,6 +97,7 @@ export function linkToItem(item: LibraryItem): RouteLocationRaw {
   if (isAlbum(item)) return { name: "album", params: { id: item.id } };
   if (isSong(item)) return { name: "album", params: { id: item.albumID } }; // TODO: link to album with song selected
   if (isPlaylist(item)) return { name: "playlist", params: { id: item.id } };
+  if (isArtist(item)) return { name: "artist", params: { id: item.id } };
 
   throw new Error(`Unknown item type: ${JSON.stringify(item)}`);
 }

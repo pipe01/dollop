@@ -339,4 +339,9 @@ internal class FakeLibraryProvider : ILibraryProvider
             .Take(Math.Max(limit, 0))
             .Select(i => new SongWithPlayCount(Songs[i], PlayCounts[i]))];
     }
+
+    public Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken)
+    {
+        throw new NotImplementedException();
+    }
 }

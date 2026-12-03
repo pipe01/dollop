@@ -27,14 +27,14 @@
       New playlist
     </ContextMenuItem>
 
-    <SongContainerList :kind="ItemKind.Playlist" :item-height="40" :search-query="searchQuery">
+    <SongContainerList :kind="LibraryItemKind.Playlist" :item-height="40" :search-query="searchQuery">
       <template v-slot="{ item }">
         <ContextMenuItem
           v-if="item"
           class="truncate p-2.5 ps-3 outline-none data-highlighted:bg-white/10"
           @select="$emit('picked', item as Playlist)"
         >
-          <MatchHighlighter :text="item.title" :query="searchQuery" />
+          <MatchHighlighter :text="(item as Playlist).title" :query="searchQuery" />
         </ContextMenuItem>
         <ContextMenuLabel v-else class="m-3 h-3 w-1/2 animate-pulse rounded-sm bg-white/30" />
       </template>
@@ -49,8 +49,7 @@ import { Plus, Search, X } from "@boxicons/vue";
 
 import SongContainerList from "../SongContainerList.vue";
 import MatchHighlighter from "../MatchHighlighter.ts";
-import { ItemKind } from "@/utils.ts";
-import type { Playlist } from "@/rpc.generated.ts";
+import { LibraryItemKind, type Playlist } from "@/rpc.generated.ts";
 
 defineEmits<{
   (ev: "picked", playlist: Playlist): void;

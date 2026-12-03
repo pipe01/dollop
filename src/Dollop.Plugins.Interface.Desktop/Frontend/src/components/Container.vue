@@ -1,7 +1,7 @@
 <template>
   <div v-if="!loadingContainer && !container" class="flex h-full flex-col items-center justify-center">
     <AlertCircle size="xl" />
-    <h1 class="mt-6 text-3xl font-bold">Couldn't find that {{ ItemKind[props.kind].toLocaleLowerCase() }}</h1>
+    <h1 class="mt-6 text-3xl font-bold">Couldn't find that {{ LibraryItemKind[props.kind].toLocaleLowerCase() }}</h1>
     <h2 class="mt-2">Search for something else?</h2>
   </div>
   <ScrollingContainer>
@@ -125,7 +125,7 @@ import { hslToCSS, useVibrantColor } from "@/vibrant";
 import { computedAsync, onClickOutside, useMagicKeys, whenever } from "@vueuse/core";
 import { AlertCircle, Clock, DotsHorizontalRounded } from "@boxicons/vue";
 import { useRouter } from "vue-router";
-import { ScrollAreaRoot, ScrollAreaViewport, ScrollAreaVirtualizer } from "reka-ui";
+import { ScrollAreaVirtualizer } from "reka-ui";
 import type { ComponentExposed } from "vue-component-type-helpers";
 
 import PlaylistEditDialog from "@/components/PlaylistEditDialog.vue";
@@ -133,20 +133,19 @@ import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
 import { targetFor } from "@/components/contextMenu/entries";
 import type { MenuTarget } from "@/components/contextMenu/types";
 
-import { formatDuration, isAlbum, ItemKind, reloadLibrary, useVirtualizedPages, type SongContainer } from "@/utils";
+import { formatDuration, isAlbum, reloadLibrary, useVirtualizedPages, type SongContainer } from "@/utils";
 import { useAppStore } from "@/state/app";
 import { emitter, useEmitterOn } from "@/events";
 import FallbackImage from "@/components/FallbackImage.vue";
-import { LibraryController, PlayerController, type Song } from "@/rpc.generated";
+import { LibraryController, LibraryItemKind, PlayerController, type Song } from "@/rpc.generated";
 import ArtistNameList from "@/components/ArtistNameList.vue";
 import ContainerListItem from "@/components/items/ContainerListItem.vue";
 import BrandedPlayButton from "@/components/BrandedPlayButton.vue";
-import Scrollbar from "./Scrollbar.vue";
 import ScrollingContainer from "./ScrollingContainer.vue";
 
 const props = defineProps<{
   id: string;
-  kind: ItemKind;
+  kind: LibraryItemKind;
 }>();
 
 const router = useRouter();
@@ -167,9 +166,9 @@ const container = computedAsync<SongContainer | null>(
     reloadCounter.value;
 
     switch (props.kind) {
-      case ItemKind.Album:
+      case LibraryItemKind.Album:
         return LibraryController.getAlbum(props.id);
-      case ItemKind.Playlist:
+      case LibraryItemKind.Playlist:
         return LibraryController.getPlaylist(props.id);
       default:
         throw "Invalid";

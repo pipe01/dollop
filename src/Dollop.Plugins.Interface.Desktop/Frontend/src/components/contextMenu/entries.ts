@@ -1,7 +1,7 @@
 import { Copy, Disc, Link, ListPlus, MinusCircle, Play, Share, Trash, User } from "@boxicons/vue";
 
 import { router } from "@/router";
-import { isAlbum, isPlaylist, isSong, linkToItem, type LibraryItem } from "@/utils";
+import { isAlbum, isArtist, isPlaylist, isSong, linkToItem, type LibraryItem } from "@/utils";
 import type { ShortArtist } from "@/rpc.generated";
 import AddToPlaylistSub from "./AddToPlaylistSub.vue";
 import { deletePlaylist, enqueueSongs, playContainer, removeSongsFromPlaylist } from "./operations";
@@ -149,5 +149,6 @@ export function entriesFor(target: MenuTarget): MenuEntry[] {
 export function targetFor(item: LibraryItem): MenuTarget {
   if (isSong(item)) return { kind: "songs", songs: [item] };
   if (isAlbum(item)) return { kind: "album", album: item };
+  if (isArtist(item)) return { kind: "artist", artist: item };
   return { kind: "playlist", playlist: item };
 }

@@ -44,4 +44,7 @@ internal class LibraryController(ILibrary Library) : IController
 
     public Task<IReadOnlyCollection<SongWithPlayCount>> GetMostPlayedArtistSongs(string artistId, int limit, CancellationToken cancellationToken = default)
         => Library.Provider!.GetMostPlayedArtistSongs(artistId, limit, cancellationToken);
+
+    public Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken)
+        => Library.Provider!.GetSidebarItems(options, offset, limit, cancellationToken);
 }

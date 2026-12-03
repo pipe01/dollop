@@ -16,7 +16,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
     private static readonly ItemFields[] SongFields = [ItemFields.ProviderIds];
     private static readonly ItemFields[] PlaylistFields = [ItemFields.ChildCount];
     private static readonly ItemFields[] ArtistFields = [ItemFields.ProviderIds];
-    private static readonly ItemFields[] LibraryItemFields = [.. AlbumFields.Union(SongFields).Union(PlaylistFields)];
+    private static readonly ItemFields[] LibraryItemFields = [.. AlbumFields.Union(SongFields).Union(PlaylistFields).Union(ArtistFields)];
 
     private async Task<PageWithTotal<T>> GetPageAsync<T>(string what, int offset, int limit, Action<ItemsRequestBuilder.ItemsRequestBuilderGetQueryParameters> cfg, Func<BaseItemDto, T> parse, CancellationToken cancellationToken = default)
     {
@@ -330,6 +330,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             BaseItemDto_Type.MusicAlbum => ParseAlbum(item),
             BaseItemDto_Type.Audio => ParseSong(item),
             BaseItemDto_Type.Playlist => ParsePlaylist(item),
+            BaseItemDto_Type.MusicArtist => ParseArtist(item),
             _ => throw new ArgumentException($"Unknown library item type: {item.Type}", nameof(item))
         };
     }
@@ -347,5 +348,49 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         }, cancellationToken);
 
         return result?.Items?.Select(i => new SongWithPlayCount(ParseSong(i), i.UserData?.PlayCount ?? 0)).ToArray() ?? [];
+    }
+
+    public Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken)
+    {
+        return GetPageAsync("sidebar items", offset, limit, c =>
+        {
+            c.IncludeItemTypes = options.OnlyKind is { } kind
+                ? [TranslateKind(kind)]
+                : [BaseItemKind.MusicAlbum, BaseItemKind.Playlist, BaseItemKind.MusicArtist];
+            c.Fields = LibraryItemFields;
+            c.StartIndex = offset;
+            c.Limit = limit;
+            c.SearchTerm = options.Query;
+
+            switch (options.SortOrder)
+            {
+                case SidebarQuerySortOrder.Recents:
+                    c.SortBy = [ItemSortBy.DatePlayed, ItemSortBy.SortName];
+                    c.SortOrder = [SortOrder.Descending, SortOrder.Ascending];
+                    break;
+
+                case SidebarQuerySortOrder.RecentlyAdded:
+                    c.SortBy = [ItemSortBy.DateCreated, ItemSortBy.SortName];
+                    c.SortOrder = [SortOrder.Descending, SortOrder.Ascending];
+                    break;
+
+                case SidebarQuerySortOrder.Alphabetical:
+                    c.SortBy = [ItemSortBy.SortName];
+                    c.SortOrder = [SortOrder.Ascending];
+                    break;
+            }
+        }, ParseLibraryItem, cancellationToken);
+    }
+
+    private static BaseItemKind TranslateKind(LibraryItemKind kind)
+    {
+        return kind switch
+        {
+            LibraryItemKind.Album => BaseItemKind.MusicAlbum,
+            LibraryItemKind.Song => BaseItemKind.Audio,
+            LibraryItemKind.Playlist => BaseItemKind.Playlist,
+            LibraryItemKind.Artist => BaseItemKind.MusicArtist,
+            _ => throw new ArgumentException($"Unknown library item kind: {kind}", nameof(kind))
+        };
     }
 }

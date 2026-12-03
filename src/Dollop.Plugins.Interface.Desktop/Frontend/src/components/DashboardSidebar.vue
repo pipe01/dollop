@@ -3,21 +3,25 @@
     <div class="mb-2 px-2">
       <h1 class="mt-2 mb-5 font-bold text-white">Your Library</h1>
 
-      <div class="mb-1 flex gap-2">
+      <!-- TODO: hide scrollbar and add buttons to scroll -->
+      <div class="mb-1 flex gap-2 overflow-x-auto">
         <button
-          class="cursor-pointer rounded-full bg-neutral-800 px-3 py-1 text-sm transition-colors duration-100 hover:bg-neutral-700/70 data-[active=true]:bg-white data-[active=true]:text-black"
-          :data-active="currentTab == 'Albums'"
-          @click="currentTab = 'Albums'"
+          v-if="currentTab !== undefined"
+          class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-800 transition-colors duration-100 hover:bg-neutral-700/70 data-[active=true]:bg-white data-[active=true]:text-black"
+          @click="currentTab = undefined"
         >
-          Albums
+          <X :width="19" class="text-white/70" />
         </button>
-        <button
-          class="cursor-pointer rounded-full bg-neutral-800 px-3 py-1 text-sm transition-colors duration-100 hover:bg-neutral-700/70 data-[active=true]:bg-white data-[active=true]:text-black"
-          :data-active="currentTab == 'Playlists'"
-          @click="currentTab = 'Playlists'"
-        >
-          Playlists
-        </button>
+        <template v-for="{ kind, name } in tabs">
+          <button
+            v-if="currentTab === undefined || currentTab == kind"
+            class="cursor-pointer rounded-full bg-neutral-800 px-3 py-1.5 text-sm transition-colors duration-100 hover:bg-neutral-700/70 data-[active=true]:bg-white data-[active=true]:text-black"
+            :data-active="currentTab == kind"
+            @click="currentTab = kind"
+          >
+            {{ name }}
+          </button>
+        </template>
       </div>
     </div>
 
@@ -27,14 +31,14 @@
 
     <SongContainerList
       :key="currentTab"
-      :kind="tabToKind[currentTab]"
+      :kind="currentTab"
       :item-height="64"
       :search-query="searchQuery"
       data-testid="sidebar-albums"
     >
       <template v-slot="{ item, index, searchQuery, isLoading }">
         <ItemContextMenu v-if="item" :target="targetFor(item)">
-          <router-link :to="{ name: currentTab == 'Albums' ? 'album' : 'playlist', params: { id: item.id } }">
+          <router-link :to="linkToItem(item)">
             <MediumListItem :item="item" :search-query="searchQuery" />
           </router-link>
         </ItemContextMenu>
@@ -66,20 +70,21 @@ import { ref } from "vue";
 import SongContainerList from "./SongContainerList.vue";
 import SmallSearchBox from "@/components/SmallSearchBox.vue";
 
-import { ItemKind } from "@/utils";
+import { linkToItem } from "@/utils";
 
 import ItemContextMenu from "./contextMenu/ItemContextMenu.vue";
 import { targetFor } from "./contextMenu/entries";
 import MediumListItem from "./items/MediumListItem.vue";
+import { LibraryItemKind } from "@/rpc.generated.ts";
+import { X } from "@boxicons/vue";
 
-type Tab = "Albums" | "Playlists";
+const tabs = [
+  { kind: LibraryItemKind.Playlist, name: "Playlist" },
+  { kind: LibraryItemKind.Artist, name: "Artists" },
+  { kind: LibraryItemKind.Album, name: "Albums" },
+];
 
-const currentTab = ref<Tab>("Albums");
-
-const tabToKind: Record<Tab, ItemKind> = {
-  Albums: ItemKind.Album,
-  Playlists: ItemKind.Playlist,
-};
+const currentTab = ref<LibraryItemKind>();
 
 const searchQuery = ref<string>();
 </script>

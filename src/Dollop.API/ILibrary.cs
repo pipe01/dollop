@@ -117,4 +117,6 @@ public interface ILibrary
     /// <param name="ids">The IDs of the playlists to delete.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default);
+
+    Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken);
 }

@@ -24,11 +24,16 @@
             </div>
           </div>
 
-          <span class="truncate font-medium hover:underline" :title="item.title">{{ item.title }}</span>
-          <span class="truncate text-sm text-white/75">
-            <ArtistNameList v-if="isAlbum(item) || isSong(item)" :artists="item.artists" />
-            <span v-else>Playlist</span>
-          </span>
+          <template v-if="isArtist(item)">
+            <span class="truncate font-medium hover:underline" :title="item.name">{{ item.name }}</span>
+          </template>
+          <template v-else>
+            <span class="truncate font-medium hover:underline" :title="item.title">{{ item.title }}</span>
+            <span class="truncate text-sm text-white/75">
+              <ArtistNameList v-if="isAlbum(item) || isSong(item)" :artists="item.artists" />
+              <span v-else>Playlist</span>
+            </span>
+          </template>
         </div>
       </template>
       <template v-else>
@@ -43,7 +48,7 @@
 
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
-import { isAlbum, isSong, linkToItem, type LibraryItem } from "@/utils";
+import { isAlbum, isArtist, isSong, linkToItem, type LibraryItem } from "@/utils";
 import { PlayerController } from "@/rpc.generated";
 import FallbackImage from "../FallbackImage.vue";
 import ArtistNameList from "../ArtistNameList.vue";

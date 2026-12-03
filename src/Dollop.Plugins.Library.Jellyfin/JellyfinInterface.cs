@@ -1,5 +1,7 @@
 using System.Reactive.Linq;
 using Dollop.API;
+using Jellyfin.Sdk;
+using Jellyfin.Sdk.Generated.Models;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -50,7 +52,10 @@ class JellyfinInterface(IPlayer Player, ILibrary Library, ILogger<JellyfinInterf
                         await client.Sessions.Playing.Stopped.PostAsync(new() { ItemId = Guid.Parse(oldState.Song!.Id) }, cancellationToken: ct);
 
                     if (send_start)
+                    {
                         await client.Sessions.Playing.PostAsync(new() { ItemId = Guid.Parse(newState.Song!.Id) }, cancellationToken: ct);
+                        await MarkContainersPlayed(client, newState, ct);
+                    }
 
                     if (send_progress)
                     {
@@ -73,6 +78,38 @@ class JellyfinInterface(IPlayer Player, ILibrary Library, ILogger<JellyfinInterf
             .Subscribe();
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Jellyfin only tracks the last played date for the song itself, not for the album, playlist or artist
+    /// it was played from. Set it explicitly on those so the "Recents" sidebar sort works.
+    /// </summary>
+    private async Task MarkContainersPlayed(JellyfinApiClient client, PlayerState state, CancellationToken ct)
+    {
+        var ids = new HashSet<Guid>();
+
+        if (Guid.TryParse(state.ContextID, out var contextId))
+            ids.Add(contextId);
+
+        foreach (var artist in state.Song!.Artists)
+        {
+            if (Guid.TryParse(artist.Id, out var artistId))
+                ids.Add(artistId);
+        }
+
+        var now = DateTimeOffset.UtcNow;
+
+        foreach (var id in ids)
+        {
+            try
+            {
+                await client.UserItems[id].UserData.PostAsync(new UpdateUserItemDataDto { LastPlayedDate = now }, cancellationToken: ct);
+            }
+            catch (Exception e) when (e is not TaskCanceledException)
+            {
+                Logger.LogWarning(e, "Failed to update last played date for item {ItemId}", id);
+            }
+        }
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)

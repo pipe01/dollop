@@ -150,6 +150,26 @@ export type SongWithPlayCount = {
   song: Song;
   playCount: number;
 }
+export enum SidebarQuerySortOrder {
+  Recents = 0,
+  RecentlyAdded = 1,
+  Alphabetical = 2,
+}
+export enum LibraryItemKind {
+  Album = 0,
+  Song = 1,
+  Playlist = 2,
+  Artist = 3,
+}
+export type SidebarQueryOptions = {
+  sortOrder: SidebarQuerySortOrder;
+  query?: string;
+  onlyKind?: (LibraryItemKind | null);
+}
+export type PageWithTotal_LibraryItem = {
+  page: (Album | Song | Playlist | Artist)[];
+  total: number;
+}
 export const LibraryController = {
   reload({abort}: {abort?: AbortSignal} = {}) {
     return call<void>("LibraryController", "Reload", [], abort);
@@ -188,10 +208,13 @@ export const LibraryController = {
     return call<HomeScreenSection[]>("LibraryController", "GetHomeScreenSections", []);
   },
   getHomeScreenSectionItems(sectionId: string,limit: number,) {
-    return call<(Album | Song | Playlist)[]>("LibraryController", "GetHomeScreenSectionItems", [sectionId,limit]);
+    return call<(Album | Song | Playlist | Artist)[]>("LibraryController", "GetHomeScreenSectionItems", [sectionId,limit]);
   },
   getMostPlayedArtistSongs(artistId: string,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<SongWithPlayCount[]>("LibraryController", "GetMostPlayedArtistSongs", [artistId,limit], abort);
+  },
+  getSidebarItems(options: SidebarQueryOptions,offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
+    return call<PageWithTotal_LibraryItem>("LibraryController", "GetSidebarItems", [options,offset,limit], abort);
   },
   events: mitt<{
     Loaded: boolean,

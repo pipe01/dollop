@@ -75,7 +75,15 @@ public record PlaylistItem(Song Song, string ItemID);
 /// <summary>
 /// Represents a library item, which can be an album, song, or playlist.
 /// </summary>
-public readonly union LibraryItem(Album, Song, Playlist);
+public readonly union LibraryItem(Album, Song, Playlist, Artist);
+
+public enum LibraryItemKind
+{
+    Album,
+    Song,
+    Playlist,
+    Artist,
+}
 
 /// <summary>
 /// Represents a page of items along with the total number of items available.

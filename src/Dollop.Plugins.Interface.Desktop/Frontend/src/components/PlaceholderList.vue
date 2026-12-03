@@ -1,5 +1,5 @@
 <template>
-  <slot v-if="items.length == 0 && query && false" name="empty" />
+  <slot v-if="items.length == 0 && query" name="empty" />
   <ScrollAreaRoot v-else class="min-h-0 min-w-0" :scroll-hide-delay="800">
     <ScrollAreaViewport ref="viewport" :class="orientation == 'vertical' ? 'absolute inset-0 pe-2' : 'relative w-full'">
       <ScrollAreaVirtualizer
@@ -31,7 +31,6 @@ const props = defineProps<{
   itemSize: number;
   items: (T | undefined)[];
   orientation: "vertical" | "horizontal";
-  filter?: (item: T, query?: TQuery) => boolean;
   query?: TQuery;
   hideScrollbar?: boolean;
 }>();
@@ -42,14 +41,6 @@ const emit = defineEmits<{
 
 const virtualizer = useTemplateRef("virtualizer");
 const viewport = useTemplateRef("viewport");
-
-// useVirtualizedPages(() => virtualizer.value?.virtualizer, async (start, limit) => {
-
-// })
-
-// const filteredItems = computed(() =>
-//   props.filter ? props.items.filter((i) => i && props.filter!(i, props.query)) : props.items,
-// );
 
 const perPage = 30;
 const requestedPages = new Set<number>();

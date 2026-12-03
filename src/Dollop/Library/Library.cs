@@ -118,4 +118,7 @@ internal class Library : ILibrary
 
         await ProviderOrThrow.DeletePlaylists(ids, cancellationToken);
     }
+
+    public Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken)
+        => ProviderOrThrow.GetSidebarItems(options, offset, limit, cancellationToken);
 }
