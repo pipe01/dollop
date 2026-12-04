@@ -19,11 +19,13 @@
       </p>
       <p class="truncate text-sm text-white/75">
         <template v-if="isArtist(item)">Artist</template>
-        <MatchHighlighter
-          v-else
-          :text="'artists' in item ? item.artists.map((a) => a.name).join(', ') : 'Playlist'"
-          :query="searchQuery"
-        />
+        <span v-else>
+          <template v-if="isAlbum(item)">Album • </template>
+          <MatchHighlighter
+            :text="'artists' in item ? item.artists.map((a) => a.name).join(', ') : 'Playlist'"
+            :query="searchQuery"
+          />
+        </span>
       </p>
     </div>
   </div>
@@ -38,7 +40,7 @@ import { useAppStore } from "@/state/app";
 import MatchHighlighter from "../MatchHighlighter";
 
 import FallbackImage from "../FallbackImage.vue";
-import { isArtist, isSong } from "@/utils.ts";
+import { isAlbum, isArtist, isSong } from "@/utils.ts";
 
 const props = defineProps<{
   item: Playlist | Album | Song | Artist;
