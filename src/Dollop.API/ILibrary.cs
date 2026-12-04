@@ -105,13 +105,6 @@ public interface ILibrary
     Task<PageWithTotal<Song>> GetContainerSongs(string containerID, int offset, int limit, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the items in a playlist, where each item represents a song in a given position within the playlist.
-    /// </summary>
-    /// <param name="playlistID">The ID of the playlist to get items from.</param>
-    /// <param name="cancellationToken">The cancellation token to use.</param>
-    Task<IReadOnlyList<PlaylistItem>> GetPlaylistItems(string playlistID, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Deletes the playlists with the given IDs from the library. This will remove them from the cache and also delete them from the provider.
     /// </summary>
     /// <param name="ids">The IDs of the playlists to delete.</param>

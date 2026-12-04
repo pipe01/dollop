@@ -149,17 +149,21 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         }, ParseSong, cancellationToken);
     }
 
-    public Task<PageWithTotal<PlaylistItem>> GetPlaylistItems(string playlistID, int offset, int limit, CancellationToken cancellationToken = default)
+    public async Task<PageWithTotal<PlaylistItem>> GetPlaylistItems(string playlistID, int offset, int limit, CancellationToken cancellationToken = default)
     {
-        return GetPageAsync($"playlist {playlistID} items", offset, limit, c =>
+        var results = await Client.Playlists[Guid.Parse(playlistID)].Items.GetAsync(r =>
         {
-            c.IncludeItemTypes = [BaseItemKind.Audio];
-            c.Fields = PlaylistFields;
-            c.ParentId = Guid.Parse(playlistID);
-        }, item => new PlaylistItem(
+            r.QueryParameters.Fields = SongFields;
+            r.QueryParameters.StartIndex = offset;
+            r.QueryParameters.Limit = limit;
+        }, cancellationToken);
+
+        var items = results?.Items?.Select(item => new PlaylistItem(
             Song: ParseSong(item),
             ItemID: item.PlaylistItemId!
-        ), cancellationToken);
+        )).ToArray() ?? [];
+
+        return new(items, results?.TotalRecordCount ?? items.Length);
     }
 
     private Task DeleteItems(IEnumerable<string> ids, CancellationToken cancellationToken = default)
@@ -168,6 +172,43 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
     }
 
     public Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default) => DeleteItems(ids, cancellationToken);
+
+    public async Task<string> CreatePlaylist(string name, IEnumerable<string> initialSongs, CancellationToken cancellationToken = default)
+    {
+        var result = await Client.Playlists.PostAsync(new()
+        {
+            Ids = [.. initialSongs.Select(id => Guid.Parse(id) as Guid?)],
+            MediaType = CreatePlaylistDto_MediaType.Audio,
+            Name = name,
+        }, cancellationToken: cancellationToken) ?? throw new InvalidOperationException("Failed to create playlist");
+        return result.Id!;
+    }
+
+    public async Task MovePlaylistItem(string playlistId, string itemId, int toIndex, CancellationToken cancellationToken = default)
+    {
+        // Note: as of writing this (2026-12-03), Jellyfin properly cannot handle uniquely referring to playlist items
+        // that point to a song that appears multiple times in the playlist.
+
+        await Client.Playlists[Guid.Parse(playlistId)].Items[itemId].Move[toIndex].PostAsync(cancellationToken: cancellationToken);
+    }
+
+    public async Task RemovePlaylistItems(string playlistId, IEnumerable<string> itemIds, CancellationToken cancellationToken = default)
+    {
+        await Client.Playlists[Guid.Parse(playlistId)].Items.DeleteAsync(c =>
+        {
+            c.QueryParameters.EntryIds = [.. itemIds];
+        }, cancellationToken);
+    }
+
+    public async Task AddPlaylistItems(string playlistId, IEnumerable<string> itemIds, CancellationToken cancellationToken = default)
+    {
+        // TODO: Somehow prevent users from adding duplicate items, but there isn't a clean way to detect that with Jellyfin's API AFAICT
+
+        await Client.Playlists[Guid.Parse(playlistId)].Items.PostAsync(c =>
+        {
+            c.QueryParameters.Ids = [.. itemIds.Select(Guid.Parse)];
+        }, cancellationToken);
+    }
 
     public async Task<AudioStream> GetAudioStream(string songID, AudioFormat[]? supportedFormats, CancellationToken cancellationToken = default)
     {

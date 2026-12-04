@@ -107,11 +107,6 @@ internal class Library : ILibrary
     public Task<PageWithTotal<Song>> GetContainerSongs(string containerID, int offset, int limit, CancellationToken cancellationToken = default)
         => ProviderOrThrow.GetContainerSongs(containerID, offset, limit, cancellationToken);
 
-    public Task<IReadOnlyList<PlaylistItem>> GetPlaylistItems(string playlistID, CancellationToken cancellationToken = default)
-    {
-        throw new NotImplementedException();
-    }
-
     public async Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default)
     {
         logger.LogInformation("Deleting playlists {PlaylistIDs}", ids);

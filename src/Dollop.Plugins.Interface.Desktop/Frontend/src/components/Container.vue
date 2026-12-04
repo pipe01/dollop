@@ -4,7 +4,7 @@
     <h1 class="mt-6 text-3xl font-bold">Couldn't find that {{ LibraryItemKind[props.kind].toLocaleLowerCase() }}</h1>
     <h2 class="mt-2">Search for something else?</h2>
   </div>
-  <ScrollingContainer>
+  <ScrollingContainer class="pb-30">
     <div
       class="grid grid-cols-[auto_1fr] gap-4 bg-linear-to-b from-white p-4 pt-20"
       :style="{
@@ -55,7 +55,6 @@
     <div
       class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
       :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.15) }"
-      ref="itemsContainer"
     >
       <div class="mb-6 flex items-stretch gap-5" v-if="container">
         <BrandedPlayButton big @click="startPlaySong(0)" />
@@ -75,7 +74,7 @@
         </div>
       </div>
 
-      <div ref="rows" class="relative min-h-0">
+      <div ref="itemsContainer" class="relative min-h-0">
         <ScrollAreaVirtualizer
           ref="virtualizer"
           :options="songs"
@@ -135,9 +134,9 @@ import type { MenuTarget } from "@/components/contextMenu/types";
 
 import { formatDuration, isAlbum, reloadLibrary, useVirtualizedPages, type SongContainer } from "@/utils";
 import { useAppStore } from "@/state/app";
-import { emitter, useEmitterOn } from "@/events";
+import { useEmitterOn } from "@/events";
 import FallbackImage from "@/components/FallbackImage.vue";
-import { LibraryController, LibraryItemKind, PlayerController, type Song } from "@/rpc.generated";
+import { LibraryController, LibraryItemKind, PlayerController, type PlaylistItem, type Song } from "@/rpc.generated";
 import ArtistNameList from "@/components/ArtistNameList.vue";
 import ContainerListItem from "@/components/items/ContainerListItem.vue";
 import BrandedPlayButton from "@/components/BrandedPlayButton.vue";
@@ -150,12 +149,6 @@ const props = defineProps<{
 
 const router = useRouter();
 const app = useAppStore();
-
-const virtualizerEl = useTemplateRef<ComponentExposed<typeof ScrollAreaVirtualizer>>("virtualizer");
-const { items: songs, reset: resetSongs } = useVirtualizedPages<Song>(
-  () => virtualizerEl.value?.virtualizer,
-  (start, limit) => LibraryController.getContainerSongs(props.id, start, limit),
-);
 
 const reloadCounter = ref(0);
 useEmitterOn("reload", () => reloadCounter.value++);
@@ -178,6 +171,19 @@ const container = computedAsync<SongContainer | null>(
   loadingContainer,
 );
 
+const virtualizerEl = useTemplateRef<ComponentExposed<typeof ScrollAreaVirtualizer>>("virtualizer");
+const { items, reset: resetSongs } = useVirtualizedPages<Song | PlaylistItem>(
+  () => virtualizerEl.value?.virtualizer,
+  (start, limit) =>
+    props.kind === LibraryItemKind.Playlist
+      ? LibraryController.getPlaylistItems(props.id, start, limit)
+      : LibraryController.getContainerSongs(props.id, start, limit),
+);
+
+const songs = computed(() =>
+  props.kind === LibraryItemKind.Playlist ? items.value.map((i) => (i as PlaylistItem)?.song) : (items.value as Song[]),
+);
+
 const primaryImage = useVibrantColor(computed(() => container.value?.primaryImage.full));
 
 watch(reloadCounter, () => {
@@ -193,15 +199,9 @@ function startPlaySong(index: number) {
 
 const itemsContainerEl = useTemplateRef("itemsContainer");
 const selectedSongIndices = reactive(new Set<number>());
-const selectedSongs = computed(() => [...selectedSongIndices].map((i) => songs.value[i]).filter((s): s is Song => !!s));
-const selectedSongIds = computed(() => selectedSongs.value.map((s) => s.id));
-
-function selectIds(ids: string[]) {
-  for (const id of ids) {
-    const index = songs.value.findIndex((s) => s?.id == id);
-    if (index >= 0) selectedSongIndices.add(index);
-  }
-}
+const selectedItems = computed(() =>
+  [...selectedSongIndices].map((i) => items.value[i]).filter((s): s is Song | PlaylistItem => !!s),
+);
 
 onClickOutside(itemsContainerEl, () => selectedSongIndices.clear(), { ignore: ["[data-reka-popper-content-wrapper]"] });
 
@@ -248,21 +248,21 @@ function onItemClicked(e: MouseEvent, index: number) {
 }
 
 function songsTargetFor(index: number): MenuTarget | null {
-  const song = songs.value[index];
-  if (!song) return null;
+  const item = items.value[index];
+  if (!item) return null;
 
   // If we right click a song that's selected, the menu is for the whole selection.
   // Otherwise, it's just for the song that was right clicked.
 
-  const songsToUse = selectedSongIndices.has(index) ? selectedSongs.value : [song];
+  const songsToUse = selectedSongIndices.has(index) ? selectedItems.value : [item];
   return { kind: "songs", songs: songsToUse, source: container.value ?? undefined };
 }
 
-useEmitterOn("removedFromPlaylist", ({ playlist, songs: removed }) => {
+useEmitterOn("removedFromPlaylist", ({ playlist, items: removed }) => {
   if (!container.value || isAlbum(container.value) || playlist.id != container.value.id) return;
 
   container.value = { ...container.value, songCount: container.value.songCount - removed.length };
-  // songs.value = songs.value.filter((s) => !removed.some((r) => r.id == s?.id));
+  items.value = items.value.filter((s) => !removed.some((r) => r.itemID == (s as PlaylistItem)?.itemID));
 
   selectedSongIndices.clear();
 });
@@ -319,13 +319,15 @@ function onDragOver(e: DragEvent, index: number) {
 }
 
 async function onDrop(e: DragEvent) {
-  if (!currentDrag.value) return;
+  if (!currentDrag.value || props.kind != LibraryItemKind.Playlist) return;
   e.preventDefault();
+
+  const playlistItems = items.value as PlaylistItem[];
 
   const selectedIndices = [...selectedSongIndices];
   selectedIndices.sort((a, b) => a - b);
 
-  const selectedIds = [...selectedSongIds.value];
+  const selectedIds = selectedIndices.map((idx) => (items.value[idx] as PlaylistItem)?.itemID);
 
   const startTargetIndex = currentDrag.value.index + (currentDrag.value.side == "bottom" ? 1 : 0);
   console.log(`Moving to ${startTargetIndex}`);
@@ -344,34 +346,24 @@ async function onDrop(e: DragEvent) {
     if (newIndex == index) continue;
     actualMoves++;
 
-    console.log(`Moving index ${index} to ${newIndex}`);
+    const item = playlistItems[index];
 
-    const song = songs.value[index];
-
-    // TODO: move playlist song
-    // await libraryDoPlaylistAction(container.value!.id, {
-    //   MoveSong: [song.playlist_item_id!, newIndex],
-    // });
+    await LibraryController.movePlaylistItem(props.id, item.itemID, newIndex);
 
     for (let j = 0; j < selectedIndices.length; j++) {
       if (selectedIndices[j] > index && selectedIndices[j] < newIndex) {
-        console.log(`  Selection at ${selectedIndices[j]} is in change zone, decrementing`);
+        // Selection is in change zone, decrementing
         selectedIndices[j]--;
       }
     }
 
-    songs.value.splice(index, 1);
-    songs.value.splice(newIndex, 0, song);
+    playlistItems.splice(index, 1);
+    playlistItems.splice(newIndex, 0, item);
   }
 
-  selectIds(selectedIds);
-
-  if (actualMoves > 0) {
-    emitter.emit("toast", {
-      message: `Moved ${actualMoves} item${actualMoves == 1 ? "" : "s"}`,
-      severity: "info",
-      duration: 1000,
-    });
+  for (const id of selectedIds) {
+    const index = items.value.findIndex((i) => (i as PlaylistItem).itemID == id);
+    if (index >= 0) selectedSongIndices.add(index);
   }
 }
 

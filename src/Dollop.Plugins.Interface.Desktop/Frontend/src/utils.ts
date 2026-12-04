@@ -1,7 +1,14 @@
 import { emitter, type Severity } from "./events";
 import { type RouteLocationRaw, useRouter } from "vue-router";
 import { type MaybeRefOrGetter, onUnmounted, ref, type Ref, toValue, watch } from "vue";
-import { LibraryController, type Album, type Song, type Playlist, type Artist } from "./rpc.generated";
+import {
+  LibraryController,
+  type Album,
+  type Song,
+  type Playlist,
+  type Artist,
+  type PlaylistItem,
+} from "./rpc.generated";
 import type { Emitter, EventType, Handler } from "mitt";
 import type { Virtualizer } from "@tanstack/vue-virtual";
 import { useDebounceFn } from "@vueuse/core";
@@ -42,6 +49,10 @@ export function isSong(item: LibraryItem): item is Song {
 
 export function isArtist(item: LibraryItem): item is Artist {
   return "mbArtistID" in item;
+}
+
+export function getSong(item: Song | PlaylistItem): Song {
+  return "itemID" in item ? item.song : item;
 }
 
 let isReloading = false;

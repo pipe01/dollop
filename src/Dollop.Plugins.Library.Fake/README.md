@@ -51,3 +51,11 @@ The sort orders use fake dates, fixed for a given seed and generated with their 
 ## Share URLs
 
 Artists, albums, songs and playlists get a fake share URL like `https://fake.invalid/album/<id>`. It doesn't point anywhere real (`.invalid` is a reserved domain).
+
+## Editing playlists
+
+Playlists can be created, deleted, and have songs added, removed and moved. Changes only live in memory and are lost on restart.
+
+- New playlists get the next playlist ID after the generated ones, and count as added now for the sidebar's "Recently added" order.
+- Songs added after generation get item IDs like `new-<n>`, so the same song can appear in a playlist more than once and each copy can still be moved or removed on its own.
+- Unknown playlist, item or song IDs throw an `ArgumentException`.

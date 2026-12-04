@@ -22,6 +22,14 @@ internal class LibraryController(ILibrary Library) : IController
     public Task<Artist?> GetArtist(string id, CancellationToken cancellationToken = default) => Library.GetArtist(id, cancellationToken);
 
     public Task DeletePlaylists(string[] ids, CancellationToken cancellationToken = default) => Library.DeletePlaylists(ids, cancellationToken);
+    public Task<string> CreatePlaylist(string name, IEnumerable<string> initialSongs, CancellationToken cancellationToken = default)
+        => Library.Provider!.CreatePlaylist(name, initialSongs, cancellationToken);
+    public Task MovePlaylistItem(string playlistId, string itemId, int toIndex, CancellationToken cancellationToken = default)
+        => Library.Provider!.MovePlaylistItem(playlistId, itemId, toIndex, cancellationToken);
+    public Task RemovePlaylistItems(string playlistId, IEnumerable<string> itemIds, CancellationToken cancellationToken = default)
+        => Library.Provider!.RemovePlaylistItems(playlistId, itemIds, cancellationToken);
+    public Task AddPlaylistItems(string playlistId, IEnumerable<string> itemIds, CancellationToken cancellationToken = default)
+        => Library.Provider!.AddPlaylistItems(playlistId, itemIds, cancellationToken);
 
     public Task<PageWithTotal<Album>> GetAlbums(int start, int limit, CancellationToken cancellationToken = default)
         => Library.GetAlbums(start, limit, cancellationToken);
@@ -47,4 +55,7 @@ internal class LibraryController(ILibrary Library) : IController
 
     public Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken)
         => Library.Provider!.GetSidebarItems(options, offset, limit, cancellationToken);
+
+    public Task<PageWithTotal<PlaylistItem>> GetPlaylistItems(string playlistID, int offset, int limit, CancellationToken cancellationToken = default)
+        => Library.Provider!.GetPlaylistItems(playlistID, offset, limit, cancellationToken);
 }

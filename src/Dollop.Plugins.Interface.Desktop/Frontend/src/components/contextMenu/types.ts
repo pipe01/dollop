@@ -1,11 +1,11 @@
 import type { Component } from "vue";
-import type { Album, Artist, Playlist, Song } from "@/rpc.generated";
+import type { Album, Artist, Playlist, PlaylistItem, Song } from "@/rpc.generated";
 import type { SongContainer } from "@/utils";
 
 export type MaybeMenuEntry = MenuEntry | false | null | undefined;
 
 export type MenuTarget =
-  | { kind: "songs"; songs: Song[]; source?: SongContainer }
+  | { kind: "songs"; songs: (Song | PlaylistItem)[]; source?: SongContainer }
   | { kind: "album"; album: Album }
   | { kind: "playlist"; playlist: Playlist }
   | { kind: "artist"; artist: Artist };

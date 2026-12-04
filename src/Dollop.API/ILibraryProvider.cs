@@ -159,6 +159,40 @@ public interface ILibraryProvider
     Task DeletePlaylists(IEnumerable<string> ids, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Creates a new playlist in the library.
+    /// </summary>
+    /// <param name="name">The name of the new playlist.</param>
+    /// <param name="initialSongs">The IDs of the songs to add to the playlist upon creation, in order. May be empty.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The ID of the newly created playlist.</returns>
+    Task<string> CreatePlaylist(string name, IEnumerable<string> initialSongs, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Moves an item within a playlist to a new position.
+    /// </summary>
+    /// <param name="playlistId">The ID of the playlist containing the item.</param>
+    /// <param name="playlistItemId">The ID of the <see cref="PlaylistItem"/> to move, as returned by <see cref="GetPlaylistItems"/>.</param>
+    /// <param name="toIndex">The zero-based index the item should end up at.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    Task MovePlaylistItem(string playlistId, string playlistItemId, int toIndex, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes items from a playlist.
+    /// </summary>
+    /// <param name="playlistId">The ID of the playlist to remove items from.</param>
+    /// <param name="playlistItemId">The IDs of the <see cref="PlaylistItem"/>s to remove, as returned by <see cref="GetPlaylistItems"/>.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    Task RemovePlaylistItems(string playlistId, IEnumerable<string> playlistItemId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Appends songs to the end of a playlist.
+    /// </summary>
+    /// <param name="playlistId">The ID of the playlist to add songs to.</param>
+    /// <param name="songItemIds">The IDs of the songs to add, in order.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    Task AddPlaylistItems(string playlistId, IEnumerable<string> songItemIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets an audio stream for a song.
     /// </summary>
     /// <param name="songID">The ID of the song to get an audio stream for.</param>

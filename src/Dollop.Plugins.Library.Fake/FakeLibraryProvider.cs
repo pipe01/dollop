@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using Dollop.API;
@@ -32,11 +33,16 @@ internal class FakeLibraryProvider : ILibraryProvider
     private readonly Dictionary<string, Artist> ArtistsById;
     private readonly Dictionary<string, Album> AlbumsById;
     private readonly Dictionary<string, Song> SongsById;
-    private readonly Dictionary<string, DateTime> AddedAt = [];
+    // Concurrent because created playlists are added while the sidebar may be reading it
+    private readonly ConcurrentDictionary<string, DateTime> AddedAt = [];
     private readonly Dictionary<string, DateTime> LastPlayedAt = [];
 
     private readonly Lock PlaylistsLock = new();
     private readonly Dictionary<string, (Playlist Playlist, PlaylistItem[] Items)> Playlists = [];
+    /// <summary>Index for the next created playlist's ID, after the generated ones. Guarded by <see cref="PlaylistsLock"/>.</summary>
+    private int NextPlaylistIndex;
+    /// <summary>Counter for item IDs of songs added to playlists after generation. Generated items use "playlist-position" IDs instead.</summary>
+    private long NextItemId;
 
     public FakeLibraryProvider(FakeLibraryOptions options, ILogger logger)
     {
@@ -114,6 +120,7 @@ internal class FakeLibraryProvider : ILibraryProvider
         AlbumsById = Albums.ToDictionary(a => a.Id);
         SongsById = Songs.ToDictionary(s => s.Id);
 
+        NextPlaylistIndex = options.Playlists + options.BigPlaylists;
         GenerateDates(options.Seed);
 
         Logger.LogInformation("Generated fake library with {Artists} artists, {Albums} albums, {Songs} songs and {Playlists} playlists in {Elapsed}ms",
@@ -421,4 +428,79 @@ internal class FakeLibraryProvider : ILibraryProvider
 
         return Page(sorted.Select(i => i.Item).ToArray(), "sidebar items", offset, limit, cancellationToken);
     }
+
+    public async Task<string> CreatePlaylist(string name, IEnumerable<string> initialSongs, CancellationToken cancellationToken = default)
+    {
+        await Latency(cancellationToken);
+        var items = ToNewItems(initialSongs);
+
+        lock (PlaylistsLock)
+        {
+            var index = NextPlaylistIndex++;
+            var playlistId = Id(4, index);
+            var playlist = new Playlist(playlistId, name, 0, 0, null, Image(name, index * 37 % 360, round: false), ShareUrl("playlist", playlistId));
+            Playlists[playlistId] = (WithItemCount(playlist, items), items);
+            AddedAt[playlistId] = DateTime.UtcNow;
+            Logger.LogInformation("Created fake playlist {Name} ({Id}) with {Count} songs", name, playlistId, items.Length);
+            return playlistId;
+        }
+    }
+
+    public async Task MovePlaylistItem(string playlistId, string itemId, int toIndex, CancellationToken cancellationToken = default)
+    {
+        await Latency(cancellationToken);
+        lock (PlaylistsLock)
+        {
+            var (playlist, items) = GetPlaylistOrThrow(playlistId);
+            var from = Array.FindIndex(items, i => i.ItemID == itemId);
+            if (from < 0)
+                throw new ArgumentException($"Playlist {playlistId} has no item {itemId}", nameof(itemId));
+
+            var list = items.ToList();
+            var item = list[from];
+            list.RemoveAt(from);
+            list.Insert(Math.Clamp(toIndex, 0, list.Count), item);
+            Playlists[playlistId] = (playlist, [.. list]);
+        }
+    }
+
+    public async Task RemovePlaylistItems(string playlistId, IEnumerable<string> itemIds, CancellationToken cancellationToken = default)
+    {
+        await Latency(cancellationToken);
+        var toRemove = itemIds.ToHashSet();
+        lock (PlaylistsLock)
+        {
+            var (playlist, items) = GetPlaylistOrThrow(playlistId);
+            PlaylistItem[] remaining = [.. items.Where(i => !toRemove.Contains(i.ItemID))];
+            Playlists[playlistId] = (WithItemCount(playlist, remaining), remaining);
+        }
+    }
+
+    public async Task AddPlaylistItems(string playlistId, IEnumerable<string> itemIds, CancellationToken cancellationToken = default)
+    {
+        await Latency(cancellationToken);
+        var newItems = ToNewItems(itemIds);
+        lock (PlaylistsLock)
+        {
+            var (playlist, items) = GetPlaylistOrThrow(playlistId);
+            PlaylistItem[] all = [.. items, .. newItems];
+            Playlists[playlistId] = (WithItemCount(playlist, all), all);
+        }
+    }
+
+    /// <summary>Must be called while holding <see cref="PlaylistsLock"/>.</summary>
+    private (Playlist Playlist, PlaylistItem[] Items) GetPlaylistOrThrow(string playlistId) =>
+        Playlists.TryGetValue(playlistId, out var p) ? p : throw new ArgumentException($"Unknown playlist ID: {playlistId}", nameof(playlistId));
+
+    private static Playlist WithItemCount(Playlist playlist, PlaylistItem[] items) =>
+        playlist with { SongCount = items.Length, TotalSeconds = items.Length * ToneSeconds };
+
+    /// <summary>Makes playlist items with fresh unique item IDs for the given song IDs.</summary>
+    private PlaylistItem[] ToNewItems(IEnumerable<string> songIds) =>
+    [
+        .. songIds.Select(id => new PlaylistItem(
+            SongsById.TryGetValue(id, out var song) ? song : throw new ArgumentException($"Unknown song ID: {id}", nameof(songIds)),
+            $"new-{Interlocked.Increment(ref NextItemId)}"
+        ))
+    ];
 }

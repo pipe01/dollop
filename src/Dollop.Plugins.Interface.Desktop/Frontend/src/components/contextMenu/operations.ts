@@ -3,7 +3,14 @@ import { h } from "vue";
 import { confirm } from "@/dialogs";
 import { emitter } from "@/events";
 import { reloadLibrary, toast, type SongContainer } from "@/utils";
-import { LibraryController, PlayerController, SongQueueController, type Playlist, type Song } from "@/rpc.generated";
+import {
+  LibraryController,
+  PlayerController,
+  SongQueueController,
+  type Playlist,
+  type PlaylistItem,
+  type Song,
+} from "@/rpc.generated";
 
 export async function playContainer(container: SongContainer) {
   await PlayerController.playSong(container.id, 0);
@@ -20,8 +27,10 @@ export async function enqueueSongs(songs: Song[], { silent = false } = {}) {
 export async function addSongsToPlaylist(playlist: Playlist, songs: Song[]) {
   if (songs.length == 0) return;
 
-  // TODO: add songs to playlist
-  // await libraryDoPlaylistAction(playlist.id, { AddSongs: songs.map((s) => s.id) });
+  await LibraryController.addPlaylistItems(
+    playlist.id,
+    songs.map((s) => s.id),
+  );
 
   toast(`Added to ${playlist.title}`);
 }
@@ -29,29 +38,28 @@ export async function addSongsToPlaylist(playlist: Playlist, songs: Song[]) {
 export async function createPlaylistFromSongs(songs: Song[]) {
   if (songs.length == 0) return;
 
-  // const title = songs[0].title;
-  // TODO: create playlist
-  // const playlist = await libraryCreatePlaylist(
-  //   title,
-  //   songs.map((s) => s.id),
-  // );
+  const title = songs[0].title;
+  const playlistId = await LibraryController.createPlaylist(
+    title,
+    songs.map((s) => s.id),
+  );
 
   // Emit reload event without clearing cache, which will only reload the playlists since the
   // backend clears that cache when creating a playlist
   emitter.emit("reload");
 
-  // toast(`Created ${title}`, "info", { name: "playlist", params: { id: playlist.id } });
+  toast(`Created ${title}`, "info", { name: "playlist", params: { id: playlistId } });
 }
 
-export async function removeSongsFromPlaylist(playlist: Playlist, songs: Song[]) {
-  if (songs.length == 0) return;
+export async function removeSongsFromPlaylist(playlist: Playlist, items: PlaylistItem[]) {
+  if (items.length == 0) return;
 
-  // TODO: remove songs from playlist
-  // await libraryDoPlaylistAction(playlist.id, {
-  //   RemoveSongs: songs.map((s) => s.playlist_item_id!),
-  // });
+  await LibraryController.removePlaylistItems(
+    playlist.id,
+    items.map((i) => i.itemID),
+  );
 
-  emitter.emit("removedFromPlaylist", { playlist, songs });
+  emitter.emit("removedFromPlaylist", { playlist, items });
 }
 
 export async function deletePlaylist(playlist: Playlist) {

@@ -1,8 +1,8 @@
 import { Copy, Disc, Link, ListPlus, MinusCircle, Play, Share, Trash, User } from "@boxicons/vue";
 
 import { router } from "@/router";
-import { isAlbum, isArtist, isPlaylist, isSong, linkToItem, type LibraryItem } from "@/utils";
-import type { ShortArtist } from "@/rpc.generated";
+import { getSong, isAlbum, isArtist, isPlaylist, isSong, linkToItem, type LibraryItem } from "@/utils";
+import type { PlaylistItem, ShortArtist } from "@/rpc.generated";
 import AddToPlaylistSub from "./AddToPlaylistSub.vue";
 import { deletePlaylist, enqueueSongs, playContainer, removeSongsFromPlaylist } from "./operations";
 import type { MaybeMenuEntry, MenuEntry, MenuTarget } from "./types";
@@ -66,18 +66,18 @@ const songs: Provider = (t) => {
   if (t.kind != "songs" || t.songs.length == 0) return;
 
   const { songs, source } = t;
-  const single = songs.length == 1 ? songs[0] : undefined;
+  const single = songs.length == 1 ? getSong(songs[0]) : undefined;
 
   return [
-    { type: "custom", component: AddToPlaylistSub, props: { songs } },
+    { type: "custom", component: AddToPlaylistSub, props: { songs: songs.map(getSong) } },
     source &&
       isPlaylist(source) && {
         type: "item",
         label: "Remove from this playlist",
         icon: MinusCircle,
-        run: () => removeSongsFromPlaylist(source, songs),
+        run: () => removeSongsFromPlaylist(source, songs as PlaylistItem[]),
       },
-    { type: "item", label: "Add to queue", icon: ListPlus, run: () => enqueueSongs(songs) },
+    { type: "item", label: "Add to queue", icon: ListPlus, run: () => enqueueSongs(songs.map(getSong)) },
 
     separator,
     single &&
@@ -90,7 +90,7 @@ const songs: Provider = (t) => {
     single && goToArtist(single.artists),
 
     separator,
-    shareSubmenu(songs.map((s) => ({ shareUrl: s.shareUrl, mbID: s.mbTrackID }))),
+    shareSubmenu(songs.map(getSong).map((s) => ({ shareUrl: s.shareUrl, mbID: s.mbTrackID }))),
   ];
 };
 

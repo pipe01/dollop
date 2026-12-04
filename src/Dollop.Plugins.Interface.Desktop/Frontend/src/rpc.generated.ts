@@ -170,6 +170,14 @@ export type PageWithTotal_LibraryItem = {
   page: (Album | Song | Playlist | Artist)[];
   total: number;
 }
+export type PlaylistItem = {
+  song: Song;
+  itemID: string;
+}
+export type PageWithTotal_PlaylistItem = {
+  page: PlaylistItem[];
+  total: number;
+}
 export const LibraryController = {
   reload({abort}: {abort?: AbortSignal} = {}) {
     return call<void>("LibraryController", "Reload", [], abort);
@@ -188,6 +196,18 @@ export const LibraryController = {
   },
   deletePlaylists(ids: string[],{abort}: {abort?: AbortSignal} = {}) {
     return call<void>("LibraryController", "DeletePlaylists", [ids], abort);
+  },
+  createPlaylist(name: string,initialSongs: string[],{abort}: {abort?: AbortSignal} = {}) {
+    return call<string>("LibraryController", "CreatePlaylist", [name,initialSongs], abort);
+  },
+  movePlaylistItem(playlistId: string,itemId: string,toIndex: number,{abort}: {abort?: AbortSignal} = {}) {
+    return call<void>("LibraryController", "MovePlaylistItem", [playlistId,itemId,toIndex], abort);
+  },
+  removePlaylistItems(playlistId: string,itemIds: string[],{abort}: {abort?: AbortSignal} = {}) {
+    return call<void>("LibraryController", "RemovePlaylistItems", [playlistId,itemIds], abort);
+  },
+  addPlaylistItems(playlistId: string,itemIds: string[],{abort}: {abort?: AbortSignal} = {}) {
+    return call<void>("LibraryController", "AddPlaylistItems", [playlistId,itemIds], abort);
   },
   getAlbums(start: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_Album>("LibraryController", "GetAlbums", [start,limit], abort);
@@ -215,6 +235,9 @@ export const LibraryController = {
   },
   getSidebarItems(options: SidebarQueryOptions,offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_LibraryItem>("LibraryController", "GetSidebarItems", [options,offset,limit], abort);
+  },
+  getPlaylistItems(playlistID: string,offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
+    return call<PageWithTotal_PlaylistItem>("LibraryController", "GetPlaylistItems", [playlistID,offset,limit], abort);
   },
   events: mitt<{
     Loaded: boolean,
