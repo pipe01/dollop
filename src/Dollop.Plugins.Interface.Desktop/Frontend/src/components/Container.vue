@@ -382,7 +382,7 @@ async function onEditedPlaylist() {
 
 useEmitterOn("deleted", (item) => {
   if (item.id == container.value?.id) {
-    router.push("/home");
+    router.push("/");
   }
 });
 </script>

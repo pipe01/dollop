@@ -1,5 +1,5 @@
 <template>
-  <AlertDialogRoot :open="!!pendingConfirm" @update:open="(open) => !open && settleConfirm(false)">
+  <AlertDialogRoot :open="!!pendingConfirm" @update:open="(open) => !open && settleConfirm(false)" v-slot="{ close }">
     <AlertDialogPortal>
       <AlertDialogOverlay class="fixed inset-0 z-30 bg-black/70" />
       <AlertDialogContent
@@ -19,13 +19,18 @@
               {{ pendingConfirm.cancelLabel ?? "Cancel" }}
             </AlertDialogCancel>
 
-            <AlertDialogAction
+            <button
               class="cursor-pointer rounded-full px-7 py-2 font-bold text-white hover:not-active:scale-103"
               :class="pendingConfirm.danger ? 'bg-red-600 active:bg-red-800' : 'bg-brand-600 active:bg-brand-800'"
-              @click="settleConfirm(true)"
+              @click="
+                () => {
+                  settleConfirm(true);
+                  close();
+                }
+              "
             >
               {{ pendingConfirm.confirmLabel ?? "Confirm" }}
-            </AlertDialogAction>
+            </button>
           </div>
         </div>
       </AlertDialogContent>
@@ -35,7 +40,6 @@
 
 <script setup lang="ts">
 import {
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogOverlay,
