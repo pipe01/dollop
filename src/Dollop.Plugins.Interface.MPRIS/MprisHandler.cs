@@ -16,7 +16,7 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
         Player = player;
 
         player.State
-            .ThrottleLatest(TimeSpan.FromMilliseconds(500))
+            .ThrottleLatest(TimeSpan.FromMilliseconds(200))
             .Select(s =>
             {
                 if (s.Song != null)
