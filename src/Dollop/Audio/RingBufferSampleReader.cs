@@ -5,7 +5,7 @@ namespace Dollop.Audio;
 
 class RingBufferSampleReader : ISampleReader
 {
-    private const int BufferSizeSeconds = 4;
+    private const int BufferSizeSeconds = 6;
 
     public int Channels => Inner.Channels;
     public int SampleRate => Inner.SampleRate;
@@ -19,11 +19,13 @@ class RingBufferSampleReader : ISampleReader
 
     private readonly float[] Buffer;
     private readonly ISampleReader Inner;
+    private readonly int WakeThreshold;
 
     private readonly Lock Lock = new(), InnerLock = new();
+    private readonly AutoResetEvent ReadEvent = new(false);
 
     private int ReadPointer, WritePointer, Size;
-    private volatile bool IsDisposed;
+    private volatile bool IsDisposed, IsInnerEnded;
     private ExceptionDispatchInfo? DecodeError;
 
     public RingBufferSampleReader(ISampleReader inner)
@@ -32,6 +34,7 @@ class RingBufferSampleReader : ISampleReader
         Inner.ReadTimeout = 100;
 
         Buffer = new float[BufferSizeSeconds * inner.Channels * inner.SampleRate];
+        WakeThreshold = Buffer.Length / 4;
 
         new Thread(DecodeLoop)
         {
@@ -42,7 +45,8 @@ class RingBufferSampleReader : ISampleReader
 
     public void Dispose()
     {
-        IsDisposed = true;
+        if (!Interlocked.Exchange(ref IsDisposed, true))
+            ReadEvent.Set();
     }
 
     private void DecodeLoop()
@@ -51,28 +55,36 @@ class RingBufferSampleReader : ISampleReader
         {
             while (!IsDisposed)
             {
-                int start, length;
-                lock (Lock)
-                {
-                    // Wrapped part is handled next iteration
-                    start = WritePointer;
-                    length = Math.Min(Buffer.Length - Size, Buffer.Length - WritePointer);
-                }
+                int start, length, free, read;
 
-                if (length == 0)
+                lock (Lock)
+                    free = Buffer.Length - Size;
+                if (free < WakeThreshold)
                 {
-                    Thread.Sleep(25);
+                    // The ring buffer is full (or not empty enough), wait until a read call makes some room and try again
+
+                    ReadEvent.WaitOne();
                     continue;
                 }
 
-                int read = 0;
                 lock (InnerLock)
                 {
+                    lock (Lock)
+                    {
+                        // Wrapped part is handled next iteration
+
+                        start = WritePointer;
+                        length = Math.Min(free, Buffer.Length - WritePointer);
+                    }
+
                     try
                     {
                         read = Inner.ReadSamples(Buffer.AsSpan(start, length));
                     }
-                    catch (TimeoutException) { }
+                    catch (TimeoutException)
+                    {
+                        continue;
+                    }
                     catch (Exception e)
                     {
                         lock (Lock)
@@ -90,8 +102,12 @@ class RingBufferSampleReader : ISampleReader
                     }
                 }
 
+                IsInnerEnded = read == 0 && Inner.IsEndOfStream;
                 if (read == 0)
-                    Thread.Sleep(25);
+                {
+                    // The inner stream has reached the end
+                    ReadEvent.WaitOne();
+                }
             }
         }
         finally
@@ -110,7 +126,10 @@ class RingBufferSampleReader : ISampleReader
 
             int read = Math.Min(Size, output.Length);
             if (read == 0)
+            {
+                ReadEvent.Set(); // Ask the decoding thread to buffer some data
                 return 0;
+            }
 
             int readEnd = ReadPointer + read;
 
@@ -129,6 +148,13 @@ class RingBufferSampleReader : ISampleReader
             ReadPointer = (ReadPointer + read) % Buffer.Length;
             Size -= read;
             SamplePosition += read / Channels;
+
+            if (Buffer.Length - Size >= WakeThreshold && !IsInnerEnded)
+            {
+                // There's enough space in the ring buffer, wake up the decoding thread to fill it unless the
+                // inner stream is already at the end
+                ReadEvent.Set();
+            }
 
             return read;
         }
@@ -158,6 +184,8 @@ class RingBufferSampleReader : ISampleReader
             {
                 Inner.ReadTimeout = timeoutBefore;
             }
+
+            ReadEvent.Set();
         }
     }
 }
