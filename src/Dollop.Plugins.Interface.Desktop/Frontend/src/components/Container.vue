@@ -13,7 +13,7 @@
       }"
     >
       <FallbackImage
-        v-if="!loadingContainer && primaryImage.blobUrl"
+        v-if="!loadingContainer"
         :src="primaryImage.blobUrl"
         :width="230"
         :height="230"
