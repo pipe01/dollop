@@ -1,5 +1,5 @@
 <template>
-  <ContextMenuSubContent class="bg-surface-raised min-w-60 rounded-sm p-1 text-sm shadow-lg shadow-black">
+  <ContextMenuSubContent class="bg-surface-raised z-20 min-w-60 rounded-sm p-1 text-sm shadow-lg shadow-black">
     <slot />
   </ContextMenuSubContent>
 </template>

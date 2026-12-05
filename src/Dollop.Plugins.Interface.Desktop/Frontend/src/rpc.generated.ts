@@ -278,6 +278,7 @@ export type FoundItem = {
   kind: FoundItemKind;
   musicBrainzId: string;
   name: string;
+  artists?: string[];
   images: ImageSet;
   libraryId?: string;
 }

@@ -52,7 +52,7 @@ function shareSubmenu(items: { shareUrl: string | undefined; mbID: string | unde
           run: () =>
             navigator.clipboard.writeText(
               items
-                .filter((i) => i.shareUrl)
+                .filter((i) => i.mbID)
                 .map((i) => i.mbID)
                 .join("\n"),
             ),
@@ -71,22 +71,22 @@ const songs: Provider = (t) => {
   return [
     { type: "custom", component: AddToPlaylistSub, props: { songs: songs.map(getSong) } },
     source &&
-      isPlaylist(source) && {
-        type: "item",
-        label: "Remove from this playlist",
-        icon: MinusCircle,
-        run: () => removeSongsFromPlaylist(source, songs as PlaylistItem[]),
-      },
+    isPlaylist(source) && {
+      type: "item",
+      label: "Remove from this playlist",
+      icon: MinusCircle,
+      run: () => removeSongsFromPlaylist(source, songs as PlaylistItem[]),
+    },
     { type: "item", label: "Add to queue", icon: ListPlus, run: () => enqueueSongs(songs.map(getSong)) },
 
     separator,
     single &&
-      !(source && isAlbum(source)) && {
-        type: "item",
-        label: "Go to album",
-        icon: Disc,
-        run: () => router.push(linkToItem(single)),
-      },
+    !(source && isAlbum(source)) && {
+      type: "item",
+      label: "Go to album",
+      icon: Disc,
+      run: () => router.push(linkToItem(single)),
+    },
     single && goToArtist(single.artists),
 
     separator,
@@ -121,12 +121,20 @@ const containers: Provider = (t) => {
 const artists: Provider = (t) => {
   if (t.kind != "artist") return;
 
-  const artist = t.artist;
+  const { artist } = t;
 
   return [shareSubmenu([{ shareUrl: artist.shareUrl, mbID: artist.mbArtistID }])];
 };
 
-const providers: Provider[] = [songs, containers, artists];
+const foundItems: Provider = (t) => {
+  if (t.kind != "foundItem") return;
+
+  const { item } = t;
+
+  return [shareSubmenu([{ shareUrl: undefined, mbID: item.musicBrainzId }])];
+}
+
+const providers: Provider[] = [songs, containers, artists, foundItems];
 
 export function entriesFor(target: MenuTarget): MenuEntry[] {
   const entries: MenuEntry[] = [];

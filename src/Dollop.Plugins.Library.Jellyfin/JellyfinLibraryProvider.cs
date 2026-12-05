@@ -477,6 +477,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
                 var results = await Client.Items.GetAsync(c =>
                 {
                     c.QueryParameters.IncludeItemTypes = [BaseItemKind.MusicAlbum, BaseItemKind.MusicArtist];
+                    c.QueryParameters.Fields = [ItemFields.ProviderIds];
                     c.QueryParameters.StartIndex = cursor;
                     c.QueryParameters.Limit = 500;
                 }, cancellationToken);

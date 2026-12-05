@@ -45,6 +45,7 @@ class LidarrFinder : IFinder
                     FoundItemKind.Album,
                     album.Id,
                     album.Title,
+                    album.Artists?.Select(a => a.ArtistName).ToArray(),
                     new(
                         $"https://coverartarchive.org/release-group/{album.Id}/front",
                         $"https://coverartarchive.org/release-group/{album.Id}/front-250"
@@ -55,6 +56,7 @@ class LidarrFinder : IFinder
                     FoundItemKind.Artist,
                     artist.Id,
                     artist.ArtistName,
+                    null,
                     GetArtistImageSet(artist),
                     await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.Id))
                 ),
