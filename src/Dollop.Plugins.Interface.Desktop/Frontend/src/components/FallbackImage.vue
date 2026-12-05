@@ -8,6 +8,7 @@
     :height="height"
     @error="failed = true"
     :style="{ width: width + 'px', height: height + 'px' }"
+    loading="lazy"
   />
   <div
     v-else

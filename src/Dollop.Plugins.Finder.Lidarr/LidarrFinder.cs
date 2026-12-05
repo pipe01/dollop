@@ -39,11 +39,34 @@ class LidarrFinder : IFinder
         {
             return r switch
             {
-                { Album: { } album } => new FoundItem(FoundItemKind.Album, album.Id, album.Title, new(FindSuitableCover(album.Images)?.Url, null)),
-                { Artist: { } artist } => new FoundItem(FoundItemKind.Artist, artist.Id, artist.ArtistName, new(FindSuitableCover(artist.Images)?.Url, null)),
+                { Album: { } album } => new FoundItem(
+                    FoundItemKind.Album,
+                    album.Id,
+                    album.Title,
+                    new(
+                        $"https://coverartarchive.org/release-group/{album.Id}/front",
+                        $"https://coverartarchive.org/release-group/{album.Id}/front-250"
+                    )
+                ),
+                { Artist: { } artist } => new FoundItem(
+                    FoundItemKind.Artist,
+                    artist.Id,
+                    artist.ArtistName,
+                    GetArtistImageSet(artist)
+                ),
                 _ => throw new InvalidOperationException($"Unexpected Lidarr search result: {r}"),
             };
         })];
+    }
+
+    private static ImageSet GetArtistImageSet(LidarrArtist artist)
+    {
+        var cover = FindSuitableCover(artist.Images);
+        if (cover == null) return new(null, null);
+
+        var thumb = cover.Url.Replace("https://assets.fanart.tv/fanart/", "https://assets.fanart.tv/preview/");
+
+        return new(cover.Url, thumb);
     }
 
     private static readonly string[] ImageTypePriority = ["cover", "poster", "fanart", "banner"];
