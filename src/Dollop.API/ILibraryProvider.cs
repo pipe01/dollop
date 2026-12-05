@@ -49,6 +49,13 @@ public interface ILibraryProvider
     public record HomeScreenSection(string Id, string Title);
 
     /// <summary>
+    /// Called when the user triggers a library reload.
+    /// This should clear any in-memory caches that the provider uses so that the next call to any method returns
+    /// fresh data from the server.
+    /// </summary>
+    void Reload();
+
+    /// <summary>
     /// Gets all albums in the library.
     /// </summary>
     /// <param name="offset">The number of albums to skip before starting to return results.</param>
@@ -231,5 +238,9 @@ public interface ILibraryProvider
     /// <param name="limit">The maximum number of items to return.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>The items in the requested page, along with the total number of items matching the query.</returns>
-    Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken);
+    Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken = default);
+
+    Task<string?> GetArtistIdFromMbid(Guid mbId, CancellationToken cancellationToken = default);
+
+    Task<string?> GetAlbumIdFromMbid(Guid mbId, CancellationToken cancellationToken = default);
 }

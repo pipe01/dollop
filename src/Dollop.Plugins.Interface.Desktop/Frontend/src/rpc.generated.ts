@@ -279,6 +279,7 @@ export type FoundItem = {
   musicBrainzId: string;
   name: string;
   images: ImageSet;
+  libraryId?: string;
 }
 export const FinderController = {
   search(query: string,kind: ((FoundItemKind | null) | null),{abort}: {abort?: AbortSignal} = {}) {

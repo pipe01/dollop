@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Web;
 using Dollop.API;
 using Jellyfin.Sdk;
@@ -17,6 +18,10 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
     private static readonly ItemFields[] PlaylistFields = [ItemFields.ChildCount];
     private static readonly ItemFields[] ArtistFields = [ItemFields.ProviderIds];
     private static readonly ItemFields[] LibraryItemFields = [.. AlbumFields.Union(SongFields).Union(PlaylistFields).Union(ArtistFields)];
+
+    private readonly ConcurrentDictionary<Guid, Guid?> ItemByMB = [];
+    private readonly SemaphoreSlim MbidFetchLock = new(1, 1);
+    private bool HasPopulatedItemByMB;
 
     private async Task<PageWithTotal<T>> GetPageAsync<T>(string what, int offset, int limit, Action<ItemsRequestBuilder.ItemsRequestBuilderGetQueryParameters> cfg, Func<BaseItemDto, T> parse, CancellationToken cancellationToken = default)
     {
@@ -286,7 +291,10 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
 
         Guid mbID = Guid.Empty;
         if (item.ProviderIds?.AdditionalData.TryGetValue("MusicBrainzReleaseGroup", out var v) == true)
+        {
             mbID = (Guid)v;
+            ItemByMB[mbID] = item.Id!.Value;
+        }
 
         return new(
             Id: id,
@@ -343,7 +351,10 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
 
         Guid mbID = Guid.Empty;
         if (item.ProviderIds?.AdditionalData.TryGetValue("MusicBrainzArtist", out var v) == true)
+        {
             mbID = (Guid)v;
+            ItemByMB[mbID] = item.Id!.Value;
+        }
 
         return new(
             Id: id,
@@ -433,5 +444,66 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             LibraryItemKind.Artist => BaseItemKind.MusicArtist,
             _ => throw new ArgumentException($"Unknown library item kind: {kind}", nameof(kind))
         };
+    }
+
+    public Task<string?> GetArtistIdFromMbid(Guid mbId, CancellationToken cancellationToken = default) => GetItemIdFromMbid(mbId, cancellationToken);
+    public Task<string?> GetAlbumIdFromMbid(Guid mbId, CancellationToken cancellationToken = default) => GetItemIdFromMbid(mbId, cancellationToken);
+
+    private async Task<string?> GetItemIdFromMbid(Guid mbId, CancellationToken cancellationToken)
+    {
+        if (ItemByMB.TryGetValue(mbId, out var id))
+            return id.ToString();
+
+        await PopulateCorrelationCache(cancellationToken);
+
+        if (ItemByMB.TryGetValue(mbId, out id))
+            return id.ToString();
+
+        return null;
+    }
+
+    private async Task PopulateCorrelationCache(CancellationToken cancellationToken)
+    {
+        await MbidFetchLock.WaitAsync();
+        try
+        {
+            if (HasPopulatedItemByMB)
+                return;
+            HasPopulatedItemByMB = true;
+
+            int cursor = 0, total;
+            do
+            {
+                var results = await Client.Items.GetAsync(c =>
+                {
+                    c.QueryParameters.IncludeItemTypes = [BaseItemKind.MusicAlbum, BaseItemKind.MusicArtist];
+                    c.QueryParameters.StartIndex = cursor;
+                    c.QueryParameters.Limit = 500;
+                }, cancellationToken);
+                total = results.TotalRecordCount!.Value;
+
+                foreach (var item in results.Items)
+                {
+                    switch (item.Type!.Value)
+                    {
+                        case BaseItemDto_Type.MusicAlbum: ParseAlbum(item); break;
+                        case BaseItemDto_Type.MusicArtist: ParseArtist(item); break;
+                    }
+                }
+
+                if (results.Items == null) break;
+                cursor += results.Items.Count;
+            } while (cursor < total);
+        }
+        finally
+        {
+            MbidFetchLock.Release();
+        }
+    }
+
+    public void Reload()
+    {
+        ItemByMB.Clear();
+        HasPopulatedItemByMB = false;
     }
 }

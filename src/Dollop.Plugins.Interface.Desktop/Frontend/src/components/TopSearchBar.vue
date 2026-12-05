@@ -21,7 +21,8 @@
       <ScrollingContainer class="p-2">
         <div
           v-for="result in results"
-          class="grid h-16 cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 hover:bg-white/10"
+          class="grid h-16 cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-3 rounded-md p-2 hover:bg-white/10"
+          :aria-label="result.name"
         >
           <FallbackImage
             :width="48"
@@ -34,6 +35,9 @@
             <p class="truncate text-sm font-semibold">{{ result.name }}</p>
             <p class="truncate text-sm text-white/75">{{ FoundItemKind[result.kind] }}</p>
           </div>
+          <div v-if="result.libraryId">
+            <CheckCircle class="text-brand-600" pack="filled" />
+          </div>
         </div>
       </ScrollingContainer>
     </div>
@@ -42,7 +46,7 @@
 
 <script setup lang="ts">
 import { ref, useTemplateRef, watch } from "vue";
-import { Search } from "@boxicons/vue";
+import { CheckCircle, Search } from "@boxicons/vue";
 import { computedAsync, onClickOutside, refDebounced } from "@vueuse/core";
 import { FinderController, FoundItemKind } from "@/rpc.generated";
 import FallbackImage from "./FallbackImage.vue";

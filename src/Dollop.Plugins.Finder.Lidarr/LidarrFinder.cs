@@ -13,11 +13,13 @@ record LidarrSettings(string PublicApiEndpoint) : ISettingsObject
 class LidarrFinder : IFinder
 {
     private readonly ISettingsSection<LidarrSettings> Settings;
+    private readonly ILibrary Library;
     private LidarrMetadataClient PublicClient;
 
-    public LidarrFinder(ISettingsSection<LidarrSettings> settings)
+    public LidarrFinder(ISettingsSection<LidarrSettings> settings, ILibrary library)
     {
         Settings = settings;
+        Library = library;
 
         PublicClient = GetPublicClient();
         settings.Updated += () => PublicClient = GetPublicClient();
@@ -35,7 +37,7 @@ class LidarrFinder : IFinder
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         }, cancellationToken);
 
-        return [.. results.Select(r =>
+        return [.. await Task.WhenAll(results.Select(async r =>
         {
             return r switch
             {
@@ -46,17 +48,19 @@ class LidarrFinder : IFinder
                     new(
                         $"https://coverartarchive.org/release-group/{album.Id}/front",
                         $"https://coverartarchive.org/release-group/{album.Id}/front-250"
-                    )
+                    ),
+                    await Library.Provider!.GetAlbumIdFromMbid(Guid.Parse(album.Id))
                 ),
                 { Artist: { } artist } => new FoundItem(
                     FoundItemKind.Artist,
                     artist.Id,
                     artist.ArtistName,
-                    GetArtistImageSet(artist)
+                    GetArtistImageSet(artist),
+                    await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.Id))
                 ),
                 _ => throw new InvalidOperationException($"Unexpected Lidarr search result: {r}"),
             };
-        })];
+        }))];
     }
 
     private static ImageSet GetArtistImageSet(LidarrArtist artist)

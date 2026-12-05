@@ -6,7 +6,7 @@ public enum FoundItemKind
     Artist,
 }
 
-public record FoundItem(FoundItemKind Kind, string MusicBrainzId, string Name, ImageSet Images);
+public record FoundItem(FoundItemKind Kind, string MusicBrainzId, string Name, ImageSet Images, string? LibraryId);
 
 public interface IFinder
 {

@@ -503,4 +503,19 @@ internal class FakeLibraryProvider : ILibraryProvider
             $"new-{Interlocked.Increment(ref NextItemId)}"
         ))
     ];
+
+    public Task<string?> GetArtistIdFromMbid(Guid mbId, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<string?> GetAlbumIdFromMbid(Guid mbId, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
+
+    public void Reload()
+    {
+        throw new NotImplementedException();
+    }
 }

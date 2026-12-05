@@ -82,6 +82,8 @@ internal class Library : ILibrary
 
     public async Task Reload(CancellationToken cancellationToken = default)
     {
+        ProviderOrThrow.Reload();
+
         await Task.WhenAll(
             Albums.Clear(),
             Songs.Clear(),
