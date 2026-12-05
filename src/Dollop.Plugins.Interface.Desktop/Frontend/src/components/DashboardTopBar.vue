@@ -26,6 +26,11 @@
         />
       </button>
     </div>
+
+    <div class="flex items-center justify-center py-2">
+      <TopSearchBar class="h-full max-w-100 flex-1" />
+    </div>
+
     <div class="flex items-center justify-end">
       <DropdownMenuRoot>
         <DropdownMenuTrigger>
@@ -63,6 +68,7 @@ import {
 } from "reka-ui";
 
 import { ConnectionController } from "@/rpc.generated.ts";
+import TopSearchBar from "./TopSearchBar.vue";
 
 const router = useRouter();
 
