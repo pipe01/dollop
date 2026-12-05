@@ -5,58 +5,34 @@
     <h2 class="mt-2">Search for something else?</h2>
   </div>
   <ScrollingContainer class="pb-30">
-    <div
-      class="grid grid-cols-[auto_1fr] gap-4 bg-linear-to-b from-white p-4 pt-20"
-      :style="{
-        '--tw-gradient-to': hslToCSS(primaryImage.color),
-        '--tw-gradient-from': hslToCSS(primaryImage.color, primaryImage.color[2] + 0.3),
-      }"
+    <ContainerHeader
+      :image="container?.primaryImage.full"
+      :loading="loadingContainer || !container"
+      @image-click="showEditDialog = true"
     >
-      <FallbackImage
-        v-if="!loadingContainer"
-        :src="primaryImage.blobUrl"
-        :width="230"
-        :height="230"
-        :icon-size="0.3"
-        class="self-end rounded-md shadow-xl"
-        @click="showEditDialog = true"
-      />
-      <div v-else class="size-57.5 rounded-md bg-white/40" />
+      <template v-if="container && isPlaylist(container)" #eyebrow>Playlist</template>
 
-      <div class="flex flex-col justify-end">
-        <span class="mb-3" v-if="!loadingContainer && container && !isAlbum(container)">Playlist</span>
-
-        <h1 v-if="!loadingContainer && container" class="group text-5xl font-extrabold">
-          <ItemContextMenu :target="targetFor(container)">
-            <span
-              :class="{ 'cursor-pointer': !isAlbum(container) }"
-              @click="!isAlbum(container) && (showEditDialog = true)"
-            >
-              {{ container.title }}
-            </span>
-          </ItemContextMenu>
-        </h1>
-        <div v-else class="h-10 w-70 rounded-md bg-white/40"></div>
-
-        <h3 v-if="!loadingContainer && container" class="ms-1 mt-2 text-sm">
-          <template v-if="isAlbum(container)">
-            <ArtistNameList class="font-bold" :artists="container.artists" />
-          </template>
-          <span class="font-semibold opacity-70">
-            <template v-if="isAlbum(container)"> • {{ container.year }} • </template>
-            {{ container.songCount }} song{{ container.songCount === 1 ? "" : "s" }},
-            {{ formatDuration(container.totalSeconds) }}
+      <template #title>
+        <ItemContextMenu v-if="container" :target="targetFor(container)">
+          <span
+            :class="{ 'cursor-pointer': isPlaylist(container) }"
+            @click="isPlaylist(container) && (showEditDialog = true)"
+          >
+            {{ container.title }}
           </span>
-        </h3>
-        <div v-else class="mt-2 h-5 w-50 rounded-md bg-white/40"></div>
-      </div>
-    </div>
+        </ItemContextMenu>
+      </template>
 
-    <div
-      class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
-      :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.15) }"
-    >
-      <div class="mb-6 flex items-stretch gap-5" v-if="container">
+      <template #subtitle v-if="container">
+        <ArtistNameList v-if="isAlbum(container)" class="font-bold" :artists="container.artists" />
+        <span class="font-semibold opacity-70">
+          <template v-if="isAlbum(container)"> • {{ container.year }} • </template>
+          {{ container.songCount }} song{{ container.songCount === 1 ? "" : "s" }},
+          {{ formatDuration(container.totalSeconds) }}
+        </span>
+      </template>
+
+      <template #actions v-if="container">
         <BrandedPlayButton big @click="startPlaySong(0)" />
 
         <ItemContextMenu :target="targetFor(container)" open-on-click>
@@ -64,7 +40,7 @@
             <DotsHorizontalRounded size="md" />
           </button>
         </ItemContextMenu>
-      </div>
+      </template>
 
       <div class="grid h-12 grid-cols-[3em_1fr_auto]">
         <div class="mb-4 grid items-center border-b border-b-white/15 ps-5.5 text-sm text-white/75">#</div>
@@ -107,7 +83,7 @@
           </ItemContextMenu>
         </ScrollAreaVirtualizer>
       </div>
-    </div>
+    </ContainerHeader>
   </ScrollingContainer>
 
   <PlaylistEditDialog
@@ -120,7 +96,6 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, useTemplateRef, watch } from "vue";
-import { hslToCSS, useVibrantColor } from "@/vibrant";
 import { computedAsync, onClickOutside, useMagicKeys, whenever } from "@vueuse/core";
 import { AlertCircle, Clock, DotsHorizontalRounded } from "@boxicons/vue";
 import { useRouter } from "vue-router";
@@ -132,10 +107,10 @@ import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
 import { targetFor } from "@/components/contextMenu/entries";
 import type { MenuTarget } from "@/components/contextMenu/types";
 
-import { formatDuration, isAlbum, reloadLibrary, useVirtualizedPages, type SongContainer } from "@/utils";
+import { formatDuration, isAlbum, isPlaylist, reloadLibrary, useVirtualizedPages, type SongContainer } from "@/utils";
 import { useAppStore } from "@/state/app";
 import { useEmitterOn } from "@/events";
-import FallbackImage from "@/components/FallbackImage.vue";
+import ContainerHeader from "@/components/headers/ContainerHeader.vue";
 import { LibraryController, LibraryItemKind, PlayerController, type PlaylistItem, type Song } from "@/rpc.generated";
 import ArtistNameList from "@/components/ArtistNameList.vue";
 import ContainerListItem from "@/components/items/ContainerListItem.vue";
@@ -183,8 +158,6 @@ const { items, reset: resetSongs } = useVirtualizedPages<Song | PlaylistItem>(
 const songs = computed(() =>
   props.kind === LibraryItemKind.Playlist ? items.value.map((i) => (i as PlaylistItem)?.song) : (items.value as Song[]),
 );
-
-const primaryImage = useVibrantColor(computed(() => container.value?.primaryImage.full));
 
 watch(reloadCounter, () => {
   selectedSongIndices.clear();
