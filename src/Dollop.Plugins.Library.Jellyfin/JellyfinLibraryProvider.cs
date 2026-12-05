@@ -481,6 +481,8 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
                     c.QueryParameters.StartIndex = cursor;
                     c.QueryParameters.Limit = 500;
                 }, cancellationToken);
+                if (results?.Items == null) break;
+
                 total = results.TotalRecordCount!.Value;
 
                 foreach (var item in results.Items)
@@ -492,7 +494,6 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
                     }
                 }
 
-                if (results.Items == null) break;
                 cursor += results.Items.Count;
             } while (cursor < total);
         }

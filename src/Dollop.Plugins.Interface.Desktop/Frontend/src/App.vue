@@ -1,16 +1,19 @@
 <template>
-  <router-view />
+  <TooltipProvider>
+    <router-view />
 
-  <teleport to="body">
-    <toasts-view />
-    <dialog-host />
-  </teleport>
+    <teleport to="body">
+      <toasts-view />
+      <dialog-host />
+    </teleport>
+  </TooltipProvider>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watchEffect } from "vue";
 import { APCAcontrast, sRGBtoY } from "apca-w3";
 import { useRouter } from "vue-router";
+import { TooltipProvider } from "reka-ui";
 
 import ToastsView from "./components/ToastsView.vue";
 import DialogHost from "./components/DialogHost.vue";

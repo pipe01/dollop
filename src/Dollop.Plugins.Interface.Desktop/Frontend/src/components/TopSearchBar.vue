@@ -45,9 +45,9 @@
                 </template>
               </p>
             </div>
-            <div v-if="result.libraryId">
-              <CheckCircle class="text-brand-600" pack="filled" />
-            </div>
+            <TextTooltip v-if="result.libraryId" text="Already in library">
+              <CheckCircle class="text-brand-600 cursor-pointer" pack="filled" />
+            </TextTooltip>
           </ComboboxItem>
         </ItemContextMenu>
       </ScrollingContainer>
@@ -66,6 +66,7 @@ import { FinderController, FoundItemKind, type FoundItem } from "@/rpc.generated
 import FallbackImage from "./FallbackImage.vue";
 import ScrollingContainer from "./ScrollingContainer.vue";
 import ItemContextMenu from "./contextMenu/ItemContextMenu.vue";
+import TextTooltip from "./TextTooltip.vue";
 
 const router = useRouter();
 
