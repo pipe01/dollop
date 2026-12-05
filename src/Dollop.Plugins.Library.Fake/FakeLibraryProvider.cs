@@ -518,4 +518,9 @@ internal class FakeLibraryProvider : ILibraryProvider
     {
         throw new NotImplementedException();
     }
+
+    public Task<PageWithTotal<LibraryItem>> Search(string query, IReadOnlySet<LibraryItemKind> includeKinds, int offset, int limit, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
 }

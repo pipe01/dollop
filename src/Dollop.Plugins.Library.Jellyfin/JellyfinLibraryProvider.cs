@@ -139,8 +139,6 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
             c.AlbumArtistIds = [Guid.Parse(artistID)];
             c.SortBy = [ItemSortBy.PremiereDate, ItemSortBy.ProductionYear, ItemSortBy.SortName];
             c.SortOrder = [SortOrder.Descending, SortOrder.Descending, SortOrder.Ascending];
-            c.StartIndex = offset;
-            c.Limit = limit;
         }, ParseAlbum, cancellationToken);
     }
 
@@ -507,5 +505,18 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
     {
         ItemByMB.Clear();
         HasPopulatedItemByMB = false;
+    }
+
+    public async Task<PageWithTotal<LibraryItem>> Search(string query, IReadOnlySet<LibraryItemKind> includeKinds, int offset, int limit, CancellationToken cancellationToken = default)
+    {
+        if (includeKinds.Count == 0)
+            return new([], 0);
+
+        return await GetPageAsync("search results", offset, limit, c =>
+        {
+            c.IncludeItemTypes = [.. includeKinds.Select(TranslateKind)];
+            c.Fields = LibraryItemFields;
+            c.SearchTerm = query;
+        }, ParseLibraryItem, cancellationToken);
     }
 }

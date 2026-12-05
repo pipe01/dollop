@@ -1,0 +1,60 @@
+<template>
+  <ItemContextMenu v-if="item" :target="{ kind: 'foundItem', item }">
+    <ComboboxItem
+      :key="item.musicBrainzId"
+      :value="item.musicBrainzId"
+      class="grid h-16 cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-3 rounded-md p-2 hover:bg-white/10 data-highlighted:bg-white/10"
+      :aria-label="item.name"
+      @select="$emit('selected')"
+    >
+      <FallbackImage
+        :width="48"
+        :height="48"
+        :src="item.images.thumbnail ?? item.images.full"
+        class="shrink-0"
+        :class="[item.kind == FoundItemKind.Album ? 'rounded-sm' : 'rounded-full']"
+      />
+      <div class="flex min-w-0 flex-col">
+        <p class="truncate text-sm font-semibold">{{ item.name }}</p>
+        <p class="truncate text-sm text-white/75">
+          {{ FoundItemKind[item.kind] }}
+          <template v-if="item.kind === FoundItemKind.Album && item.artists?.length">
+            •
+            {{ item.artists.join(", ") }}
+          </template>
+        </p>
+      </div>
+      <TextTooltip v-if="item.libraryId" text="Already in Your Library">
+        <CheckCircle class="text-brand-600 cursor-pointer" pack="filled" />
+      </TextTooltip>
+      <TextTooltip v-else text="Add to Your Library">
+        <PlusCircle class="text-white/40 cursor-pointer" />
+      </TextTooltip>
+    </ComboboxItem>
+  </ItemContextMenu>
+  <div v-else class="grid h-16 grid-cols-[auto_1fr_auto] items-center gap-3 rounded-md p-2">
+    <div class="size-12 rounded-sm bg-white/30" />
+    <div class="flex min-w-0 flex-col gap-2">
+      <div class="h-3 w-40 bg-white/30 rounded-sm" />
+      <div class="h-3 w-20 bg-white/30 rounded-sm" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ComboboxItem } from "reka-ui";
+import { CheckCircle, PlusCircle } from "@boxicons/vue";
+
+import { FoundItemKind, type FoundItem } from "@/rpc.generated";
+import FallbackImage from "../FallbackImage.vue";
+import ItemContextMenu from "../contextMenu/ItemContextMenu.vue";
+import TextTooltip from "../TextTooltip.vue";
+
+defineEmits<{
+  (ev: "selected"): void;
+}>();
+
+defineProps<{
+  item: FoundItem | null | undefined;
+}>();
+</script>

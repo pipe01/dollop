@@ -239,6 +239,9 @@ export const LibraryController = {
   getPlaylistItems(playlistID: string,offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_PlaylistItem>("LibraryController", "GetPlaylistItems", [playlistID,offset,limit], abort);
   },
+  search(query: string,includeKinds: LibraryItemKind[],offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
+    return call<PageWithTotal_LibraryItem>("LibraryController", "Search", [query,includeKinds,offset,limit], abort);
+  },
   events: mitt<{
     Loaded: boolean,
   }>(),

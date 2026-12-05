@@ -243,4 +243,6 @@ public interface ILibraryProvider
     Task<string?> GetArtistIdFromMbid(Guid mbId, CancellationToken cancellationToken = default);
 
     Task<string?> GetAlbumIdFromMbid(Guid mbId, CancellationToken cancellationToken = default);
+
+    Task<PageWithTotal<LibraryItem>> Search(string query, IReadOnlySet<LibraryItemKind> includeKinds, int offset, int limit, CancellationToken cancellationToken = default);
 }

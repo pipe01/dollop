@@ -58,4 +58,7 @@ internal class LibraryController(ILibrary Library) : IController
 
     public Task<PageWithTotal<PlaylistItem>> GetPlaylistItems(string playlistID, int offset, int limit, CancellationToken cancellationToken = default)
         => Library.Provider!.GetPlaylistItems(playlistID, offset, limit, cancellationToken);
+
+    public Task<PageWithTotal<LibraryItem>> Search(string query, IReadOnlySet<LibraryItemKind> includeKinds, int offset, int limit, CancellationToken cancellationToken = default)
+        => Library.Provider!.Search(query, includeKinds, offset, limit, cancellationToken);
 }
