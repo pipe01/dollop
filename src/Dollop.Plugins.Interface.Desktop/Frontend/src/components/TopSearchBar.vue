@@ -30,7 +30,7 @@
             class="shrink-0"
             :class="[result.kind == FoundItemKind.Album ? 'rounded-sm' : 'rounded-full']"
           />
-          <div class="flex flex-col min-w-0">
+          <div class="flex min-w-0 flex-col">
             <p class="truncate text-sm font-semibold">{{ result.name }}</p>
             <p class="truncate text-sm text-white/75">{{ FoundItemKind[result.kind] }}</p>
           </div>
@@ -67,6 +67,8 @@ watch(query, () => (isOpen.value ||= isFocused.value));
 
 onClickOutside(menuEl, () => (isOpen.value = false), { ignore: [inputEl] });
 
-const results = computedAsync(() => FinderController.search(debouncedQuery.value, null));
-watch(query, () => (results.value = undefined));
+const results = computedAsync(async () => {
+  if (debouncedQuery.value) return await FinderController.search(debouncedQuery.value, null);
+  else return [];
+});
 </script>
