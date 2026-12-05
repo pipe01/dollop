@@ -48,6 +48,7 @@ public class Plugin : IPlugin
             .AddSingleton<IController, ConnectionController>()
             .AddSingleton<IController, LibraryController>()
             .AddSingleton<IController, SongQueueController>()
+            .AddSingleton<IController, FinderController>()
             ;
     }
 

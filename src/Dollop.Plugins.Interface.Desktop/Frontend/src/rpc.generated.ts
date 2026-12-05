@@ -270,6 +270,21 @@ export const SongQueueController = {
     return getObservable<SongQueueState>("SongQueueController", "get_State", []);
   },
 }
+export enum FoundItemKind {
+  Album = 0,
+  Artist = 1,
+}
+export type FoundItem = {
+  kind: FoundItemKind;
+  musicBrainzId: string;
+  name: string;
+  images: ImageSet;
+}
+export const FinderController = {
+  search(query: string,kind: ((FoundItemKind | null) | null),{abort}: {abort?: AbortSignal} = {}) {
+    return call<FoundItem[]>("FinderController", "Search", [query,kind], abort);
+  },
+}
 export type RPCRequest = {
   requestID: number;
   controller: string;
@@ -312,4 +327,5 @@ export const Controllers = {
   ConnectionController,
   LibraryController,
   SongQueueController,
+  FinderController,
 }

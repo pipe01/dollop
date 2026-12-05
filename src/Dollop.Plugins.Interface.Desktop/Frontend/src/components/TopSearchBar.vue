@@ -17,14 +17,36 @@
       class="ms-3 text-white/50 transition-colors duration-400 group-hover:text-white peer-focus:text-white"
     />
 
-    <div v-if="isOpen" class="bg-surface-raised absolute inset-x-0 top-full z-5 mt-1 h-100 rounded-lg" ref="menu"></div>
+    <div v-if="isOpen" class="bg-surface-raised absolute inset-x-0 top-full z-5 mt-1 h-100 rounded-lg" ref="menu">
+      <ScrollingContainer class="p-2">
+        <div
+          v-for="result in results"
+          class="grid h-16 cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 hover:bg-white/10"
+        >
+          <FallbackImage
+            :width="48"
+            :height="48"
+            :src="result.images.thumbnail ?? result.images.full"
+            class="shrink-0"
+            :class="[result.kind == FoundItemKind.Album ? 'rounded-sm' : 'rounded-full']"
+          />
+          <div class="flex flex-col min-w-0">
+            <p class="truncate text-sm font-semibold">{{ result.name }}</p>
+            <p class="truncate text-sm text-white/75">{{ FoundItemKind[result.kind] }}</p>
+          </div>
+        </div>
+      </ScrollingContainer>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, useTemplateRef, watch } from "vue";
 import { Search } from "@boxicons/vue";
-import { onClickOutside } from "@vueuse/core";
+import { computedAsync, onClickOutside, refDebounced } from "@vueuse/core";
+import { FinderController, FoundItemKind } from "@/rpc.generated";
+import FallbackImage from "./FallbackImage.vue";
+import ScrollingContainer from "./ScrollingContainer.vue";
 
 const menuEl = useTemplateRef("menu");
 const inputEl = useTemplateRef("input");
@@ -33,6 +55,7 @@ const isOpen = ref(false);
 const isFocused = ref(false);
 
 const query = ref("");
+const debouncedQuery = refDebounced(query, 500);
 
 function onFocusInput() {
   isFocused.value = true;
@@ -43,4 +66,7 @@ function onFocusInput() {
 watch(query, () => (isOpen.value ||= isFocused.value));
 
 onClickOutside(menuEl, () => (isOpen.value = false), { ignore: [inputEl] });
+
+const results = computedAsync(() => FinderController.search(debouncedQuery.value, null));
+watch(query, () => (results.value = undefined));
 </script>

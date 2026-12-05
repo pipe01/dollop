@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Dollop.API/Dollop.API.csproj" />
     <Project Path="src/Dollop.Plugins.AudioPlayer.Miniaudio/Dollop.Plugins.AudioPlayer.Miniaudio.csproj" />
+    <Project Path="src/Dollop.Plugins.Finder.Lidarr/Dollop.Plugins.Finder.Lidarr.csproj" />
     <Project Path="src/Dollop.Plugins.Interface.Desktop/Dollop.Plugins.Interface.Desktop.csproj" />
     <Project Path="src/Dollop.Plugins.Interface.MPRIS/Dollop.Plugins.Interface.MPRIS.csproj" />
     <Project Path="src/Dollop.Plugins.Interface.SMTC/Dollop.Plugins.Interface.SMTC.csproj" />
