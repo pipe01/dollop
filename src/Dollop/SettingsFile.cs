@@ -7,6 +7,10 @@ namespace Dollop;
 class SettingsFile : ISettingsFile
 {
     private static readonly string Path = DollopPaths.SettingsFile;
+    private static readonly JsonSerializerOptions SerializingOptions = new()
+    {
+        WriteIndented = true,
+    };
 
     private JsonNode? Current;
 
@@ -35,13 +39,27 @@ class SettingsFile : ISettingsFile
         Current ??= new JsonObject();
 
         Current[name] = JsonSerializer.SerializeToNode(value);
-        File.WriteAllText(Path, Current.ToJsonString());
+        File.WriteAllText(Path, Current.ToJsonString(SerializingOptions));
     }
 }
 
 public class SettingsSection<T>(ISettingsFile SettingsFile) : ISettingsSection<T> where T : new()
 {
-    private static readonly string SectionName = typeof(T).Name;
+    private static readonly string SectionName = GetSectionName();
+    private static string GetSectionName()
+    {
+        var t = typeof(T);
+
+        string name;
+        if (t.IsAssignableTo(typeof(ISettingsObject)))
+            name = (string)t.GetProperty(nameof(ISettingsObject.SectionName))!.GetValue(null)!;
+        else
+            name = t.Name;
+
+        if (t.Assembly == typeof(Program).Assembly)
+            return name;
+        return t.Assembly.GetName().Name + "::" + name;
+    }
 
     public T Current { get; private set; } = SettingsFile.GetSection(SectionName).Deserialize<T>() ?? new T();
 

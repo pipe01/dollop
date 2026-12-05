@@ -63,6 +63,7 @@ static class Program
                 .AddSingleton<ISettingsFile, SettingsFile>()
                 .AddSingleton<IMediaCacheManager, MediaCacheManager>()
                 .AddSingleton<IAudioDecoder, VorbisDecoderFactory>()
+                .AddSingleton<IConnectionManager, ConnectionManager>()
                 .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>));
 
             pluginRegistry.OnRegister(builder.Services);

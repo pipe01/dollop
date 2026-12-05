@@ -32,6 +32,18 @@ public interface ISettingsFile
 }
 
 /// <summary>
+/// This interface may optionally be implemented by the type argument of a <see cref="ISettingsSection{T}"/> to manually set its
+/// section name, otherwise its type name will be used.
+/// </summary>
+public interface ISettingsObject
+{
+    /// <summary>
+    /// Gets the name of the section in the settings file that this object represents, which will be prefixed with the plugin's assembly name.
+    /// </summary>
+    abstract static string SectionName { get; }
+}
+
+/// <summary>
 /// Represents a section of the settings file that can be read and written to.
 /// To get an instance of this interface you should inject one into your class, see the example.
 /// </summary>

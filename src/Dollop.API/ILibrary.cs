@@ -7,9 +7,9 @@ namespace Dollop.API;
 public interface ILibrary
 {
     /// <summary>
-    /// Gets or sets the <see cref="ILibraryProvider"/> that provides access to the library.
+    /// Gets the <see cref="ILibraryProvider"/> that provides access to the library.
     /// </summary>
-    ILibraryProvider? Provider { get; set; }
+    ILibraryProvider? Provider { get; }
 
     /// <summary>
     /// Gets a page of albums in the library from the provider. Returned albums are cached for lookup.

@@ -63,7 +63,7 @@ internal class Library : ILibrary
     private readonly ItemCache<Artist> Artists;
     private readonly ILogger<Library> logger;
 
-    public Library(ILogger<Library> Logger)
+    public Library(ILogger<Library> Logger, IConnectionManager connectionManager)
     {
         logger = Logger;
 
@@ -71,9 +71,12 @@ internal class Library : ILibrary
         Songs = new((id, ct) => ProviderOrThrow.GetSong(id, ct));
         Playlists = new((id, ct) => ProviderOrThrow.GetPlaylist(id, ct));
         Artists = new((id, ct) => ProviderOrThrow.GetArtist(id, ct));
+
+        connectionManager.GotProvider += p => Provider = p;
+        connectionManager.LoggedOut += () => Provider = null;
     }
 
-    public ILibraryProvider? Provider { get; set; }
+    public ILibraryProvider? Provider { get; private set; }
 
     private ILibraryProvider ProviderOrThrow => Provider ?? throw new InvalidOperationException("Library provider is not set.");
 
