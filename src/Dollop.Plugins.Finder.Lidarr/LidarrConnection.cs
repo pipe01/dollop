@@ -59,6 +59,8 @@ class LidarrConnection(ILogger<LidarrConnection> Logger, ILibrary Library, IReso
 
     public async Task<IFinder> ConnectAsync(string url, string authToken, CancellationToken cancellationToken = default)
     {
+        url = url.TrimEnd('/');
+
         Logger.LogDebug("Connecting to Lidarr server at {URL}", url);
 
         var client = GetClient(url, authToken);

@@ -30,8 +30,11 @@ import CompactListItem, { estimateSize } from "./items/CompactListItem.vue";
 import { useVirtualizedPages } from "@/utils.ts";
 import { FinderController } from "@/rpc.generated.ts";
 import CompactListPlaceholder from "./items/CompactListPlaceholder.vue";
+import { useEmitterOn } from "@/events.ts";
 
-const { items } = useVirtualizedPages(useTemplateRef("virtualizer"), (start, limit) => {
+const { items, reset } = useVirtualizedPages(useTemplateRef("virtualizer"), (start, limit) => {
   return FinderController.getSidebarItems(start, limit);
 });
+
+useEmitterOn("reload", reset);
 </script>

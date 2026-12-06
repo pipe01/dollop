@@ -7,6 +7,13 @@ namespace Dollop.Plugins.Finder.Lidarr;
 
 class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient Client) : IFinder
 {
+    public Task<FinderLinks> GetLinks(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(new FinderLinks(
+            Queue: $"{BaseUrl}/activity/queue"
+        ));
+    }
+
     public async Task<IReadOnlyList<FoundItem>> Search(string query, FoundItemKind? kind = null, CancellationToken cancellationToken = default)
     {
         var results = await Client.Api.V1.Search.GetAsync(cfg =>
@@ -14,15 +21,15 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
             cfg.QueryParameters.Term = query;
         }, cancellationToken);
 
-        return [.. await Task.WhenAll(results.Select(async r =>
+        return [.. await Task.WhenAll(results!.Select(async r =>
         {
             return r switch
             {
                 { Album: { } album } => new FoundItem(
                     FoundItemKind.Album,
                     album.ForeignAlbumId!,
-                    album.Title,
-                    album.Artist is {} a ? [a.ArtistName] : null,
+                    album.Title!,
+                    album.Artist is {} a ? [a.ArtistName!] : null,
                     new(
                         $"https://coverartarchive.org/release-group/{album.ForeignAlbumId}/front",
                         $"https://coverartarchive.org/release-group/{album.ForeignAlbumId}/front-250"
@@ -32,7 +39,7 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
                 { Artist: { } artist } => new FoundItem(
                     FoundItemKind.Artist,
                     artist.ForeignArtistId!,
-                    artist.ArtistName,
+                    artist.ArtistName!,
                     null,
                     GetImages(artist),
                     await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.ForeignArtistId!))
@@ -67,5 +74,60 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
         }
 
         return new(null, null);
+    }
+
+    private ImageSet GetImages(AlbumResource album)
+    {
+        var caa = $"https://coverartarchive.org/release-group/{album.ForeignAlbumId}/front";
+
+        // Prefer Lidarr's local copy for the full image when it has one.
+        var cover = album.Images?.FirstOrDefault(i => i.CoverType == MediaCoverTypes.Cover);
+        var full = album.Id is > 0 && cover?.Extension is { } ext
+            ? $"{BaseUrl.TrimEnd('/')}/api/v1/mediacover/album/{album.Id}/cover{ext}?apikey={Uri.EscapeDataString(ApiKey)}"
+            : caa;
+
+        return new(full, caa + "-250"); // Lidarr doesn't resize album covers
+    }
+
+    public async Task<PageWithTotal<DownloadingItem>> GetDownloadingItems(int offset, int limit, CancellationToken cancellationToken = default)
+    {
+        var results = await Client.Api.V1.Queue.GetAsync(cfg =>
+        {
+            cfg.QueryParameters.IncludeAlbum = true;
+            cfg.QueryParameters.IncludeArtist = true;
+            cfg.QueryParameters.Page = offset / limit + 1;
+            cfg.QueryParameters.PageSize = limit;
+        }, cancellationToken);
+
+        var items = results!.Records!.Select(r => new DownloadingItem(
+            Id: r.Id!.ToString()!,
+            Name: r.Album!.Title!,
+            Artist: r.Artist!.ArtistName!,
+            Images: GetImages(r.Album!),
+            StatusMessages: r.StatusMessages?.SelectMany(s => s.Messages!.Select(m => "- " + m).Prepend(s.Title!)).ToArray(),
+            Progress: 1 - (float)(r.Sizeleft! / r.Size!),
+            Stage: r.TrackedDownloadState switch
+            {
+                TrackedDownloadState.Downloading => "Downloading",
+                TrackedDownloadState.DownloadFailed => "Download failed",
+                TrackedDownloadState.DownloadFailedPending => "Download failed",
+                TrackedDownloadState.ImportBlocked => "Import blocked",
+                TrackedDownloadState.ImportPending => "Import pending",
+                TrackedDownloadState.Importing => "Importing",
+                TrackedDownloadState.ImportFailed => "Import failed",
+                TrackedDownloadState.Imported => "Imported",
+                TrackedDownloadState.Ignored => "Ignored",
+                _ => "Unknown",
+            },
+            Status: r.TrackedDownloadStatus switch
+            {
+                TrackedDownloadStatus.Ok => DownloadStatus.Ok,
+                TrackedDownloadStatus.Warning => DownloadStatus.Warning,
+                TrackedDownloadStatus.Error => DownloadStatus.Error,
+                _ => throw new InvalidOperationException($"Unexpected TrackedDownloadStatus: {r.TrackedDownloadStatus}"),
+            }
+        )).ToArray();
+
+        return new(items, results.TotalRecords ?? items.Length);
     }
 }

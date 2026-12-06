@@ -44,6 +44,7 @@ public class Plugin : IPlugin
         services
             .AddHostedService<WindowService>()
             .AddSingleton<IRouter, Router>()
+            .AddSingleton<IController, SystemController>()
             .AddSingleton<IController, PlayerController>()
             .AddSingleton<IController, ConnectionController>()
             .AddSingleton<IController, LibraryController>()

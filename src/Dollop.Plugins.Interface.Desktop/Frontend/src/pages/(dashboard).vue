@@ -121,7 +121,6 @@ import Slider from "@/components/Slider.vue";
 import LibrarySidebar from "@/components/LibrarySidebar.vue";
 
 import { useAppStore } from "@/state/app.ts";
-import { emitter } from "@/events";
 import { reloadLibrary, resetScrollOnNavigate, useCurrentMode } from "@/utils";
 import { LibraryController, LoopMode, PlayerController } from "@/rpc.generated";
 import Queue from "../components/sidebar/Queue.vue";
@@ -146,12 +145,7 @@ const mode = useCurrentMode()
 
 const focused = useWindowFocus();
 
-let isFirstLoad = true;
 LibraryController.reload();
-LibraryController.events.on("Loaded", (_) => {
-  if (isFirstLoad) isFirstLoad = false;
-  else emitter.emit("toast", { message: "Reloaded library", severity: "info", duration: 1500 });
-});
 
 useEventListener(window, "keydown", (e) => {
   if (e.key == "F5") {
