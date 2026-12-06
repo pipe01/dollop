@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Dollop.API;
 using Dollop.API.Finder;
 using Lidarr.Client;
@@ -46,7 +45,7 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
     public async Task<PageWithTotal<FoundItem>> GetSidebarItems(int offset, int limit, CancellationToken cancellationToken = default)
     {
         var resp = await Client.Api.V1.Artist.GetAsync(cancellationToken: cancellationToken);
-        var items = resp!.Select(r =>
+        var items = resp!.OrderBy(r => r.SortName).Select(r =>
         {
             return new FoundItem(FoundItemKind.Artist, r.ForeignArtistId!, r.ArtistName!, null, GetImages(r), null);
         }).ToArray();

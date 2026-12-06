@@ -128,7 +128,6 @@ import {
 import { AuthenticationFieldKind, ConnectionController } from "@/rpc.generated.ts";
 import { toast, urlForResource } from "@/utils";
 import TextTooltip from "./TextTooltip.vue";
-import { emitter } from "@/events.ts";
 
 const { scope, connectionLabel = "Server software" } = defineProps<{
   /** The connection scope to log in to, e.g. "library" or "finder". */
