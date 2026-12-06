@@ -3,30 +3,8 @@ using Dollop.API.Finder;
 
 namespace Dollop.Plugins.Finder.Lidarr;
 
-record LidarrSettings(string PublicApiEndpoint, string? PrivateApiEndpoint, string? ApiKey) : ISettingsObject
+class LidarrFinder(ILibrary Library, LidarrApiClient Client) : IFinder
 {
-    public static string SectionName => "Settings";
-
-    public LidarrSettings() : this("https://api.lidarr.audio/api/v0.4", null, null) { }
-}
-
-class LidarrFinder : IFinder
-{
-    private readonly ISettingsSection<LidarrSettings> Settings;
-    private readonly ILibrary Library;
-    private LidarrMetadataClient PublicClient;
-
-    public LidarrFinder(ISettingsSection<LidarrSettings> settings, ILibrary library)
-    {
-        Settings = settings;
-        Library = library;
-
-        PublicClient = GetPublicClient();
-        settings.Updated += () => PublicClient = GetPublicClient();
-    }
-
-    private LidarrMetadataClient GetPublicClient() => new(new(), Settings.Current.PublicApiEndpoint);
-
     public async Task<IReadOnlyList<FoundItem>> Search(string query, FoundItemKind? kind = null, CancellationToken cancellationToken = default)
     {
         var results = await PublicClient.Search(query, kind switch

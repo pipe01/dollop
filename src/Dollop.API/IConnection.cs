@@ -44,7 +44,8 @@ public record AuthenticationField(string Id, AuthenticationFieldKind Kind, strin
 public record ConnectionAuthenticationMethod(string Id, string Name, AuthenticationField[] Fields);
 
 /// <summary>
-/// Represents a type of library server, which can be used to obtain a library provider for a given URL and authentication token.
+/// Represents a kind of remote service that can be authenticated against, such as a type of library server.
+/// Implement <see cref="IConnection{TService}"/> instead of this interface directly.
 /// </summary>
 public interface IConnection
 {
@@ -54,7 +55,8 @@ public interface IConnection
     string Icon { get; }
 
     /// <summary>
-    /// A unique identifier for this connection. This is used to identify the connection in places such as logs.
+    /// A unique identifier for this connection. This is used to identify the connection in places such as logs,
+    /// and is persisted to the settings file, so it must be stable.
     /// </summary>
     string ID { get; }
 
@@ -70,7 +72,7 @@ public interface IConnection
     IReadOnlyCollection<ConnectionAuthenticationMethod> GetConnectionAuthenticationMethods();
 
     /// <summary>
-    /// Checks if the URL points to a valid instance of a library that this connection supports.
+    /// Checks if the URL points to a valid instance of a service that this connection supports.
     /// </summary>
     /// <param name="url">The URL to check.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
@@ -79,9 +81,9 @@ public interface IConnection
 
     /// <summary>
     /// Gets an authentication token for the given URL and credentials.
-    /// This token may later be used with <see cref="GetProviderAsync"/> to get a library provider for the given URL.
+    /// This token may later be used with <see cref="IConnection{TService}.ConnectAsync"/> to connect to the given URL.
     /// </summary>
-    /// <param name="url">The URL of the library to authenticate with.</param>
+    /// <param name="url">The URL of the service to authenticate with.</param>
     /// <param name="authMethodId">The ID of this authentication method as returned by <see cref="GetConnectionAuthenticationMethods"/>.</param>
     /// <param name="fieldValues">
     ///     The values for each field returned by <see cref="GetConnectionAuthenticationMethods"/>,
@@ -90,14 +92,22 @@ public interface IConnection
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>An authentication token.</returns>
     Task<string> GetAuthTokenAsync(string url, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues, CancellationToken cancellationToken = default);
+}
 
+/// <summary>
+/// Represents a kind of remote service that, once authenticated against, produces a <typeparamref name="TService"/>.
+/// For example, library servers implement <c>IConnection&lt;ILibraryProvider&gt;</c>.
+/// </summary>
+/// <typeparam name="TService">The type of the object that this connection produces.</typeparam>
+public interface IConnection<TService> : IConnection
+{
     /// <summary>
-    /// Gets a library provider for the given URL and authentication token.
-    /// The authentication token must have been obtained from <see cref="GetAuthTokenAsync"/>.
+    /// Connects to the service at the given URL with an authentication token.
+    /// The authentication token must have been obtained from <see cref="IConnection.GetAuthTokenAsync"/>.
     /// </summary>
-    /// <param name="url">The URL of the library to get a provider for.</param>
+    /// <param name="url">The URL of the service.</param>
     /// <param name="authToken">The authentication token to use.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
-    /// <returns>A library provider.</returns>
-    Task<ILibraryProvider> GetProviderAsync(string url, string authToken, CancellationToken cancellationToken = default);
+    /// <returns>The connected service.</returns>
+    Task<TService> ConnectAsync(string url, string authToken, CancellationToken cancellationToken = default);
 }

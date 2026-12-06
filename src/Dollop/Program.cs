@@ -2,6 +2,7 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Dollop.API;
+using Dollop.API.Finder;
 using Dollop.Audio;
 using Dollop.Plugins;
 using Microsoft.Extensions.DependencyInjection;
@@ -63,7 +64,9 @@ static class Program
                 .AddSingleton<ISettingsFile, SettingsFile>()
                 .AddSingleton<IMediaCacheManager, MediaCacheManager>()
                 .AddSingleton<IAudioDecoder, VorbisDecoderFactory>()
-                .AddSingleton<IConnectionManager, ConnectionManager>()
+                .AddSingleton(typeof(IConnectionManager<>), typeof(ConnectionManager<>))
+                .AddConnectionScope<ILibraryProvider>(ConnectionScopes.Library)
+                .AddConnectionScope<IFinder>(ConnectionScopes.Finder)
                 .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>));
 
             pluginRegistry.OnRegister(builder.Services);

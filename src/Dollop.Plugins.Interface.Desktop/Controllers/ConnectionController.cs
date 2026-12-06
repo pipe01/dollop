@@ -3,26 +3,29 @@ using Dollop.Plugins.Interface.Desktop.RPC;
 
 namespace Dollop.Plugins.Interface.Desktop.Controllers;
 
-public class ConnectionController(IEnumerable<IConnection> Connections, IConnectionManager ConnectionManager) : IController
+public class ConnectionController(IEnumerable<IConnectionManager> Managers) : IController
 {
+    private IConnectionManager GetManager(string scope)
+        => Managers.FirstOrDefault(m => m.Scope == scope) ?? throw new ArgumentException($"Unknown connection scope {scope}", nameof(scope));
+
     public record Connection(string ID, string Name, string Icon);
-    public Connection[] GetAvailableConnections()
+    public Connection[] GetAvailableConnections(string scope)
     {
-        return [.. Connections.Select(c => new Connection(c.ID, c.Name, c.Icon))];
+        return [.. GetManager(scope).Connections.Select(c => new Connection(c.ID, c.Name, c.Icon))];
     }
 
-    public IReadOnlyCollection<ConnectionAuthenticationMethod> GetConnectionAuthenticationMethods(string connectionID)
-        => ConnectionManager.GetConnectionAuthenticationMethods(connectionID);
+    public IReadOnlyCollection<ConnectionAuthenticationMethod> GetConnectionAuthenticationMethods(string scope, string connectionID)
+        => GetManager(scope).GetConnectionAuthenticationMethods(connectionID);
 
-    public Task<bool> PingURL(string connectionID, string url)
-        => ConnectionManager.PingURL(connectionID, url);
+    public Task<bool> PingURL(string scope, string connectionID, string url, CancellationToken cancellationToken = default)
+        => GetManager(scope).PingURL(connectionID, url, cancellationToken);
 
-    public Task<string?> CheckSavedAuth()
-        => ConnectionManager.CheckStoredAuth();
+    public Task<string?> CheckSavedAuth(string scope, CancellationToken cancellationToken = default)
+        => GetManager(scope).CheckStoredAuth(cancellationToken);
 
-    public Task<bool> LogIn(string connectionID, string baseUrl, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues)
-        => ConnectionManager.LogIn(connectionID, baseUrl, authMethodId, fieldValues);
+    public Task<bool> LogIn(string scope, string connectionID, string baseUrl, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues, CancellationToken cancellationToken = default)
+        => GetManager(scope).LogIn(connectionID, baseUrl, authMethodId, fieldValues, cancellationToken);
 
-    public Task LogOut()
-        => ConnectionManager.LogOut();
+    public Task LogOut(string scope)
+        => GetManager(scope).LogOut();
 }

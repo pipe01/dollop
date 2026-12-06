@@ -84,23 +84,23 @@ export type ConnectionAuthenticationMethod = {
   fields: AuthenticationField[];
 }
 export const ConnectionController = {
-  getAvailableConnections() {
-    return call<Connection[]>("ConnectionController", "GetAvailableConnections", []);
+  getAvailableConnections(scope: string,) {
+    return call<Connection[]>("ConnectionController", "GetAvailableConnections", [scope]);
   },
-  getConnectionAuthenticationMethods(connectionID: string,) {
-    return call<ConnectionAuthenticationMethod[]>("ConnectionController", "GetConnectionAuthenticationMethods", [connectionID]);
+  getConnectionAuthenticationMethods(scope: string,connectionID: string,) {
+    return call<ConnectionAuthenticationMethod[]>("ConnectionController", "GetConnectionAuthenticationMethods", [scope,connectionID]);
   },
-  pingURL(connectionID: string,url: string,) {
-    return call<boolean>("ConnectionController", "PingURL", [connectionID,url]);
+  pingURL(scope: string,connectionID: string,url: string,{abort}: {abort?: AbortSignal} = {}) {
+    return call<boolean>("ConnectionController", "PingURL", [scope,connectionID,url], abort);
   },
-  checkSavedAuth() {
-    return call<(string | null)>("ConnectionController", "CheckSavedAuth", []);
+  checkSavedAuth(scope: string,{abort}: {abort?: AbortSignal} = {}) {
+    return call<(string | null)>("ConnectionController", "CheckSavedAuth", [scope], abort);
   },
-  logIn(connectionID: string,baseUrl: string,authMethodId: string,fieldValues: Record<string, (string | null)>,) {
-    return call<boolean>("ConnectionController", "LogIn", [connectionID,baseUrl,authMethodId,fieldValues]);
+  logIn(scope: string,connectionID: string,baseUrl: string,authMethodId: string,fieldValues: Record<string, (string | null)>,{abort}: {abort?: AbortSignal} = {}) {
+    return call<boolean>("ConnectionController", "LogIn", [scope,connectionID,baseUrl,authMethodId,fieldValues], abort);
   },
-  logOut() {
-    return call<void>("ConnectionController", "LogOut", []);
+  logOut(scope: string,) {
+    return call<void>("ConnectionController", "LogOut", [scope]);
   },
 }
 export type Album = {

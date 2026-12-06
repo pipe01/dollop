@@ -1,63 +1,84 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 using Dollop.API;
 
 namespace Dollop;
 
-record ConnectionSettings(string? ID, string? BaseURL, string? AccessToken) : ISettingsObject
+record ConnectionSettings(string? ID, string? BaseURL, string? AccessToken);
+
+class ConnectionManager<TService> : IConnectionManager<TService>
 {
-    public static string SectionName => "Connection";
+    public event Action<TService>? Connected;
+    public event Action? Disconnected;
 
-    public ConnectionSettings() : this(null, null, null) { }
-}
+    public string Scope { get; }
+    public TService? Current { get; private set; }
 
-class ConnectionManager(ISettingsSection<ConnectionSettings> Settings, IEnumerable<IConnection> Connections) : IConnectionManager
-{
-    public event Action<ILibraryProvider>? GotProvider;
-    public event Action? LoggedOut;
+    private readonly ISettingsFile SettingsFile;
+    private readonly IConnection<TService>[] connections;
+    private readonly string SectionName;
 
-    private bool TryFindConnection(string id, [MaybeNullWhen(false)] out IConnection connection)
+    public IEnumerable<IConnection> Connections => connections;
+
+    public ConnectionManager(ISettingsFile settingsFile, IEnumerable<IConnection<TService>> connections, IEnumerable<ConnectionScope> scopes)
     {
-        connection = Connections.FirstOrDefault(c => c.ID == id);
+        SettingsFile = settingsFile;
+        this.connections = [.. connections];
+
+        Scope = scopes.SingleOrDefault(s => s.ServiceType == typeof(TService))?.ID
+            ?? throw new InvalidOperationException($"No connection scope registered for {typeof(TService).Name}, call AddConnectionScope<{typeof(TService).Name}>() first");
+
+        SectionName = $"Connection:{Scope}";
+    }
+
+    private ConnectionSettings Settings
+    {
+        get => SettingsFile.GetSection(SectionName).Deserialize<ConnectionSettings>() ?? new(null, null, null);
+        set => SettingsFile.WriteSection(SectionName, value);
+    }
+
+    private bool TryFindConnection(string id, [MaybeNullWhen(false)] out IConnection<TService> connection)
+    {
+        connection = connections.FirstOrDefault(c => c.ID == id);
         return connection != null;
     }
-    private IConnection GetConnection(string id)
-        => TryFindConnection(id, out var connection) ? connection : throw new ArgumentException($"Unknown connection {id}", nameof(id));
+    private IConnection<TService> GetConnection(string id)
+        => TryFindConnection(id, out var connection) ? connection : throw new ArgumentException($"Unknown connection {id} in scope {Scope}", nameof(id));
 
     public IReadOnlyCollection<ConnectionAuthenticationMethod> GetConnectionAuthenticationMethods(string connectionID)
         => GetConnection(connectionID).GetConnectionAuthenticationMethods();
 
-    public async Task<bool> PingURL(string connectionID, string url, CancellationToken cancellationToken = default)
-    {
-        var connection = GetConnection(connectionID);
-        return await connection.CheckURLAsync(url, cancellationToken);
-    }
+    public Task<bool> PingURL(string connectionID, string url, CancellationToken cancellationToken = default)
+        => GetConnection(connectionID).CheckURLAsync(url, cancellationToken);
 
-    public async Task<string?> CheckStoredAuth()
+    public async Task<string?> CheckStoredAuth(CancellationToken cancellationToken = default)
     {
-        if (Settings.Current.ID != null && Settings.Current.BaseURL != null && Settings.Current.AccessToken != null
-            && TryFindConnection(Settings.Current.ID, out var connection))
+        var settings = Settings;
+
+        if (settings.ID != null && settings.BaseURL != null && settings.AccessToken != null
+            && TryFindConnection(settings.ID, out var connection))
         {
-            var provider = await connection.GetProviderAsync(Settings.Current.BaseURL, Settings.Current.AccessToken);
-            GotProvider?.Invoke(provider);
+            var service = await connection.ConnectAsync(settings.BaseURL, settings.AccessToken, cancellationToken);
+            SetCurrent(service);
 
-            return Settings.Current.BaseURL;
+            return settings.BaseURL;
         }
 
         return null;
     }
 
-    public async Task<bool> LogIn(string connectionID, string baseUrl, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues)
+    public async Task<bool> LogIn(string connectionID, string baseUrl, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues, CancellationToken cancellationToken = default)
     {
         var connection = GetConnection(connectionID);
 
-        var token = await connection.GetAuthTokenAsync(baseUrl, authMethodId, fieldValues);
+        var token = await connection.GetAuthTokenAsync(baseUrl, authMethodId, fieldValues, cancellationToken);
 
         if (token != null)
         {
-            var provider = await connection.GetProviderAsync(baseUrl, token);
-            GotProvider?.Invoke(provider);
+            var service = await connection.ConnectAsync(baseUrl, token, cancellationToken);
+            SetCurrent(service);
 
-            Settings.Update(o => o with { ID = connectionID, BaseURL = baseUrl, AccessToken = token });
+            Settings = new(connectionID, baseUrl, token);
 
             return true;
         }
@@ -69,9 +90,16 @@ class ConnectionManager(ISettingsSection<ConnectionSettings> Settings, IEnumerab
     {
         // TODO: Tell the connection to log out
 
-        Settings.Update(o => o with { ID = null, BaseURL = null, AccessToken = null });
-        LoggedOut?.Invoke();
+        Settings = new(null, null, null);
+        Current = default;
+        Disconnected?.Invoke();
 
         return Task.CompletedTask;
+    }
+
+    private void SetCurrent(TService service)
+    {
+        Current = service;
+        Connected?.Invoke(service);
     }
 }

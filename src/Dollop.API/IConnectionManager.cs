@@ -1,21 +1,70 @@
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Dollop.API;
 
 /// <summary>
-/// Manages authentication against the available <see cref="IConnection"/> implementations
+/// Well-known connection scope IDs.
+/// </summary>
+public static class ConnectionScopes
+{
+    /// <summary>
+    /// The scope for library servers, whose connections implement <c>IConnection&lt;ILibraryProvider&gt;</c>.
+    /// </summary>
+    public const string Library = "library";
+
+    /// <summary>
+    /// The scope for the active <see cref="Finder.IFinder"/>'s backend.
+    /// </summary>
+    public const string Finder = "finder";
+}
+
+/// <summary>
+/// Associates a scope ID with the type of service its connections produce. Registered by
+/// <see cref="ConnectionServiceCollectionExtensions.AddConnectionScope{TService}"/>.
+/// </summary>
+/// <param name="ID">The scope's ID, used by interfaces to pick a scope. See <see cref="ConnectionScopes"/>.</param>
+/// <param name="ServiceType">The type of service that connections in this scope produce.</param>
+public record ConnectionScope(string ID, Type ServiceType);
+
+/// <summary>
+/// Extension methods for registering connection scopes.
+/// </summary>
+public static class ConnectionServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers a connection scope, which makes an <see cref="IConnectionManager{TService}"/> available that manages
+    /// authentication against every registered <see cref="IConnection{TService}"/>. The manager is also exposed as an
+    /// <see cref="IConnectionManager"/> so that interfaces can drive the authentication flow.
+    /// </summary>
+    /// <typeparam name="TService">The type of service that the scope's connections produce.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="id">The scope's ID. Must be unique, and is persisted to the settings file.</param>
+    public static IServiceCollection AddConnectionScope<TService>(this IServiceCollection services, string id)
+        => services
+            .AddSingleton(new ConnectionScope(id, typeof(TService)))
+            .AddSingleton<IConnectionManager>(sp => sp.GetRequiredService<IConnectionManager<TService>>());
+}
+
+/// <summary>
+/// Manages authentication against the available <see cref="IConnection"/> implementations of a scope
 /// and persists the active connection's credentials between sessions.
 /// </summary>
 public interface IConnectionManager
 {
     /// <summary>
-    /// Raised when a library provider becomes available, either after a successful
-    /// <see cref="LogIn"/> or after <see cref="CheckStoredAuth"/> restores a stored session.
+    /// The ID of the scope this manager belongs to.
     /// </summary>
-    event Action<ILibraryProvider> GotProvider;
+    string Scope { get; }
+
+    /// <summary>
+    /// The connections available in this scope.
+    /// </summary>
+    IEnumerable<IConnection> Connections { get; }
 
     /// <summary>
     /// Raised after <see cref="LogOut"/> has cleared the stored credentials.
     /// </summary>
-    event Action LoggedOut;
+    event Action Disconnected;
 
     /// <summary>
     /// Gets the authentication methods supported by a connection.
@@ -27,10 +76,10 @@ public interface IConnectionManager
 
     /// <summary>
     /// Tries to restore a session from stored credentials. If they are present and the stored
-    /// connection exists, a provider is created and <see cref="GotProvider"/> is raised.
+    /// connection exists, the service is connected to and <see cref="IConnectionManager{TService}.Connected"/> is raised.
     /// </summary>
     /// <returns>The base URL of the restored session, or <see langword="null"/> if there was nothing to restore.</returns>
-    Task<string?> CheckStoredAuth();
+    Task<string?> CheckStoredAuth(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Checks whether a URL points to a server that the given connection can talk to.
@@ -43,19 +92,39 @@ public interface IConnectionManager
     Task<bool> PingURL(string connectionID, string url, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Authenticates against a server. On success, raises <see cref="GotProvider"/> and stores
+    /// Authenticates against a server. On success, raises <see cref="IConnectionManager{TService}.Connected"/> and stores
     /// the credentials so the session can later be restored with <see cref="CheckStoredAuth"/>.
     /// </summary>
     /// <param name="connectionID">The ID of the connection to log in with.</param>
     /// <param name="baseUrl">The base URL of the server.</param>
     /// <param name="authMethodId">The ID of the authentication method, as returned by <see cref="GetConnectionAuthenticationMethods"/>.</param>
     /// <param name="fieldValues">The values entered for the authentication method's fields, keyed by field ID.</param>
+    /// <param name="cancellationToken">A token to cancel the login.</param>
     /// <returns><see langword="true"/> if authentication succeeded; otherwise <see langword="false"/>.</returns>
     /// <exception cref="ArgumentException">No connection with <paramref name="connectionID"/> exists.</exception>
-    Task<bool> LogIn(string connectionID, string baseUrl, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues);
+    Task<bool> LogIn(string connectionID, string baseUrl, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Clears the stored credentials and raises <see cref="LoggedOut"/>.
+    /// Clears the stored credentials and raises <see cref="Disconnected"/>.
     /// </summary>
     Task LogOut();
+}
+
+/// <summary>
+/// Manages authentication against the registered <see cref="IConnection{TService}"/> implementations.
+/// Only available for scopes registered with <see cref="ConnectionServiceCollectionExtensions.AddConnectionScope{TService}"/>.
+/// </summary>
+/// <typeparam name="TService">The type of service that the scope's connections produce.</typeparam>
+public interface IConnectionManager<TService> : IConnectionManager
+{
+    /// <summary>
+    /// The currently connected service, or <see langword="null"/> if not connected.
+    /// </summary>
+    TService? Current { get; }
+
+    /// <summary>
+    /// Raised when a service becomes available, either after a successful
+    /// <see cref="IConnectionManager.LogIn"/> or after <see cref="IConnectionManager.CheckStoredAuth"/> restores a stored session.
+    /// </summary>
+    event Action<TService> Connected;
 }

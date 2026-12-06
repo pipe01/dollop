@@ -13,6 +13,6 @@ public class Plugin : IPlugin
 
     void IPlugin.OnRegister(IServiceCollection services)
     {
-        services.AddSingleton<IConnection, FakeConnection>();
+        services.AddSingleton<IConnection<ILibraryProvider>, FakeConnection>();
     }
 }

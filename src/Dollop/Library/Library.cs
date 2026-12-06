@@ -57,28 +57,27 @@ internal class Library : ILibrary
         }
     }
 
+    private readonly IConnectionManager<ILibraryProvider> ConnectionManager;
     private readonly ItemCache<Album> Albums;
     private readonly ItemCache<Song> Songs;
     private readonly ItemCache<Playlist> Playlists;
     private readonly ItemCache<Artist> Artists;
     private readonly ILogger<Library> logger;
 
-    public Library(ILogger<Library> Logger, IConnectionManager connectionManager)
+    public ILibraryProvider? Provider => ConnectionManager.Current;
+
+    private ILibraryProvider ProviderOrThrow => Provider ?? throw new InvalidOperationException("Library provider is not set.");
+
+    public Library(ILogger<Library> Logger, IConnectionManager<ILibraryProvider> connectionManager)
     {
         logger = Logger;
 
+        ConnectionManager = connectionManager;
         Albums = new((id, ct) => ProviderOrThrow.GetAlbum(id, ct));
         Songs = new((id, ct) => ProviderOrThrow.GetSong(id, ct));
         Playlists = new((id, ct) => ProviderOrThrow.GetPlaylist(id, ct));
         Artists = new((id, ct) => ProviderOrThrow.GetArtist(id, ct));
-
-        connectionManager.GotProvider += p => Provider = p;
-        connectionManager.LoggedOut += () => Provider = null;
     }
-
-    public ILibraryProvider? Provider { get; private set; }
-
-    private ILibraryProvider ProviderOrThrow => Provider ?? throw new InvalidOperationException("Library provider is not set.");
 
     public async Task Reload(CancellationToken cancellationToken = default)
     {

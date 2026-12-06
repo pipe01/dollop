@@ -109,7 +109,7 @@ function updateNavState() {
 watch(router.currentRoute, updateNavState, { immediate: true });
 
 async function onLogOut() {
-  await ConnectionController.logOut();
+  await ConnectionController.logOut("library");
 
   router.push("/setup");
 }

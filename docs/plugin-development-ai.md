@@ -15,8 +15,8 @@
 
 | Project | Kind | What it registers |
 |---|---|---|
-| `Dollop.Plugins.Library.Jellyfin` | Library backend | `IConnection` + an `IHostedService` that reports playback to Jellyfin |
-| `Dollop.Plugins.Library.Fake` | Library backend (debug only) | `IConnection` that generates a fake library. **Best minimal example of a library plugin.** |
+| `Dollop.Plugins.Library.Jellyfin` | Library backend | `IConnection<ILibraryProvider>` + an `IHostedService` that reports playback to Jellyfin |
+| `Dollop.Plugins.Library.Fake` | Library backend (debug only) | `IConnection<ILibraryProvider>` that generates a fake library. **Best minimal example of a library plugin.** |
 | `Dollop.Plugins.AudioPlayer.Miniaudio` | Audio output | `IAudioPlayer` (+ `ISampleAudioPlayer`) |
 | `Dollop.Plugins.Interface.Desktop` | UI | `IHostedService` that opens a webview window (Vue frontend) |
 | `Dollop.Plugins.Interface.MPRIS` | Integration (Linux) | `IHostedService` exposing the player over D-Bus/MPRIS. **Best minimal example of an "observe and control the player" plugin.** |
@@ -103,11 +103,11 @@ Any assembly **the host has already loaded** (Dollop.API, Microsoft.Extensions.*
 
 All interfaces live in the `Dollop.API` namespace, in `src/Dollop.API/`. Their XML doc comments are detailed and authoritative.
 
-### 4a. Library backend: `IConnection` → `ILibraryProvider`
+### 4a. Library backend: `IConnection<ILibraryProvider>`
 
 Use this for "play music from service/folder/server X".
 
-Register: `services.AddSingleton<IConnection, MyConnection>();`
+Register: `services.AddSingleton<IConnection<ILibraryProvider>, MyConnection>();`
 **Multiple connections can coexist.** The UI lists all of them on the setup screen.
 
 Flow (driven by the desktop UI's `ConnectionController`):
@@ -116,9 +116,19 @@ Flow (driven by the desktop UI's `ConnectionController`):
 2. The UI shows the methods from `GetConnectionAuthenticationMethods()`. Each method is a list of `AuthenticationField(Id, Kind, Label, Required)`, and `Kind` is one of `Email | Text | Password | Number`. Return a method with zero fields if no auth is needed (see Fake).
 3. The user types a URL, and `CheckURLAsync(url)` must return `true` if it points to something you support. **Return `false` and don't throw** on bad input. It runs with a 10 s timeout. The "URL" can be any string you like. Fake uses `fake://local?songs=1000`, and a local-files plugin could accept a filesystem path.
 4. `GetAuthTokenAsync(url, authMethodId, fieldValues)` returns a **string token**. Throw `InvalidCredentialsException`, `InvalidAuthMethodException`, `MissingAuthFieldException` or `UnsuccessfulHTTPResponseException` as appropriate.
-5. `GetProviderAsync(url, token)` returns your `ILibraryProvider`. The connection ID, URL and token are saved to `settings.json` **in plain text**, and on next launch `GetProviderAsync` is called directly with the saved values. So the token must be **self-sufficient for recreating the provider** and must not be a raw password if you can avoid it.
+5. `ConnectAsync(url, token)` returns your `ILibraryProvider`. The connection ID, URL and token are saved to `settings.json` **in plain text**, and on next launch `ConnectAsync` is called directly with the saved values. So the token must be **self-sufficient for recreating the provider** and must not be a raw password if you can avoid it.
 
 The provider is then assigned to `ILibrary.Provider`. Only one provider is active at a time.
+
+The same flow works for anything else that needs a login, not just libraries. Connections are grouped into **scopes**, one per type of service they produce. The `library` scope is `IConnection<ILibraryProvider>`. To add one, implement `IConnection<MyClient>` and register the scope:
+
+```csharp
+services
+    .AddSingleton<IConnection<MyClient>, MyConnection>()
+    .AddConnectionScope<MyClient>("my-scope");
+```
+
+Then inject `IConnectionManager<MyClient>` to read `Current` (`null` until logged in) or subscribe to `Connected` / `Disconnected`. Call `CheckStoredAuth()` to restore a saved login. Inside the desktop UI, `<ConnectionForm scope="my-scope" />` shows the same login form for any scope. See the Lidarr finder (scope `finder`) for an example.
 
 `ILibraryProvider` responsibilities:
 
@@ -170,11 +180,11 @@ public class Plugin : IPlugin
 
     void IPlugin.OnRegister(IServiceCollection services)
     {
-        services.AddSingleton<IConnection, ExampleConnection>();
+        services.AddSingleton<IConnection<ILibraryProvider>, ExampleConnection>();
     }
 }
 
-class ExampleConnection(ILogger<ExampleConnection> Logger, ILoggerFactory LoggerFactory) : IConnection
+class ExampleConnection(ILogger<ExampleConnection> Logger, ILoggerFactory LoggerFactory) : IConnection<ILibraryProvider>
 {
     public string ID => "example";
     public string Name => "Example server";
@@ -203,7 +213,7 @@ class ExampleConnection(ILogger<ExampleConnection> Logger, ILoggerFactory Logger
         return "token";
     }
 
-    public Task<ILibraryProvider> GetProviderAsync(string url, string authToken, CancellationToken cancellationToken = default) =>
+    public Task<ILibraryProvider> ConnectAsync(string url, string authToken, CancellationToken cancellationToken = default) =>
         Task.FromResult<ILibraryProvider>(new ExampleLibraryProvider(url, authToken, LoggerFactory.CreateLogger<ExampleLibraryProvider>()));
 }
 ```
@@ -264,7 +274,8 @@ Register an `IHostedService` and inject the core services:
 | `ISongQueue` | The up-next queue: `State`, `Enqueue`, `MoveQueued`, `RemoveQueued`, `ClearQueued`, `Context`. |
 | `ILibrary` | Cached library: `AllSongs`/`AllAlbums`/…, `LookupSong(id)` and so on, `GetContainerSongs`, `WaitForLoad()`. `Library.Provider` may be **`null`** (not logged in yet) and may change at any time, so check it on every use. |
 | `IMediaCacheManager` | Find cached audio files on disk. |
-| `IEnumerable<IConnection>` | All installed library backends. |
+| `IEnumerable<IConnection<ILibraryProvider>>` | All installed library backends. |
+| `IConnectionManager<TService>` | Login state of a connection scope, e.g. `IConnectionManager<ILibraryProvider>`. |
 
 `IPlayer` and `ILibrary` are **not meant to be implemented by plugins**, only consumed.
 

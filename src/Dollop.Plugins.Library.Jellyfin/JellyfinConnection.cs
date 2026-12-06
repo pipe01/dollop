@@ -6,7 +6,7 @@ using Microsoft.Kiota.Abstractions;
 
 namespace Dollop.Plugins.Library.Jellyfin;
 
-class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerFactory LoggerFactory) : IConnection
+class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerFactory LoggerFactory) : IConnection<ILibraryProvider>
 {
     public string ID => "jellyfin";
     public string Name => "Jellyfin";
@@ -96,7 +96,7 @@ class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerFactory Logg
         return result.AccessToken;
     }
 
-    public async Task<ILibraryProvider> GetProviderAsync(string url, string authToken, CancellationToken cancellationToken = default)
+    public async Task<ILibraryProvider> ConnectAsync(string url, string authToken, CancellationToken cancellationToken = default)
     {
         Logger.LogDebug("Getting library for server at {URL}", url);
 
