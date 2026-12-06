@@ -3,11 +3,11 @@ using Dollop.API.Finder;
 
 namespace Dollop.Plugins.Finder.Lidarr;
 
-record LidarrSettings(string PublicApiEndpoint) : ISettingsObject
+record LidarrSettings(string PublicApiEndpoint, string? PrivateApiEndpoint, string? ApiKey) : ISettingsObject
 {
     public static string SectionName => "Settings";
 
-    public LidarrSettings() : this("https://api.lidarr.audio/api/v0.4") { }
+    public LidarrSettings() : this("https://api.lidarr.audio/api/v0.4", null, null) { }
 }
 
 class LidarrFinder : IFinder
@@ -89,5 +89,10 @@ class LidarrFinder : IFinder
         }
 
         return images[0];
+    }
+
+    public Task<PageWithTotal<FoundItem>> GetSidebarItems(int offset, int limit, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
     }
 }
