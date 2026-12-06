@@ -19,7 +19,7 @@
       class="ms-3 text-white/50 transition-colors duration-400 group-hover:text-white peer-focus:text-white"
     />
 
-    <ComboboxContent class="bg-surface-raised absolute inset-x-0 top-full z-1 mt-1 h-100 max-h-[50vh] rounded-lg">
+    <ComboboxContent class="bg-surface-raised absolute inset-x-0 top-full z-1 mt-1 h-100 max-h-[50vh] rounded-lg shadow-xl/50">
       <ScrollingContainer class="p-2 pe-0">
         <SearchBarItem
           v-for="item in libraryItems"
