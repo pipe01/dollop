@@ -27,7 +27,7 @@
       New playlist
     </ContextMenuItem>
 
-    <SongContainerList :kind="LibraryItemKind.Playlist" :item-height="40" :search-query="searchQuery">
+    <SongContainerList :kind="LibraryItemKind.Playlist" :estimate-size="40" :search-query="searchQuery">
       <template v-slot="{ item }">
         <ContextMenuItem
           v-if="item"

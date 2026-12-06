@@ -27,7 +27,24 @@
       </button>
     </div>
 
-    <div class="flex items-center justify-center py-2">
+    <div class="flex items-center justify-center gap-3 py-2">
+      <ToggleGroupRoot
+        :model-value="mode"
+        type="single"
+        class="flex h-full shrink-0 items-center gap-1 py-1.5 text-sm font-semibold"
+        aria-label="Section"
+        @update:model-value="(v) => v && (mode = v as any)"
+      >
+        <ToggleGroupItem
+          v-for="option in modes"
+          :key="option.value"
+          :value="option.value"
+          class="h-full cursor-pointer rounded-full px-3 text-white/50 transition-colors hover:text-white/80 data-[state=on]:bg-white/10 data-[state=on]:text-white"
+        >
+          {{ option.label }}
+        </ToggleGroupItem>
+      </ToggleGroupRoot>
+
       <TopSearchBar class="h-full max-w-100 flex-1" />
     </div>
 
@@ -65,12 +82,21 @@ import {
   DropdownMenuPortal,
   DropdownMenuRoot,
   DropdownMenuTrigger,
+  ToggleGroupItem,
+  ToggleGroupRoot,
 } from "reka-ui";
 
 import { ConnectionController } from "@/rpc.generated.ts";
 import TopSearchBar from "./TopSearchBar.vue";
+import { useCurrentMode } from "@/utils.ts";
 
 const router = useRouter();
+
+const modes = [
+  { value: "library", label: "Library" },
+  { value: "find", label: "Discovery" },
+] as const;
+const mode = useCurrentMode();
 
 const canGoBack = ref(false);
 const canGoForward = ref(false);
@@ -85,6 +111,6 @@ watch(router.currentRoute, updateNavState, { immediate: true });
 async function onLogOut() {
   await ConnectionController.logOut();
 
-  router.push("/");
+  router.push("/setup");
 }
 </script>

@@ -1,6 +1,6 @@
 import { emitter, type Severity } from "./events";
 import { type RouteLocationRaw, useRouter } from "vue-router";
-import { type MaybeRefOrGetter, onUnmounted, ref, type Ref, toValue, watch } from "vue";
+import { computed, type MaybeRefOrGetter, onUnmounted, ref, type Ref, toValue, watch } from "vue";
 import {
   LibraryController,
   type Album,
@@ -10,8 +10,9 @@ import {
   type PlaylistItem,
 } from "./rpc.generated";
 import type { Emitter, EventType, Handler } from "mitt";
-import type { Virtualizer } from "@tanstack/vue-virtual";
 import { useDebounceFn } from "@vueuse/core";
+import type { ComponentExposed } from "vue-component-type-helpers";
+import type { ScrollAreaVirtualizer } from "reka-ui";
 
 export type LibraryItem = Album | Playlist | Song | Artist;
 export type SongContainer = Album | Playlist;
@@ -117,7 +118,7 @@ const reloadCounter = ref(0);
 emitter.on("reload", () => reloadCounter.value++);
 
 export function useVirtualizedPages<T>(
-  virtualizer: MaybeRefOrGetter<Virtualizer<HTMLElement, Element> | null | undefined>,
+  virtualizerElement: MaybeRefOrGetter<ComponentExposed<typeof ScrollAreaVirtualizer> | null | undefined>,
   fetcher: (start: number, limit: number) => Promise<{ page: T[]; total: number }>,
   {
     pageSize = 50,
@@ -125,15 +126,18 @@ export function useVirtualizedPages<T>(
     divider = 1,
   }: { pageSize?: number; placeholderCount?: number; divider?: MaybeRefOrGetter<number> } = {},
 ) {
+  const virtualizer = () => toValue(virtualizerElement)?.virtualizer;
   const placeholders = (c = placeholderCount) => Array.from<T | undefined>({ length: c });
 
   const requestedPages = new Set<number>();
   const items = ref<(T | undefined)[]>(placeholders());
+  const loadCounter = ref(0);
 
   async function loadPage(page: number) {
     if (requestedPages.has(page)) return;
     requestedPages.add(page);
 
+    loadCounter.value++;
     const generation = reloadCounter.value;
     try {
       const { page: pageItems, total } = await fetcher(page * pageSize, pageSize);
@@ -144,11 +148,13 @@ export function useVirtualizedPages<T>(
     } catch (e) {
       if (generation == reloadCounter.value) requestedPages.delete(page);
       throw e;
+    } finally {
+      loadCounter.value--;
     }
   }
 
   function loadVisiblePages() {
-    const items = toValue(virtualizer)?.getVirtualIndexes() ?? [];
+    const items = virtualizer()?.getVirtualIndexes() ?? [];
     if (!items.length) {
       loadPage(0);
       return;
@@ -166,7 +172,7 @@ export function useVirtualizedPages<T>(
   const loadVisiblePagesDebounced = useDebounceFn(loadVisiblePages, 100);
   watch(
     () => {
-      const items = toValue(virtualizer)?.getVirtualIndexes() ?? [];
+      const items = virtualizer()?.getVirtualIndexes() ?? [];
       return items.length ? [items[0], items[items.length - 1]] : [];
     },
     () => (requestedPages.size == 0 ? loadVisiblePages() : loadVisiblePagesDebounced()),
@@ -175,10 +181,30 @@ export function useVirtualizedPages<T>(
 
   return {
     items,
+    isLoading: computed(() => loadCounter.value > 0),
     reset() {
       requestedPages.clear();
       items.value = placeholders(Math.max(items.value.length, placeholderCount));
       loadVisiblePages();
     },
   };
+}
+
+type Mode = "library" | "find";
+
+export function useCurrentMode(): Ref<Mode> {
+  const router = useRouter();
+
+  return computed({
+    get() {
+      return router.currentRoute.value.fullPath.startsWith("/find") ? "find" : "library";
+    },
+    set(mode) {
+      if (mode == "library") {
+        router.push("/");
+      } else {
+        router.push("/find");
+      }
+    }
+  });
 }

@@ -1,10 +1,12 @@
 <template>
   <div class="flex size-full flex-col ps-2 pt-2">
     <div class="mb-2 px-2">
-      <h1 class="mt-2 mb-5 font-bold text-white">Your Library</h1>
+      <h1 class="mt-2 font-bold text-white">
+        {{ mode == "library" ? "Your Library" : "Discovery" }}
+      </h1>
 
       <!-- TODO: hide scrollbar and add buttons to scroll -->
-      <div class="mb-1 flex gap-2 overflow-x-auto">
+      <div v-if="mode == 'library'" class="mt-5 mb-1 flex gap-2 overflow-x-auto">
         <button
           v-if="currentTab !== undefined"
           class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-800 transition-colors duration-100 hover:bg-neutral-700/70 data-[active=true]:bg-white data-[active=true]:text-black"
@@ -25,14 +27,14 @@
       </div>
     </div>
 
-    <div class="mb-1 flex px-2">
+    <div v-if="mode == 'library'" class="mb-1 flex px-2">
       <SmallSearchBox @input="(v) => (searchQuery = v)" />
     </div>
 
     <SongContainerList
       :key="currentTab"
       :kind="currentTab"
-      :item-height="64"
+      :estimate-size="64"
       :search-query="searchQuery"
       data-testid="sidebar-albums"
     >
@@ -66,17 +68,19 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+import { X } from "@boxicons/vue";
 
 import SongContainerList from "./SongContainerList.vue";
 import SmallSearchBox from "@/components/SmallSearchBox.vue";
 
-import { linkToItem } from "@/utils";
+import { linkToItem, useCurrentMode } from "@/utils";
 
 import ItemContextMenu from "./contextMenu/ItemContextMenu.vue";
 import { targetFor } from "./contextMenu/entries";
 import MediumListItem from "./items/MediumListItem.vue";
 import { LibraryItemKind } from "@/rpc.generated.ts";
-import { X } from "@boxicons/vue";
+
+const mode = useCurrentMode();
 
 const tabs = [
   { kind: LibraryItemKind.Playlist, name: "Playlist" },

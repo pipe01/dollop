@@ -146,9 +146,8 @@ const container = computedAsync<SongContainer | null>(
   loadingContainer,
 );
 
-const virtualizerEl = useTemplateRef<ComponentExposed<typeof ScrollAreaVirtualizer>>("virtualizer");
 const { items, reset: resetSongs } = useVirtualizedPages<Song | PlaylistItem>(
-  () => virtualizerEl.value?.virtualizer,
+  useTemplateRef<ComponentExposed<typeof ScrollAreaVirtualizer>>("virtualizer"),
   (start, limit) =>
     props.kind === LibraryItemKind.Playlist
       ? LibraryController.getPlaylistItems(props.id, start, limit)
