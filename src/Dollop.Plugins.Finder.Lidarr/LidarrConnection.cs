@@ -2,7 +2,6 @@ using Dollop.API;
 using Dollop.API.Finder;
 using Lidarr.Client;
 using Microsoft.Extensions.Logging;
-using Microsoft.Kiota.Abstractions;
 using Microsoft.Kiota.Abstractions.Authentication;
 using Microsoft.Kiota.Http.HttpClientLibrary;
 
@@ -65,7 +64,7 @@ class LidarrConnection(ILogger<LidarrConnection> Logger, ILibrary Library, IReso
         var client = GetClient(url, authToken);
         await client.Api.V1.System.Status.GetAsync(cancellationToken: cancellationToken);
 
-        return new LidarrFinder(Library, client);
+        return new LidarrFinder(Library, url, authToken, client);
     }
 
     private static LidarrClient GetClient(string baseUrl, string? apiKey)

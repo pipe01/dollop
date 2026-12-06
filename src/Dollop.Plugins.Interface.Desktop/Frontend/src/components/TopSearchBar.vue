@@ -20,7 +20,7 @@
     />
 
     <ComboboxContent class="bg-surface-raised absolute inset-x-0 top-full z-1 mt-1 h-100 max-h-[50vh] rounded-lg">
-      <ScrollingContainer class="p-2">
+      <ScrollingContainer class="p-2 pe-0">
         <SearchBarItem
           v-for="item in libraryResults"
           :item="item?.result"

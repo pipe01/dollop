@@ -1,12 +1,10 @@
 <template>
   <div class="flex size-full flex-col ps-2 pt-2">
     <div class="mb-2 px-2">
-      <h1 class="mt-2 font-bold text-white mb-2">
-        {{ mode == "library" ? "Your Library" : "Discovery" }}
-      </h1>
+      <h1 class="mt-2 mb-2 font-bold text-white">Your Library</h1>
 
       <!-- TODO: hide scrollbar and add buttons to scroll -->
-      <div v-if="mode == 'library'" class="mt-3 mb-1 flex gap-2 overflow-x-auto">
+      <div class="mt-3 mb-1 flex gap-2 overflow-x-auto">
         <button
           v-if="currentTab !== undefined"
           class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-800 transition-colors duration-100 hover:bg-neutral-700/70 data-[active=true]:bg-white data-[active=true]:text-black"
@@ -27,20 +25,23 @@
       </div>
     </div>
 
-    <div v-if="mode == 'library'" class="mb-1 flex px-2">
+    <div class="mb-1 flex px-2">
       <SmallSearchBox @input="(v) => (searchQuery = v)" />
     </div>
 
     <SongContainerList
       :key="currentTab"
       :kind="currentTab"
-      :estimate-size="64"
+      :estimate-size="estimateSize"
       :search-query="searchQuery"
       data-testid="sidebar-albums"
     >
       <template v-slot="{ item, index, searchQuery, isLoading }">
         <ItemContextMenu v-if="item" :target="targetFor(item)">
-          <router-link :to="linkToItem(item)" active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30! rounded-md">
+          <router-link
+            :to="linkToItem(item)"
+            active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30! rounded-md"
+          >
             <CompactMediaItem :item="item" :search-query="searchQuery" />
           </router-link>
         </ItemContextMenu>
@@ -73,14 +74,13 @@ import { X } from "@boxicons/vue";
 import SongContainerList from "./SongContainerList.vue";
 import SmallSearchBox from "@/components/SmallSearchBox.vue";
 
-import { linkToItem, useCurrentMode } from "@/utils";
+import { linkToItem } from "@/utils";
 
 import ItemContextMenu from "./contextMenu/ItemContextMenu.vue";
-import { targetFor } from "./contextMenu/entries";
+import { targetFor } from "./contextMenu/entries.ts";
 import CompactMediaItem from "./items/CompactMediaItem.vue";
+import { estimateSize } from "./items/CompactListItem.vue";
 import { LibraryItemKind } from "@/rpc.generated.ts";
-
-const mode = useCurrentMode();
 
 const tabs = [
   { kind: LibraryItemKind.Playlist, name: "Playlist" },

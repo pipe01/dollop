@@ -1,10 +1,12 @@
+using System.Diagnostics;
 using Dollop.API;
 using Dollop.API.Finder;
 using Lidarr.Client;
+using Lidarr.Client.Models;
 
 namespace Dollop.Plugins.Finder.Lidarr;
 
-class LidarrFinder(ILibrary Library, LidarrClient Client) : IFinder
+class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient Client) : IFinder
 {
     public async Task<IReadOnlyList<FoundItem>> Search(string query, FoundItemKind? kind = null, CancellationToken cancellationToken = default)
     {
@@ -13,63 +15,58 @@ class LidarrFinder(ILibrary Library, LidarrClient Client) : IFinder
             cfg.QueryParameters.Term = query;
         }, cancellationToken);
 
-        return [];
-        // return [.. await Task.WhenAll(results.Select(async r =>
-        // {
-        //     return r switch
-        //     {
-        //         { Album: { } album } => new FoundItem(
-        //             FoundItemKind.Album,
-        //             album.ForeignAlbumId!,
-        //             album.Title,
-        //             album.Artists?.Select(a => a.ArtistName).ToArray(),
-        //             new(
-        //                 $"https://coverartarchive.org/release-group/{album.Id}/front",
-        //                 $"https://coverartarchive.org/release-group/{album.Id}/front-250"
-        //             ),
-        //             await Library.Provider!.GetAlbumIdFromMbid(Guid.Parse(album.Id))
-        //         ),
-        //         { Artist: { } artist } => new FoundItem(
-        //             FoundItemKind.Artist,
-        //             artist.Id,
-        //             artist.ArtistName,
-        //             null,
-        //             GetArtistImageSet(artist),
-        //             await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.Id))
-        //         ),
-        //         _ => throw new InvalidOperationException($"Unexpected Lidarr search result: {r}"),
-        //     };
-        // }))];
+        return [.. await Task.WhenAll(results.Select(async r =>
+        {
+            return r switch
+            {
+                { Album: { } album } => new FoundItem(
+                    FoundItemKind.Album,
+                    album.ForeignAlbumId!,
+                    album.Title,
+                    album.Artist is {} a ? [a.ArtistName] : null,
+                    new(
+                        $"https://coverartarchive.org/release-group/{album.ForeignAlbumId}/front",
+                        $"https://coverartarchive.org/release-group/{album.ForeignAlbumId}/front-250"
+                    ),
+                    await Library.Provider!.GetAlbumIdFromMbid(Guid.Parse(album.ForeignAlbumId!))
+                ),
+                { Artist: { } artist } => new FoundItem(
+                    FoundItemKind.Artist,
+                    artist.ForeignArtistId!,
+                    artist.ArtistName,
+                    null,
+                    GetImages(artist),
+                    await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.ForeignArtistId!))
+                ),
+                _ => throw new InvalidOperationException($"Unexpected Lidarr search result: {r}"),
+            };
+        }))];
     }
 
-    // private static ImageSet GetArtistImageSet(LidarrArtist artist)
-    // {
-    //     var cover = FindSuitableCover(artist.Images);
-    //     if (cover == null) return new(null, null);
-
-    //     var thumb = cover.Url.Replace("https://assets.fanart.tv/fanart/", "https://assets.fanart.tv/preview/");
-
-    //     return new(cover.Url, thumb);
-    // }
-
-    // private static readonly string[] ImageTypePriority = ["cover", "poster", "fanart", "banner"];
-    // private static LidarrImage? FindSuitableCover(IReadOnlyList<LidarrImage>? images)
-    // {
-    //     if (images == null || images.Count == 0)
-    //         return null;
-
-    //     foreach (var type in ImageTypePriority)
-    //     {
-    //         var image = images.FirstOrDefault(i => i.CoverType?.Equals(type, StringComparison.OrdinalIgnoreCase) ?? false);
-    //         if (image != null)
-    //             return image;
-    //     }
-
-    //     return images[0];
-    // }
-
-    public Task<PageWithTotal<FoundItem>> GetSidebarItems(int offset, int limit, CancellationToken cancellationToken = default)
+    public async Task<PageWithTotal<FoundItem>> GetSidebarItems(int offset, int limit, CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException();
+        var resp = await Client.Api.V1.Artist.GetAsync(cancellationToken: cancellationToken);
+        var items = resp!.Select(r =>
+        {
+            return new FoundItem(FoundItemKind.Artist, r.ForeignArtistId!, r.ArtistName!, null, GetImages(r), null);
+        }).ToArray();
+
+        return new(items, items.Length);
+    }
+
+    private ImageSet GetImages(ArtistResource artist)
+    {
+        var cover = artist.Images?.FirstOrDefault();
+        if (cover?.Url is { } u)
+        {
+            var file = Path.GetFileNameWithoutExtension(u);
+            var ext = Path.GetExtension(u);
+
+            var full = $"{BaseUrl.TrimEnd('/')}/api/v1/mediacover/artist/{artist.Id}/{file}{ext}?&apikey={Uri.EscapeDataString(ApiKey)}";
+            var thumb = $"{BaseUrl.TrimEnd('/')}/api/v1/mediacover/artist/{artist.Id}/{file}-250{ext}?&apikey={Uri.EscapeDataString(ApiKey)}";
+            return new(full, thumb);
+        }
+
+        return new(null, null);
     }
 }

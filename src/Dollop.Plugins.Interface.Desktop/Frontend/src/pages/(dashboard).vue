@@ -13,7 +13,8 @@
         :starting-size="300"
         class="flex min-h-0 shrink-0 flex-col"
       >
-        <DashboardSidebar />
+        <LibrarySidebar v-if="mode == 'library'" />
+        <DiscoverySidebar v-else-if="mode == 'find'" />
       </ResizablePanel>
 
       <div class="bg-surface relative grow overflow-hidden rounded-lg" ref="centerPanel">
@@ -117,17 +118,18 @@ import ResizablePanel from "@/components/ResizablePanel.vue";
 import DashboardTopBar from "@/components/DashboardTopBar.vue";
 import PlayerControlBar from "@/components/PlayerControlBar.vue";
 import Slider from "@/components/Slider.vue";
-import DashboardSidebar from "@/components/DashboardSidebar.vue";
+import LibrarySidebar from "@/components/LibrarySidebar.vue";
 
 import { useAppStore } from "@/state/app.ts";
 import { emitter } from "@/events";
-import { reloadLibrary, resetScrollOnNavigate } from "@/utils";
+import { reloadLibrary, resetScrollOnNavigate, useCurrentMode } from "@/utils";
 import { LibraryController, LoopMode, PlayerController } from "@/rpc.generated";
 import Queue from "../components/sidebar/Queue.vue";
 import NowPlaying from "../components/sidebar/NowPlaying.vue";
 import FallbackImage from "@/components/FallbackImage.vue";
 import ArtistNameList from "@/components/ArtistNameList.vue";
 import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
+import DiscoverySidebar from "@/components/DiscoverySidebar.vue";
 
 const app = useAppStore();
 const router = useRouter();
@@ -140,6 +142,7 @@ const showQueue = ref(false);
 
 const showLeftPanel = computed(() => !router.currentRoute.value.meta.hideLeftDashboardPanel);
 const showRightPanel = computed(() => showNowPlaying.value || showQueue.value);
+const mode = useCurrentMode()
 
 const focused = useWindowFocus();
 

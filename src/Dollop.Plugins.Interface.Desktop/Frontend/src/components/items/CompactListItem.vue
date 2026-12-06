@@ -24,6 +24,10 @@
   </div>
 </template>
 
+<script lang="ts">
+export const estimateSize = 64;
+</script>
+
 <script setup lang="ts">
 import { Play } from "@boxicons/vue";
 

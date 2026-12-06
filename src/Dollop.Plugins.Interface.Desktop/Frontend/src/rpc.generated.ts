@@ -286,12 +286,19 @@ export type FoundItem = {
   images: ImageSet;
   libraryId?: string;
 }
+export type PageWithTotal_FoundItem = {
+  page: FoundItem[];
+  total: number;
+}
 export const FinderController = {
   isConnected() {
     return call<boolean>("FinderController", "IsConnected", []);
   },
   search(query: string,kind: ((FoundItemKind | null) | null),{abort}: {abort?: AbortSignal} = {}) {
     return call<FoundItem[]>("FinderController", "Search", [query,kind], abort);
+  },
+  getSidebarItems(offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
+    return call<PageWithTotal_FoundItem>("FinderController", "GetSidebarItems", [offset,limit], abort);
   },
 }
 export type RPCRequest = {

@@ -1,6 +1,6 @@
 <template>
   <ScrollAreaRoot class="h-full overflow-hidden">
-    <ScrollAreaViewport class="h-full" v-bind="$attrs">
+    <ScrollAreaViewport class="h-full me-2" v-bind="$attrs">
       <slot />
     </ScrollAreaViewport>
     <Scrollbar orientation="vertical" />

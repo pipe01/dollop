@@ -1,5 +1,5 @@
 <template>
-  <ScrollingContainer class="me-2" as-child>
+  <ScrollingContainer as-child>
     <div v-if="!isLoading && items.length == 0" class="h-full flex flex-col items-center justify-center">
       <p class="mb-3 font-bold">Couldn't find &ldquo;{{ searchQuery }}&rdquo;</p>
       <p class="text-sm text-center">Try searching again using a different spelling or keyword.</p>
