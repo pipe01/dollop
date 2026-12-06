@@ -1,7 +1,6 @@
 <template>
   <div
     class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6 active:hover:bg-black"
-    active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30!"
   >
     <div class="relative size-12 overflow-hidden" :class="[rounded ? 'rounded-full' : 'rounded-md']">
       <FallbackImage class="size-full object-cover" :width="48" :height="48" :src="image" />

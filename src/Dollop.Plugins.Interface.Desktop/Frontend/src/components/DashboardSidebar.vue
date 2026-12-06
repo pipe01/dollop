@@ -40,7 +40,7 @@
     >
       <template v-slot="{ item, index, searchQuery, isLoading }">
         <ItemContextMenu v-if="item" :target="targetFor(item)">
-          <router-link :to="linkToItem(item)">
+          <router-link :to="linkToItem(item)" active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30! rounded-md">
             <CompactMediaItem :item="item" :search-query="searchQuery" />
           </router-link>
         </ItemContextMenu>
