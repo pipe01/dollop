@@ -1,3 +1,4 @@
+using Dollop.API;
 using Dollop.Plugins.Interface.Desktop.RPC;
 using InfiniFrame;
 using Microsoft.Extensions.Hosting;
@@ -5,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Dollop.Plugins.Interface.Desktop;
 
-class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router) : IHostedService
+class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router, IResourceManager ResourceManager) : IHostedService
 {
     private IInfiniFrameWindow? Window;
 
@@ -40,9 +41,10 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
                     return NavigationStartingResult.Allow;
                 })
                 .EnableStatusBar(false)
+                .RegisterCustomSchemeHandler("appres", ResourceSchemeHandler)
 #if RELEASE
                 .EnableContextMenu(false)
-                .RegisterCustomSchemeHandler("app", CustomSchemeHandler)
+                .RegisterCustomSchemeHandler("app", AssetSchemeHandler)
                 .SetStartPageUrl("app://dollop/setup")
 #else
                 .SetStartPageUrl("http://localhost:1420/setup")
@@ -79,12 +81,23 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
         return Task.CompletedTask;
     }
 
-#if RELEASE
-    private (Stream? Data, string? ContentType) CustomSchemeHandler(IInfiniFrameWindow window, string url)
+    private (Stream? Data, string? ContentType) ResourceSchemeHandler(IInfiniFrameWindow window, string url)
     {
         var uri = new Uri(url);
-        var stream = Resources.GetStream(uri.AbsolutePath, out var contentType);
-        stream ??= Resources.GetStream("/index.html", out contentType);
+
+        if (Guid.TryParse(uri.Host, out var id) && ResourceManager.TryRead(id, out var mimeType, out var stream))
+            return (stream, mimeType);
+
+        Logger.LogWarning("Requested missing resource {URL}", url);
+        return (null, null);
+    }
+
+#if RELEASE
+    private (Stream? Data, string? ContentType) AssetSchemeHandler(IInfiniFrameWindow window, string url)
+    {
+        var uri = new Uri(url);
+        var stream = Assets.GetStream(uri.AbsolutePath, out var contentType);
+        stream ??= Assets.GetStream("/index.html", out contentType);
 
         return (stream, contentType);
     }

@@ -64,6 +64,7 @@ static class Program
                 .AddSingleton<ISettingsFile, SettingsFile>()
                 .AddSingleton<IMediaCacheManager, MediaCacheManager>()
                 .AddSingleton<IAudioDecoder, VorbisDecoderFactory>()
+                .AddSingleton<IResourceManager, ResourceManager>()
                 .AddSingleton(typeof(IConnectionManager<>), typeof(ConnectionManager<>))
                 .AddConnectionScope<ILibraryProvider>(ConnectionScopes.Library)
                 .AddConnectionScope<IFinder>(ConnectionScopes.Finder)

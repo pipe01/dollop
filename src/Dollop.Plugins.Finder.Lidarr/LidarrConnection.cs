@@ -4,14 +4,13 @@ using Microsoft.Extensions.Logging;
 
 namespace Dollop.Plugins.Finder.Lidarr;
 
-class LidarrConnection(ILogger<LidarrConnection> Logger) : IConnection<IFinder>
+class LidarrConnection(ILogger<LidarrConnection> Logger, ILibrary Library, IResourceManager ResourceManager) : IConnection<IFinder>
 {
     private static readonly HttpClient Http = new();
 
     public string ID => "lidarr";
     public string Name => "Lidarr";
-    public string Icon => "data:image/svg+xml;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(
-        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#00a65b"/><text x="16" y="23" font-size="20" font-family="sans-serif" text-anchor="middle" fill="#fff">L</text></svg>"""));
+    public Guid Icon { get; } = ResourceManager.Register("image/svg+xml", "lidarr.svg");
 
     private const string AuthMethodApiKey = "api-key";
     private const string AuthFieldApiKey = "apiKey";

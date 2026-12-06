@@ -5,7 +5,7 @@ using System.Reflection;
 
 namespace Dollop.Plugins.Interface.Desktop;
 
-static class Resources
+static class Assets
 {
     private const string FolderPrefix = "Frontend.dist";
 
@@ -13,7 +13,7 @@ static class Resources
     private static readonly string Prefix = $"{Assembly.GetName().Name}.{FolderPrefix}";
     private static readonly HashSet<string> ResourceNames = [];
 
-    static Resources()
+    static Assets()
     {
         ResourceNames = [.. Assembly.GetManifestResourceNames()
             .Where(n => n.StartsWith(Prefix))

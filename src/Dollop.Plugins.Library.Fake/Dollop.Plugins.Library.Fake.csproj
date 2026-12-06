@@ -5,6 +5,7 @@
   <ItemGroup>
     <!-- 20 second 440Hz tone, OGG/Vorbis 48kHz: the only format the built-in decoder accepts -->
     <EmbeddedResource Include="tone.ogg" LogicalName="tone.ogg" />
+    <EmbeddedResource Include="fake.svg" LogicalName="fake.svg" />
   </ItemGroup>
 
 </Project>

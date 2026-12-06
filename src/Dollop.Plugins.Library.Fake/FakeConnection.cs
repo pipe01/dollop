@@ -3,12 +3,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Dollop.Plugins.Library.Fake;
 
-class FakeConnection(ILogger<FakeConnection> Logger, ILoggerFactory LoggerFactory) : IConnection<ILibraryProvider>
+class FakeConnection(ILogger<FakeConnection> Logger, ILoggerFactory LoggerFactory, IResourceManager ResourceManager) : IConnection<ILibraryProvider>
 {
     public string ID => "fake";
     public string Name => "Fake library (testing)";
-    public string Icon => "data:image/svg+xml;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(
-        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#888"/><text x="16" y="23" font-size="20" font-family="sans-serif" text-anchor="middle" fill="#fff">?</text></svg>"""));
+    public Guid Icon { get; } = ResourceManager.Register("image/svg+xml", "fake.svg");
 
     public IReadOnlyCollection<ConnectionAuthenticationMethod> GetConnectionAuthenticationMethods() =>
         [new("none", "No authentication", [])];

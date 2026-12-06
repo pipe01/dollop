@@ -6,4 +6,8 @@
     <PackageReference Include="Jellyfin.Sdk" Version="2026.10.12" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="jellyfin.svg" LogicalName="jellyfin.svg" />
+  </ItemGroup>
+
 </Project>
