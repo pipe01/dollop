@@ -14,6 +14,8 @@ class ConnectionManager<TService> : IConnectionManager<TService>
     public string Scope { get; }
     public TService? Current { get; private set; }
 
+    public bool IsConnected => Current != null;
+
     private readonly ISettingsFile SettingsFile;
     private readonly IConnection<TService>[] connections;
     private readonly string SectionName;
@@ -51,7 +53,7 @@ class ConnectionManager<TService> : IConnectionManager<TService>
     public Task<bool> PingURL(string connectionID, string url, CancellationToken cancellationToken = default)
         => GetConnection(connectionID).CheckURLAsync(url, cancellationToken);
 
-    public async Task<string?> CheckStoredAuth(CancellationToken cancellationToken = default)
+    public async Task<bool> CheckStoredAuth(CancellationToken cancellationToken = default)
     {
         var settings = Settings;
 
@@ -61,10 +63,10 @@ class ConnectionManager<TService> : IConnectionManager<TService>
             var service = await connection.ConnectAsync(settings.BaseURL, settings.AccessToken, cancellationToken);
             SetCurrent(service);
 
-            return settings.BaseURL;
+            return true;
         }
 
-        return null;
+        return false;
     }
 
     public async Task<bool> LogIn(string connectionID, string baseUrl, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues, CancellationToken cancellationToken = default)

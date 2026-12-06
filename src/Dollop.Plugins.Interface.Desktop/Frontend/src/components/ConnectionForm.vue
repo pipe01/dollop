@@ -1,5 +1,8 @@
 <template>
-  <div class="flex flex-col">
+  <div v-if="isCheckingStored" class="grid justify-center">
+    <LoaderDots class="animate-spin" />
+  </div>
+  <div v-else class="flex flex-col">
     <div v-if="error" class="mb-3 flex items-center bg-red-600 p-4 wrap-anywhere">
       <AlertCircle pack="filled" size="sm" class="me-2 shrink-0" />
       {{ error }}
@@ -14,7 +17,11 @@
           <SelectValue placeholder="Select a server">
             <template #default="{ modelValue }">
               <div class="flex items-center gap-4">
-                <img :src="urlForResource(availableConnections!.find((c) => c.id == modelValue)?.icon)" width="32" height="32" />
+                <img
+                  :src="urlForResource(availableConnections!.find((c) => c.id == modelValue)?.icon)"
+                  width="32"
+                  height="32"
+                />
                 {{ availableConnections!.find((c) => c.id == modelValue)?.name }}
               </div>
             </template>
@@ -104,7 +111,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import debounce from "lodash/debounce";
-import { AlertCircle, CheckCircle, InfoCircle } from "@boxicons/vue";
+import { AlertCircle, CheckCircle, InfoCircle, LoaderDots } from "@boxicons/vue";
 import { computedAsync, useAsyncState } from "@vueuse/core";
 import {
   SelectContent,
@@ -119,8 +126,9 @@ import {
 } from "reka-ui";
 
 import { AuthenticationFieldKind, ConnectionController } from "@/rpc.generated.ts";
-import { urlForResource } from "@/utils";
+import { toast, urlForResource } from "@/utils";
 import TextTooltip from "./TextTooltip.vue";
+import { emitter } from "@/events.ts";
 
 const { scope, connectionLabel = "Server software" } = defineProps<{
   /** The connection scope to log in to, e.g. "library" or "finder". */
@@ -129,9 +137,10 @@ const { scope, connectionLabel = "Server software" } = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  connected: [];
+  (ev: "connected"): void;
 }>();
 
+const isCheckingStored = ref(true);
 const isLoading = ref(false);
 const error = ref<string>();
 
@@ -141,6 +150,19 @@ const baseUrl = ref("");
 const fields = ref<Record<string, string | null>>({});
 
 const urlIsValid = ref<boolean | null>(null);
+
+ConnectionController.checkSavedAuth(scope)
+  .then((connected) => {
+    if (connected) {
+      emit("connected");
+    } else {
+      isCheckingStored.value = false;
+    }
+  })
+  .catch((e) => {
+    toast("Failed to connect using stored credentials: " + e, "error");
+    isCheckingStored.value = false;
+  });
 
 const { state: availableConnections } = useAsyncState(() => ConnectionController.getAvailableConnections(scope), [], {
   onSuccess(data) {

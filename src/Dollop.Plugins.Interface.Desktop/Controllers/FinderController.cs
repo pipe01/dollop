@@ -6,6 +6,8 @@ namespace Dollop.Plugins.Interface.Desktop.Controllers;
 
 public class FinderController(IConnectionManager<IFinder> FinderManager) : IController
 {
+    public bool IsConnected() => FinderManager.Current != null;
+
     public Task<IReadOnlyList<FoundItem>> Search(string query, FoundItemKind? kind = null, CancellationToken cancellationToken = default)
         => FinderManager.Current!.Search(query, kind, cancellationToken);
 }

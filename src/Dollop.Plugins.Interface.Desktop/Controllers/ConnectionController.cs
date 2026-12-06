@@ -20,8 +20,11 @@ public class ConnectionController(IEnumerable<IConnectionManager> Managers) : IC
     public Task<bool> PingURL(string scope, string connectionID, string url, CancellationToken cancellationToken = default)
         => GetManager(scope).PingURL(connectionID, url, cancellationToken);
 
-    public Task<string?> CheckSavedAuth(string scope, CancellationToken cancellationToken = default)
-        => GetManager(scope).CheckStoredAuth(cancellationToken);
+    public async Task<bool> CheckSavedAuth(string scope, CancellationToken cancellationToken = default)
+    {
+        var man = GetManager(scope);
+        return man.IsConnected || await man.CheckStoredAuth(cancellationToken);
+    }
 
     public Task<bool> LogIn(string scope, string connectionID, string baseUrl, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues, CancellationToken cancellationToken = default)
         => GetManager(scope).LogIn(connectionID, baseUrl, authMethodId, fieldValues, cancellationToken);

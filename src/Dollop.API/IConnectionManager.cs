@@ -62,6 +62,11 @@ public interface IConnectionManager
     IEnumerable<IConnection> Connections { get; }
 
     /// <summary>
+    /// Indicates whether a service is currently connected.
+    /// </summary>
+    bool IsConnected { get; }
+
+    /// <summary>
     /// Raised after <see cref="LogOut"/> has cleared the stored credentials.
     /// </summary>
     event Action Disconnected;
@@ -78,8 +83,8 @@ public interface IConnectionManager
     /// Tries to restore a session from stored credentials. If they are present and the stored
     /// connection exists, the service is connected to and <see cref="IConnectionManager{TService}.Connected"/> is raised.
     /// </summary>
-    /// <returns>The base URL of the restored session, or <see langword="null"/> if there was nothing to restore.</returns>
-    Task<string?> CheckStoredAuth(CancellationToken cancellationToken = default);
+    /// <returns><see langword="true"/> if the session was restored, otherwise <see langword="false"/>.</returns>
+    Task<bool> CheckStoredAuth(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Checks whether a URL points to a server that the given connection can talk to.

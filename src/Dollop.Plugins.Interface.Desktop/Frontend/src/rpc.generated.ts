@@ -95,7 +95,7 @@ export const ConnectionController = {
     return call<boolean>("ConnectionController", "PingURL", [scope,connectionID,url], abort);
   },
   checkSavedAuth(scope: string,{abort}: {abort?: AbortSignal} = {}) {
-    return call<(string | null)>("ConnectionController", "CheckSavedAuth", [scope], abort);
+    return call<boolean>("ConnectionController", "CheckSavedAuth", [scope], abort);
   },
   logIn(scope: string,connectionID: string,baseUrl: string,authMethodId: string,fieldValues: Record<string, (string | null)>,{abort}: {abort?: AbortSignal} = {}) {
     return call<boolean>("ConnectionController", "LogIn", [scope,connectionID,baseUrl,authMethodId,fieldValues], abort);
@@ -287,6 +287,9 @@ export type FoundItem = {
   libraryId?: string;
 }
 export const FinderController = {
+  isConnected() {
+    return call<boolean>("FinderController", "IsConnected", []);
+  },
   search(query: string,kind: ((FoundItemKind | null) | null),{abort}: {abort?: AbortSignal} = {}) {
     return call<FoundItem[]>("FinderController", "Search", [query,kind], abort);
   },
