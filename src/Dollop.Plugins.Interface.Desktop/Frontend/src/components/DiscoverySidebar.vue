@@ -11,7 +11,7 @@
         v-slot="{ option, virtualItem: { index } }"
         :estimate-size="estimateSize"
       >
-        <CompactListItem v-if="option" :image="option.images.thumbnail ?? option.images.full">
+        <CompactListItem v-if="option" :image="option.images.thumbnail ?? option.images.full" rounded>
           <template #name>{{ option.name }}</template>
           <template #subtitle>Artist</template>
         </CompactListItem>
