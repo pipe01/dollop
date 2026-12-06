@@ -8,7 +8,7 @@ public class ConnectionController(IEnumerable<IConnectionManager> Managers) : IC
     private IConnectionManager GetManager(string scope)
         => Managers.FirstOrDefault(m => m.Scope == scope) ?? throw new ArgumentException($"Unknown connection scope {scope}", nameof(scope));
 
-    public record Connection(string ID, string Name, string Icon);
+    public record Connection(string ID, string Name, Guid Icon);
     public Connection[] GetAvailableConnections(string scope)
     {
         return [.. GetManager(scope).Connections.Select(c => new Connection(c.ID, c.Name, c.Icon))];

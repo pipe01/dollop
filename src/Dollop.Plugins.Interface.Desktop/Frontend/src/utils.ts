@@ -208,3 +208,10 @@ export function useCurrentMode(): Ref<Mode> {
     }
   });
 }
+
+export function urlForResource(id: string): string;
+export function urlForResource(id: string | undefined): string | undefined;
+export function urlForResource(id: string | null | undefined): string | null | undefined;
+export function urlForResource(id: string | null | undefined) {
+  return id && `appres://${id}`;
+}

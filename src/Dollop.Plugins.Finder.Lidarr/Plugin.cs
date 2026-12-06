@@ -10,8 +10,6 @@ public class Plugin : IPlugin
 
     public void OnRegister(IServiceCollection services)
     {
-        services
-            .AddSingleton<IFinder, LidarrFinder>()
-            .AddSingleton<IConnection<IFinder>, LidarrConnection>();
+        services.AddSingleton<IConnection<IFinder>, LidarrConnection>();
     }
 }

@@ -14,7 +14,7 @@
           <SelectValue placeholder="Select a server">
             <template #default="{ modelValue }">
               <div class="flex items-center gap-4">
-                <img :src="availableConnections!.find((c) => c.id == modelValue)?.icon" width="32" height="32" />
+                <img :src="urlForResource(availableConnections!.find((c) => c.id == modelValue)?.icon)" width="32" height="32" />
                 {{ availableConnections!.find((c) => c.id == modelValue)?.name }}
               </div>
             </template>
@@ -34,7 +34,7 @@
                 class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
               >
                 <SelectItemText class="flex items-center gap-4 leading-6">
-                  <img :src="conn.icon" width="32" height="32" />
+                  <img :src="urlForResource(conn.icon)" width="32" height="32" />
                   {{ conn.name }}
                 </SelectItemText>
               </SelectItem>
@@ -42,17 +42,6 @@
           </SelectContent>
         </SelectPortal>
       </SelectRoot>
-
-      <template v-if="availableMethods && availableMethods.length > 1">
-        <label for="authMethod" class="mb-1 text-sm font-semibold">Authentication method</label>
-        <select
-          name="authMethod"
-          class="border-muted mb-3 w-full appearance-none rounded-sm border p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
-          v-model="authMethodId"
-        >
-          <option v-for="method in availableMethods" :value="method.id">{{ method.name }}</option>
-        </select>
-      </template>
 
       <label for="baseUrl" class="mb-1 text-sm font-semibold">Base URL</label>
       <div class="relative mb-3">
@@ -73,6 +62,17 @@
           :title="urlIsValid ? 'Found valid server' : 'Couldn\'t find valid server'"
         />
       </div>
+
+      <template v-if="availableMethods && availableMethods.length > 1">
+        <label for="authMethod" class="mb-1 text-sm font-semibold">Authentication method</label>
+        <select
+          name="authMethod"
+          class="border-muted mb-3 w-full appearance-none rounded-sm border p-2 outline-0 hover:not-focus:border-white focus:outline-2 focus:outline-white"
+          v-model="authMethodId"
+        >
+          <option v-for="method in availableMethods" :value="method.id">{{ method.name }}</option>
+        </select>
+      </template>
 
       <template v-for="field in chosenAuthMethod?.fields">
         <label :for="field.id" class="mb-1 text-sm font-semibold">{{ field.label }}</label>
@@ -114,6 +114,7 @@ import {
 } from "reka-ui";
 
 import { AuthenticationFieldKind, ConnectionController } from "@/rpc.generated.ts";
+import { urlForResource } from "@/utils";
 
 const { scope, connectionLabel = "Server software" } = defineProps<{
   /** The connection scope to log in to, e.g. "library" or "finder". */

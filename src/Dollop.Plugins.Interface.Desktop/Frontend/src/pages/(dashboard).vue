@@ -6,6 +6,7 @@
 
     <div class="flex min-h-0 min-w-0 gap-2">
       <ResizablePanel
+        v-if="showLeftPanel"
         side="left"
         :max-size="400"
         :min-size="170"
@@ -24,7 +25,7 @@
       </div>
 
       <ResizablePanel
-        v-if="showNowPlaying || showQueue"
+        v-if="showRightPanel"
         side="right"
         :max-size="330"
         :min-size="230"
@@ -105,11 +106,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, useTemplateRef } from "vue";
+import { computed, ref, useTemplateRef } from "vue";
 import { useEventListener, useWindowFocus } from "@vueuse/core";
 import { Queue as QueueIcon, VolumeFull } from "@boxicons/vue";
 import { filter } from "rxjs";
 import { useSubscription } from "@vueuse/rxjs";
+import { useRouter } from "vue-router";
 
 import ResizablePanel from "@/components/ResizablePanel.vue";
 import DashboardTopBar from "@/components/DashboardTopBar.vue";
@@ -128,12 +130,16 @@ import ArtistNameList from "@/components/ArtistNameList.vue";
 import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
 
 const app = useAppStore();
+const router = useRouter();
 
 const centerPanel = useTemplateRef("centerPanel");
 resetScrollOnNavigate(centerPanel);
 
 const showNowPlaying = ref(false);
 const showQueue = ref(false);
+
+const showLeftPanel = computed(() => !router.currentRoute.value.meta.hideLeftDashboardPanel);
+const showRightPanel = computed(() => showNowPlaying.value || showQueue.value);
 
 const focused = useWindowFocus();
 
