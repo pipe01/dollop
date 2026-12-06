@@ -1,12 +1,12 @@
 <template>
   <div class="flex size-full flex-col ps-2 pt-2">
     <div class="mb-2 px-2">
-      <h1 class="mt-2 font-bold text-white">
+      <h1 class="mt-2 font-bold text-white mb-2">
         {{ mode == "library" ? "Your Library" : "Discovery" }}
       </h1>
 
       <!-- TODO: hide scrollbar and add buttons to scroll -->
-      <div v-if="mode == 'library'" class="mt-5 mb-1 flex gap-2 overflow-x-auto">
+      <div v-if="mode == 'library'" class="mt-3 mb-1 flex gap-2 overflow-x-auto">
         <button
           v-if="currentTab !== undefined"
           class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-800 transition-colors duration-100 hover:bg-neutral-700/70 data-[active=true]:bg-white data-[active=true]:text-black"
