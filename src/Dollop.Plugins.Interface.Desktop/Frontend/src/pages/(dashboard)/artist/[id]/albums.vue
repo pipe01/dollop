@@ -25,7 +25,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
-import type { ComponentExposed } from "vue-component-type-helpers";
 import { ScrollAreaVirtualizer } from "reka-ui";
 import { useAsyncState, useElementSize } from "@vueuse/core";
 import { chunk } from "lodash";
@@ -41,14 +40,13 @@ const route = useRoute("artistAlbums");
 
 const { state: artist } = useAsyncState(() => LibraryController.getArtist(route.params.id), null);
 
-const virtualizerEl = useTemplateRef<ComponentExposed<typeof ScrollAreaVirtualizer>>("virtualizer");
 const virtualizerSize = useElementSize(useTemplateRef("root"));
 
 const idealCardWidth = 196;
 const columnCount = computed(() => Math.max(1, Math.min(10, Math.ceil(virtualizerSize.width.value / idealCardWidth))));
 
 const { items: albums } = useVirtualizedPages<Album>(
-  () => virtualizerEl.value?.virtualizer,
+  useTemplateRef("virtualizer"),
   (start, limit) => LibraryController.getArtistAlbums(route.params.id, start, limit),
   { pageSize: 25, divider: columnCount },
 );

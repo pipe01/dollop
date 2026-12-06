@@ -41,7 +41,7 @@
       <template v-slot="{ item, index, searchQuery, isLoading }">
         <ItemContextMenu v-if="item" :target="targetFor(item)">
           <router-link :to="linkToItem(item)">
-            <MediumListItem :item="item" :search-query="searchQuery" />
+            <CompactMediaItem :item="item" :search-query="searchQuery" />
           </router-link>
         </ItemContextMenu>
 
@@ -77,7 +77,7 @@ import { linkToItem, useCurrentMode } from "@/utils";
 
 import ItemContextMenu from "./contextMenu/ItemContextMenu.vue";
 import { targetFor } from "./contextMenu/entries";
-import MediumListItem from "./items/MediumListItem.vue";
+import CompactMediaItem from "./items/CompactMediaItem.vue";
 import { LibraryItemKind } from "@/rpc.generated.ts";
 
 const mode = useCurrentMode();

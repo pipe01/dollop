@@ -16,7 +16,7 @@
       <div v-if="app.playerState?.song" class="px-2 pt-5">
         <h3 class="mb-2 px-2 font-bold">Now playing</h3>
 
-        <MediumListItem :item="app.playerState?.song" />
+        <CompactMediaItem :item="app.playerState?.song" />
       </div>
 
       <div v-if="state?.queue.length ?? 0 > 0" class="px-2 pt-5">
@@ -32,7 +32,7 @@
         </div>
 
         <TransitionGroup name="list" tag="div">
-          <MediumListItem v-for="item in state!.queue" :key="item.id" :item="item" />
+          <CompactMediaItem v-for="item in state!.queue" :key="item.id" :item="item" />
         </TransitionGroup>
       </div>
 
@@ -47,7 +47,7 @@
           </router-link>
         </h3>
 
-        <MediumListItem v-for="item in nextUp" :key="item.id" :item="item" />
+        <CompactMediaItem v-for="item in nextUp" :key="item.id" :item="item" />
       </div>
     </div>
   </div>
@@ -61,7 +61,7 @@ import { useObservable } from "@vueuse/rxjs";
 import { useAppStore } from "@/state/app";
 import { LibraryController, SongQueueController } from "@/rpc.generated";
 
-import MediumListItem from "@/components/items/MediumListItem.vue";
+import CompactMediaItem from "@/components/items/CompactMediaItem.vue";
 import { isAlbum } from "@/utils";
 import { TransitionGroup } from "vue";
 
