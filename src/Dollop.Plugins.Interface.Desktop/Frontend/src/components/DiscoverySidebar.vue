@@ -5,12 +5,17 @@
     </div>
 
     <ScrollingContainer>
-      <ScrollAreaVirtualizer ref="virtualizer" :options="items" v-slot="{ option }" :estimate-size="estimateSize">
+      <ScrollAreaVirtualizer
+        ref="virtualizer"
+        :options="items"
+        v-slot="{ option, virtualItem: { index } }"
+        :estimate-size="estimateSize"
+      >
         <CompactListItem v-if="option" :image="option.images.thumbnail ?? option.images.full">
           <template #name>{{ option.name }}</template>
           <template #subtitle>Artist</template>
         </CompactListItem>
-        <CompactListPlaceholder v-else />
+        <CompactListPlaceholder v-else :index />
       </ScrollAreaVirtualizer>
     </ScrollingContainer>
   </div>
