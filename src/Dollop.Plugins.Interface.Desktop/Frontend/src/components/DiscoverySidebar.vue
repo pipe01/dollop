@@ -6,25 +6,27 @@
 
     <ScrollingContainer>
       <ScrollAreaVirtualizer ref="virtualizer" :options="items" v-slot="{ option }" :estimate-size="estimateSize">
-        <CompactListItem :image="option?.images.thumbnail ?? option?.images.full">
-          <template #name>{{ option?.name }}</template>
+        <CompactListItem v-if="option" :image="option.images.thumbnail ?? option.images.full">
+          <template #name>{{ option.name }}</template>
           <template #subtitle>Artist</template>
         </CompactListItem>
+        <CompactListPlaceholder v-else />
       </ScrollAreaVirtualizer>
     </ScrollingContainer>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useTemplateRef } from "vue";
 import { ScrollAreaVirtualizer } from "reka-ui";
 
 import ScrollingContainer from "./ScrollingContainer.vue";
 import CompactListItem, { estimateSize } from "./items/CompactListItem.vue";
 import { useVirtualizedPages } from "@/utils.ts";
-import { useTemplateRef } from "vue";
 import { FinderController } from "@/rpc.generated.ts";
+import CompactListPlaceholder from "./items/CompactListPlaceholder.vue";
 
 const { items } = useVirtualizedPages(useTemplateRef("virtualizer"), (start, limit) => {
-  return FinderController.getSidebarItems(start, limit).then(c => (console.log(c), c));
+  return FinderController.getSidebarItems(start, limit);
 });
 </script>

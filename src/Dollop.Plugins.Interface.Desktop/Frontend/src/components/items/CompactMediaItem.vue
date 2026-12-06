@@ -1,5 +1,11 @@
 <template>
-  <CompactListItem :image="item.primaryImage.thumbnail" playable :rounded="isArtist(item)" :highlight="isPlaying">
+  <CompactListItem
+    v-if="item"
+    :image="item.primaryImage.thumbnail"
+    playable
+    :rounded="isArtist(item)"
+    :highlight="isPlaying"
+  >
     <template #name>
       <MatchHighlighter :text="isArtist(item) ? item.name : item.title" :query="searchQuery" />
     </template>

@@ -35,34 +35,17 @@
       :estimate-size="estimateSize"
       :search-query="searchQuery"
       data-testid="sidebar-albums"
+      v-slot="{ item, index, searchQuery }"
     >
-      <template v-slot="{ item, index, searchQuery, isLoading }">
-        <ItemContextMenu v-if="item" :target="targetFor(item)">
-          <router-link
-            :to="linkToItem(item)"
-            active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30! rounded-md"
-          >
-            <CompactMediaItem :item="item" :search-query="searchQuery" />
-          </router-link>
-        </ItemContextMenu>
-
-        <div v-else class="grid grid-cols-[auto_1fr] items-center gap-3 p-2" data-testid="sidebar-album-placeholder">
-          <div class="size-12 rounded-md bg-white/30" :class="{ 'animate-pulse': isLoading }" />
-
-          <div class="flex min-w-0 flex-col gap-2">
-            <div
-              class="h-3 truncate rounded-sm bg-white/30 text-sm"
-              :class="{ 'animate-pulse': isLoading }"
-              :style="{ width: 50 + (Math.sin(index) + 1) * 50 + 'px' }"
-            ></div>
-            <div
-              class="h-3 truncate rounded-sm bg-white/30 text-sm"
-              :class="{ 'animate-pulse': isLoading }"
-              :style="{ width: 30 + (Math.cos(index * 3) + 1) * 30 + 'px' }"
-            ></div>
-          </div>
-        </div>
-      </template>
+      <ItemContextMenu v-if="item" :target="targetFor(item)">
+        <router-link
+          :to="linkToItem(item)"
+          active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30! rounded-md"
+        >
+          <CompactMediaItem :item="item" :search-query="searchQuery" />
+        </router-link>
+      </ItemContextMenu>
+      <CompactListPlaceholder v-else :index />
     </SongContainerList>
   </div>
 </template>
@@ -81,6 +64,7 @@ import { targetFor } from "./contextMenu/entries.ts";
 import CompactMediaItem from "./items/CompactMediaItem.vue";
 import { estimateSize } from "./items/CompactListItem.vue";
 import { LibraryItemKind } from "@/rpc.generated.ts";
+import CompactListPlaceholder from "./items/CompactListPlaceholder.vue";
 
 const tabs = [
   { kind: LibraryItemKind.Playlist, name: "Playlist" },
