@@ -18,18 +18,13 @@ class LidarrConnection(ILogger<LidarrConnection> Logger, ILibrary Library, IReso
 
     private const string AuthMethodApiKey = "api-key";
     private const string AuthFieldApiKey = "apiKey";
-    private const string AuthMethodWithPassword = "with-password";
-    private const string AuthFieldUsername = "username";
-    private const string AuthFieldPassword = "password";
 
     public IReadOnlyCollection<ConnectionAuthenticationMethod> GetConnectionAuthenticationMethods()
     {
         return [
-            new(AuthMethodWithPassword, "Username and password", [
-                new(AuthFieldUsername, AuthenticationFieldKind.Text, "Username", true),
-                new(AuthFieldPassword, AuthenticationFieldKind.Password, "Password", false),
-            ]),
-            new(AuthMethodApiKey, "API key", [new(AuthFieldApiKey, AuthenticationFieldKind.Password, "API key", true)])
+            new(AuthMethodApiKey, "API key", [
+                new(AuthFieldApiKey, AuthenticationFieldKind.Password, "API key", true, "You can find your API key in Lidarr's Settings > General page"),
+            ])
         ];
     }
 
@@ -52,33 +47,11 @@ class LidarrConnection(ILogger<LidarrConnection> Logger, ILibrary Library, IReso
 
     public async Task<string> GetAuthTokenAsync(string url, string authMethodId, IReadOnlyDictionary<string, string?> fieldValues, CancellationToken cancellationToken = default)
     {
-        string apiKey;
-
-        if (authMethodId == AuthMethodApiKey)
-        {
-            if (!fieldValues.TryGetValue(AuthFieldUsername, out var username))
-                throw new MissingAuthFieldException(AuthFieldUsername);
-            if (!fieldValues.TryGetValue(AuthFieldPassword, out var password))
-                throw new MissingAuthFieldException(AuthFieldPassword);
-
-            var body = new MultipartBody();
-            body.AddOrReplacePart("username", "text/plain", username);
-            body.AddOrReplacePart("password", "text/plain", password);
-            body.AddOrReplacePart("rememberMe", "text/plain", "off");
-
-            await GetClient(url, null).Login.PostAsync(body, cancellationToken: cancellationToken);
-            apiKey = "";
-        }
-        else if (authMethodId == AuthMethodWithPassword)
-        {
-
-            if (!fieldValues.TryGetValue(AuthFieldApiKey, out apiKey) || string.IsNullOrWhiteSpace(apiKey))
-                throw new MissingAuthFieldException(AuthFieldApiKey);
-        }
-        else
-        {
+        if (authMethodId != AuthMethodApiKey)
             throw new InvalidAuthMethodException(authMethodId);
-        }
+
+        if (!fieldValues.TryGetValue(AuthFieldApiKey, out var apiKey) || string.IsNullOrWhiteSpace(apiKey))
+            throw new MissingAuthFieldException(AuthFieldApiKey);
 
         await GetClient(url, apiKey).Api.V1.System.Status.GetAsync(cancellationToken: cancellationToken);
 

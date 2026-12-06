@@ -77,6 +77,7 @@ export type AuthenticationField = {
   kind: AuthenticationFieldKind;
   label: string;
   required: boolean;
+  help?: string;
 }
 export type ConnectionAuthenticationMethod = {
   id: string;

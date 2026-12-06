@@ -75,7 +75,12 @@
       </template>
 
       <template v-for="field in chosenAuthMethod?.fields">
-        <label :for="field.id" class="mb-1 text-sm font-semibold">{{ field.label }}</label>
+        <label :for="field.id" class="mb-1 text-sm font-semibold">
+          {{ field.label }}
+          <TextTooltip v-if="field.help" :text="field.help" :delay="0">
+            <InfoCircle class="inline" size="xs" />
+          </TextTooltip>
+        </label>
         <input
           :type="fieldKindToInputType(field.kind)"
           :id="field.id"
@@ -99,7 +104,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import debounce from "lodash/debounce";
-import { AlertCircle, CheckCircle } from "@boxicons/vue";
+import { AlertCircle, CheckCircle, InfoCircle } from "@boxicons/vue";
 import { computedAsync, useAsyncState } from "@vueuse/core";
 import {
   SelectContent,
@@ -115,6 +120,7 @@ import {
 
 import { AuthenticationFieldKind, ConnectionController } from "@/rpc.generated.ts";
 import { urlForResource } from "@/utils";
+import TextTooltip from "./TextTooltip.vue";
 
 const { scope, connectionLabel = "Server software" } = defineProps<{
   /** The connection scope to log in to, e.g. "library" or "finder". */

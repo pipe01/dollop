@@ -33,7 +33,8 @@ public enum AuthenticationFieldKind
 /// <param name="Kind">The kind of the authentication field.</param>
 /// <param name="Label">The human-readable label for the authentication field.</param>
 /// <param name="Required">Indicates if the authentication field is required.</param>
-public record AuthenticationField(string Id, AuthenticationFieldKind Kind, string Label, bool Required);
+/// <param name="Help">The help text for the authentication field, shown as a tooltip.</param>
+public record AuthenticationField(string Id, AuthenticationFieldKind Kind, string Label, bool Required, string? Help = null);
 
 /// <summary>
 /// Represents a method for authenticating with a connection.

@@ -1,5 +1,5 @@
 <template>
-  <TooltipRoot>
+  <TooltipRoot :delay-duration="delay">
     <TooltipTrigger v-bind="$attrs">
       <slot />
     </TooltipTrigger>
@@ -16,5 +16,6 @@ defineOptions({ inheritAttrs: false });
 
 defineProps<{
   text: string;
+  delay?: number;
 }>();
 </script>
