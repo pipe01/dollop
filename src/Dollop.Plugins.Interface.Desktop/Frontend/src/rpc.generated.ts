@@ -293,6 +293,7 @@ export type FoundItem = {
   artists?: string[];
   images: ImageSet;
   libraryId?: string;
+  completion?: (number | null);
 }
 export type PageWithTotal_FoundItem = {
   page: FoundItem[];

@@ -168,7 +168,7 @@
 
 <script setup lang="ts">
 import { defineComponent, h } from "vue";
-import { AlertCircle, Calendar, CheckCircle, Plus, RefreshCw, X } from "@boxicons/vue";
+import { AlertCircle, Calendar, CheckCircle, Plus, X } from "@boxicons/vue";
 
 import FallbackImage from "@/components/FallbackImage.vue";
 import ScrollingContainer from "@/components/ScrollingContainer.vue";

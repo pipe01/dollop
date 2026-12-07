@@ -11,10 +11,20 @@
         v-slot="{ option, virtualItem: { index } }"
         :estimate-size="estimateSize"
       >
-        <CompactListItem v-if="option" :image="option.images.thumbnail ?? option.images.full" rounded>
-          <template #name>{{ option.name }}</template>
-          <template #subtitle>Artist</template>
-        </CompactListItem>
+        <div v-if="option" class="relative">
+          <div
+            v-if="option.completion != null && option.completion != 1"
+            class="bg-brand-600/8 pointer-events-none absolute inset-0.5 rounded-md"
+            :style="{ right: (1 - option.completion) * 100 + '%' }"
+          />
+          <CompactListItem :image="option.images.thumbnail ?? option.images.full" rounded>
+            <template #name>{{ option.name }}</template>
+            <template #subtitle>Artist</template>
+            <template #addon v-if="option.completion != null && option.completion != 1">
+              <span class="ms-auto text-white/50 text-sm">{{ (100 * option.completion).toFixed(0) }}%</span>
+            </template>
+          </CompactListItem>
+        </div>
         <CompactListPlaceholder v-else :index />
       </ScrollAreaVirtualizer>
     </ScrollingContainer>

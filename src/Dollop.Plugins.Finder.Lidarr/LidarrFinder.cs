@@ -34,7 +34,8 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
                         $"https://coverartarchive.org/release-group/{album.ForeignAlbumId}/front",
                         $"https://coverartarchive.org/release-group/{album.ForeignAlbumId}/front-250"
                     ),
-                    await Library.Provider!.GetAlbumIdFromMbid(Guid.Parse(album.ForeignAlbumId!))
+                    await Library.Provider!.GetAlbumIdFromMbid(Guid.Parse(album.ForeignAlbumId!)),
+                    null
                 ),
                 { Artist: { } artist } => new FoundItem(
                     FoundItemKind.Artist,
@@ -42,7 +43,8 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
                     artist.ArtistName!,
                     null,
                     GetImages(artist),
-                    await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.ForeignArtistId!))
+                    await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.ForeignArtistId!)),
+                    null
                 ),
                 _ => throw new InvalidOperationException($"Unexpected Lidarr search result: {r}"),
             };
@@ -52,10 +54,12 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
     public async Task<PageWithTotal<FoundItem>> GetSidebarItems(int offset, int limit, CancellationToken cancellationToken = default)
     {
         var resp = await Client.Api.V1.Artist.GetAsync(cancellationToken: cancellationToken);
-        var items = resp!.OrderBy(r => r.SortName).Select(r =>
+        var items = await Task.WhenAll(resp!.OrderBy(r => r.SortName).Select(async r =>
         {
-            return new FoundItem(FoundItemKind.Artist, r.ForeignArtistId!, r.ArtistName!, null, GetImages(r), null);
-        }).ToArray();
+            var libraryId = await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(r.ForeignArtistId!));
+
+            return new FoundItem(FoundItemKind.Artist, r.ForeignArtistId!, r.ArtistName!, null, GetImages(r), libraryId, r.Statistics?.PercentOfTracks / 100);
+        }));
 
         return new(items, items.Length);
     }

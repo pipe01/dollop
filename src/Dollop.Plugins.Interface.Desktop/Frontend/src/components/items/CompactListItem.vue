@@ -1,6 +1,6 @@
 <template>
   <div
-    class="group grid cursor-pointer grid-cols-[auto_1fr] items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6 active:hover:bg-black"
+    class="group flex cursor-pointer items-center gap-3 rounded-md p-2 font-medium hover:bg-white/6 active:hover:bg-black"
   >
     <div class="relative size-12 overflow-hidden" :class="[rounded ? 'rounded-full' : 'rounded-md']">
       <FallbackImage class="size-full object-cover" :width="48" :height="48" :src="image" />
@@ -21,6 +21,8 @@
         <slot name="subtitle" />
       </p>
     </div>
+
+    <slot name="addon" />
   </div>
 </template>
 
@@ -36,6 +38,7 @@ import FallbackImage from "../FallbackImage.vue";
 defineSlots<{
   name(): any;
   subtitle(): any;
+  addon(): any;
 }>();
 
 const props = defineProps<{
