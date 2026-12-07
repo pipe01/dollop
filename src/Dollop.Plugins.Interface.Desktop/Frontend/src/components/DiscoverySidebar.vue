@@ -12,7 +12,11 @@
         :estimate-size="estimateSize"
       >
         <ItemContextMenu v-if="option" :target="{ kind: 'foundItem', item: option }">
-          <router-link class="relative" :to="{ name: '/(dashboard)/find/artist/[id]', params: { id: option.musicBrainzId } }">
+          <router-link
+            class="relative"
+            :to="{ name: '/(dashboard)/find/artist/[id]', params: { id: option.musicBrainzId } }"
+            active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30! rounded-md"
+          >
             <div
               v-if="option.completion != null && option.completion != 1"
               class="bg-brand-600/8 pointer-events-none absolute inset-0.5 rounded-md"
