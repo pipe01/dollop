@@ -7,7 +7,7 @@
   <ScrollingContainer v-else-if="artist" class="w-full">
     <ArtistHeader :name="artist.name" :image="artist.primaryImage.full" :menu-target="{ kind: 'artist', artist }">
       <template #actions>
-        <BrandedPlayButton big />
+        <BrandedButton big />
 
         <ItemContextMenu :target="{ kind: 'artist', artist }" open-on-click>
           <button class="cursor-pointer text-white/70 hover:text-white" aria-label="Show options">
@@ -85,7 +85,7 @@ import { useRoute } from "vue-router";
 
 import { LibraryController, PlayerController, type Song } from "@/rpc.generated";
 import ContainerListItem from "@/components/items/ContainerListItem.vue";
-import BrandedPlayButton from "@/components/BrandedPlayButton.vue";
+import BrandedButton from "@/components/BrandedButton.vue";
 import { useEmitterOn } from "@/events";
 import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
 import { targetFor } from "@/components/contextMenu/entries";

@@ -33,7 +33,7 @@
       </template>
 
       <template #actions v-if="container">
-        <BrandedPlayButton big @click="startPlaySong(0)" />
+        <BrandedButton big @click="startPlaySong(0)" />
 
         <ItemContextMenu :target="targetFor(container)" open-on-click>
           <button class="cursor-pointer text-white/70 hover:text-white" aria-label="Show options">
@@ -114,7 +114,7 @@ import ContainerHeader from "@/components/headers/ContainerHeader.vue";
 import { LibraryController, LibraryItemKind, PlayerController, type PlaylistItem, type Song } from "@/rpc.generated";
 import ArtistNameList from "@/components/ArtistNameList.vue";
 import ContainerListItem from "@/components/items/ContainerListItem.vue";
-import BrandedPlayButton from "@/components/BrandedPlayButton.vue";
+import BrandedButton from "@/components/BrandedButton.vue";
 import ScrollingContainer from "./ScrollingContainer.vue";
 
 const props = defineProps<{
