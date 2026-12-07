@@ -1,0 +1,2 @@
+generate:
+    kiota generate -l CSharp -d lidarr-openapi.json -o Client -c LidarrClient -n Lidarr.Client -m application/json
