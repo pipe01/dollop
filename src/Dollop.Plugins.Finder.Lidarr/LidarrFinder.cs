@@ -145,7 +145,7 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
         var libraryId = await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.ForeignArtistId!));
 
         return new FoundArtist(
-            artist.Id!.ToString(),
+            artist.Id.ToString()!,
             Guid.Parse(artist.ForeignArtistId!),
             libraryId,
             artist.ArtistName!,

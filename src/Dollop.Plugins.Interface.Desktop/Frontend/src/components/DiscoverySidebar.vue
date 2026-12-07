@@ -25,8 +25,17 @@
             <CompactListItem :image="option.images.thumbnail ?? option.images.full" rounded>
               <template #name>{{ option.name }}</template>
               <template #subtitle>Artist</template>
-              <template #addon v-if="option.completion != null && option.completion != 1">
-                <span class="ms-auto text-sm text-white/50">{{ (100 * option.completion).toFixed(0) }}%</span>
+              <template #addon>
+                <div class="ms-auto flex items-center gap-2">
+                  <TextTooltip v-if="!option.libraryId" as-child :delay="0" text="This artist is not in Your Libary">
+                    <span class="text-yellow-600">
+                      <AlertCircle />
+                    </span>
+                  </TextTooltip>
+                  <span v-if="option.completion != null && option.completion != 1" class="text-sm text-white/50">
+                    {{ (100 * option.completion).toFixed(0) }}%
+                  </span>
+                </div>
               </template>
             </CompactListItem>
           </router-link>
@@ -48,6 +57,8 @@ import { FinderController } from "@/rpc.generated.ts";
 import CompactListPlaceholder from "./items/CompactListPlaceholder.vue";
 import { useEmitterOn } from "@/events.ts";
 import ItemContextMenu from "./contextMenu/ItemContextMenu.vue";
+import { AlertCircle } from "@boxicons/vue";
+import TextTooltip from "./TextTooltip.vue";
 
 const { items, reset } = useVirtualizedPages(useTemplateRef("virtualizer"), (start, limit) => {
   return FinderController.getAllArtists(start, limit);
