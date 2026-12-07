@@ -2,7 +2,7 @@
   <!-- MOCK: hardcoded data to sketch the discovery home layout. -->
   <ScrollingContainer>
     <div class="flex min-w-0 flex-col gap-10 py-6">
-      <DownloadingList />
+      <DownloadingList class="px-8" />
 
       <!-- New & upcoming -->
       <section>

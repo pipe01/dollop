@@ -2,10 +2,11 @@ using Dollop.API;
 using Dollop.API.Finder;
 using Lidarr.Client;
 using Lidarr.Client.Models;
+using Microsoft.Extensions.Logging;
 
 namespace Dollop.Plugins.Finder.Lidarr;
 
-class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient Client) : IFinder
+class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient Client, ILogger Logger) : IFinder
 {
     public Task<FinderLinks> GetLinks(CancellationToken cancellationToken = default)
     {
@@ -16,6 +17,8 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
 
     public async Task<IReadOnlyList<SearchResult>> Search(string query, SearchResultKind? kind = null, CancellationToken cancellationToken = default)
     {
+        Logger.LogDebug("Searching for {Query}", query);
+
         var results = await Client.Api.V1.Search.GetAsync(cfg =>
         {
             cfg.QueryParameters.Term = query;
@@ -53,6 +56,8 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
 
     public async Task<PageWithTotal<FoundArtist>> GetAllArtists(int offset, int limit, CancellationToken cancellationToken = default)
     {
+        Logger.LogDebug("Getting all artists (offset {Offset}, limit {Limit})", offset, limit);
+
         var resp = await Client.Api.V1.Artist.GetAsync(cancellationToken: cancellationToken);
         var page = resp!.OrderBy(r => r.SortName).Skip(offset).Take(limit);
         var items = await Task.WhenAll(page.Select(ParseArtistResource));
@@ -91,6 +96,8 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
 
     public async Task<PageWithTotal<DownloadingItem>> GetDownloadingItems(string[]? artistIds, int offset, int limit, CancellationToken cancellationToken = default)
     {
+        Logger.LogDebug("Getting downloading items (offset {Offset}, limit {Limit})", offset, limit);
+
         var results = await Client.Api.V1.Queue.GetAsync(cfg =>
         {
             cfg.QueryParameters.ArtistIds = artistIds?.Select(i => int.Parse(i) as int?).ToArray();
@@ -134,6 +141,8 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
 
     public async Task<FoundArtist?> GetArtist(string id, CancellationToken cancellationToken = default)
     {
+        Logger.LogDebug("Getting artist {Id}", id);
+
         var resp = await Client.Api.V1.Artist[int.Parse(id)].GetAsync(cancellationToken: cancellationToken);
 
         return await ParseArtistResource(resp!);
@@ -165,18 +174,22 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
             album.Title!,
             GetImages(album),
             album.Statistics?.PercentOfTracks / 100,
-            album.Monitored!.Value
+            album.Monitored!.Value,
+            album.AlbumType!,
+            album.ReleaseDate!.Value.Year
         );
     }
 
     public async Task<PageWithTotal<FoundAlbum>> GetArtistAlbums(string artistId, int offset, int limit, CancellationToken cancellationToken = default)
     {
+        Logger.LogDebug("Getting albums for artist {ArtistId} (offset {Offset}, limit {Limit})", artistId, offset, limit);
+
         var results = await Client.Api.V1.Album.GetAsync(cfg =>
         {
             cfg.QueryParameters.ArtistId = int.Parse(artistId);
             cfg.QueryParameters.IncludeAllArtistAlbums = true;
         }, cancellationToken);
-        var page = results!.Skip(offset).Take(limit);
+        var page = results!.OrderByDescending(r => r.ReleaseDate).Skip(offset).Take(limit);
         var items = await Task.WhenAll(page.Select(ParseAlbumResource).ToArray());
 
         return new(items, results!.Count);

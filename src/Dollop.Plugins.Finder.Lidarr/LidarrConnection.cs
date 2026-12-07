@@ -7,7 +7,7 @@ using Microsoft.Kiota.Http.HttpClientLibrary;
 
 namespace Dollop.Plugins.Finder.Lidarr;
 
-class LidarrConnection(ILogger<LidarrConnection> Logger, ILibrary Library, IResourceManager ResourceManager) : IConnection<IFinder>
+class LidarrConnection(ILogger<LidarrConnection> Logger, ILibrary Library, IResourceManager ResourceManager, ILoggerFactory LoggerFactory) : IConnection<IFinder>
 {
     private static readonly HttpClient Http = new();
 
@@ -66,7 +66,7 @@ class LidarrConnection(ILogger<LidarrConnection> Logger, ILibrary Library, IReso
         var client = GetClient(url, authToken);
         await client.Api.V1.System.Status.GetAsync(cancellationToken: cancellationToken);
 
-        return new LidarrFinder(Library, url, authToken, client);
+        return new LidarrFinder(Library, url, authToken, client, LoggerFactory.CreateLogger<LidarrFinder>());
     }
 
     private static LidarrClient GetClient(string baseUrl, string? apiKey)

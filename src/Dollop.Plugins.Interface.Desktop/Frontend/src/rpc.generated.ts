@@ -327,6 +327,21 @@ export type PageWithTotal_DownloadingItem = {
   page: DownloadingItem[];
   total: number;
 }
+export type FoundAlbum = {
+  id: string;
+  musicBrainzId: string;
+  libraryId?: string;
+  title: string;
+  images: ImageSet;
+  completion?: (number | null);
+  isMonitored: boolean;
+  albumType: string;
+  releaseYear: number;
+}
+export type PageWithTotal_FoundAlbum = {
+  page: FoundAlbum[];
+  total: number;
+}
 export const FinderController = {
   isConnected() {
     return call<boolean>("FinderController", "IsConnected", []);
@@ -340,11 +355,14 @@ export const FinderController = {
   getAllArtists(offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_FoundArtist>("FinderController", "GetAllArtists", [offset,limit], abort);
   },
-  getArtist(mbId: string,{abort}: {abort?: AbortSignal} = {}) {
-    return call<(FoundArtist | null)>("FinderController", "GetArtist", [mbId], abort);
+  getArtist(id: string,{abort}: {abort?: AbortSignal} = {}) {
+    return call<(FoundArtist | null)>("FinderController", "GetArtist", [id], abort);
   },
   getDownloadingItems(artistIds: (string[] | null),offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_DownloadingItem>("FinderController", "GetDownloadingItems", [artistIds,offset,limit], abort);
+  },
+  getArtistAlbums(artistId: string,offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
+    return call<PageWithTotal_FoundAlbum>("FinderController", "GetArtistAlbums", [artistId,offset,limit], abort);
   },
 }
 export type RPCRequest = {

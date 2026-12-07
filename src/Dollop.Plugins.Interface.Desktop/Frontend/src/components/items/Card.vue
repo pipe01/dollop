@@ -9,10 +9,15 @@
       <div class="relative mb-3 aspect-square">
         <FallbackImage :src="image.full" class="size-full rounded-md" />
 
+        <slot name="addon" />
         <div
           class="absolute right-2 bottom-0 transition-[opacity,bottom] duration-300 not-group-hover:opacity-0 group-hover:bottom-2"
         >
-          <BrandedButton :icon @click.prevent="$emit('buttonClicked')" />
+          <slot name="button">
+            <BrandedButton @click.prevent="$emit('buttonClicked')">
+              <slot name="icon" />
+            </BrandedButton>
+          </slot>
         </div>
       </div>
 
@@ -25,8 +30,6 @@
 </template>
 
 <script setup lang="ts">
-import type { Component } from "vue";
-
 import FallbackImage from "../FallbackImage.vue";
 import BrandedButton from "../BrandedButton.vue";
 import type { ImageSet } from "@/rpc.generated.ts";
@@ -37,12 +40,14 @@ defineEmits<{
 
 defineSlots<{
   subtitle(): any;
+  icon(): any;
+  addon(): any;
+  button(): any;
 }>();
 
 defineProps<{
   name: string;
   subtitle?: string;
   image: ImageSet;
-  icon?: Component;
 }>();
 </script>

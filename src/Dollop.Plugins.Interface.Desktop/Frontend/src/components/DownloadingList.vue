@@ -1,5 +1,5 @@
 <template>
-  <section v-if="queue?.page.length" class="group px-8">
+  <section v-if="queue?.page.length" class="group">
     <SectionHeader title="Downloading" :count="queue.total">
       <template #title="{ title }">
         <ExternalLink :href="links?.queue" class="hover:underline">{{ title }}</ExternalLink>
