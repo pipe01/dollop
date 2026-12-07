@@ -4,11 +4,11 @@ public interface IFinder
 {
     Task<FinderLinks> GetLinks(CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<FoundItem>> Search(string query, FoundItemKind? kind = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SearchResult>> Search(string query, SearchResultKind? kind = null, CancellationToken cancellationToken = default);
 
-    Task<PageWithTotal<FoundItem>> GetSidebarItems(int offset, int limit, CancellationToken cancellationToken = default);
+    Task<PageWithTotal<FoundArtist>> GetAllArtists(int offset, int limit, CancellationToken cancellationToken = default);
+
+    Task<FoundArtist?> GetArtist(Guid mbId, CancellationToken cancellationToken = default);
 
     Task<PageWithTotal<DownloadingItem>> GetDownloadingItems(int offset, int limit, CancellationToken cancellationToken = default);
-
-    Task<FoundItem?> GetArtist(Guid mbId, CancellationToken cancellationToken = default);
 }

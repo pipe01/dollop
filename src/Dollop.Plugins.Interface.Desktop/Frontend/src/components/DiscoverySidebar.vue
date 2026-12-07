@@ -46,7 +46,7 @@ import { useEmitterOn } from "@/events.ts";
 import ItemContextMenu from "./contextMenu/ItemContextMenu.vue";
 
 const { items, reset } = useVirtualizedPages(useTemplateRef("virtualizer"), (start, limit) => {
-  return FinderController.getSidebarItems(start, limit);
+  return FinderController.getAllArtists(start, limit);
 });
 
 useEmitterOn("reload", reset);

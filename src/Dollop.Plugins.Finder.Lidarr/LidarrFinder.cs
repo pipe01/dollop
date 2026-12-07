@@ -14,7 +14,7 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
         ));
     }
 
-    public async Task<IReadOnlyList<FoundItem>> Search(string query, FoundItemKind? kind = null, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SearchResult>> Search(string query, SearchResultKind? kind = null, CancellationToken cancellationToken = default)
     {
         var results = await Client.Api.V1.Search.GetAsync(cfg =>
         {
@@ -25,34 +25,37 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
         {
             return r switch
             {
-                { Album: { } album } => new FoundItem(
-                    FoundItemKind.Album,
-                    album.ForeignAlbumId!,
+                { Album: { } album } => new SearchResult(
+                    SearchResultKind.Album,
+                    album.Id?.ToString(),
+                    Guid.Parse(album.ForeignAlbumId!),
                     album.Title!,
                     album.Artist is {} a ? [a.ArtistName!] : null,
                     new(
                         $"https://coverartarchive.org/release-group/{album.ForeignAlbumId}/front",
                         $"https://coverartarchive.org/release-group/{album.ForeignAlbumId}/front-250"
                     ),
-                    await Library.Provider!.GetAlbumIdFromMbid(Guid.Parse(album.ForeignAlbumId!)),
-                    null
+                    await Library.Provider!.GetAlbumIdFromMbid(Guid.Parse(album.ForeignAlbumId!))
                 ),
-                { Artist: { } artist } => await ParseArtistResource(artist),
+                { Artist: { } artist } => new SearchResult(
+                    SearchResultKind.Artist,
+                    artist.Id?.ToString(),
+                    Guid.Parse(artist.ForeignArtistId!),
+                    artist.ArtistName!,
+                    null,
+                    GetImages(artist),
+                    await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.ForeignArtistId!))
+                ),
                 _ => throw new InvalidOperationException($"Unexpected Lidarr search result: {r}"),
             };
         }))];
     }
 
-    public async Task<PageWithTotal<FoundItem>> GetSidebarItems(int offset, int limit, CancellationToken cancellationToken = default)
+    public async Task<PageWithTotal<FoundArtist>> GetAllArtists(int offset, int limit, CancellationToken cancellationToken = default)
     {
         var resp = await Client.Api.V1.Artist.GetAsync(cancellationToken: cancellationToken);
         var page = resp!.OrderBy(r => r.SortName).Skip(offset).Take(limit);
-        var items = await Task.WhenAll(page.Select(async r =>
-        {
-            var libraryId = await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(r.ForeignArtistId!));
-
-            return new FoundItem(FoundItemKind.Artist, r.ForeignArtistId!, r.ArtistName!, null, GetImages(r), libraryId, r.Statistics?.PercentOfTracks / 100);
-        }));
+        var items = await Task.WhenAll(page.Select(ParseArtistResource));
 
         return new(items, resp!.Count);
     }
@@ -128,7 +131,7 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
         return new(items, results.TotalRecords ?? items.Length);
     }
 
-    public async Task<FoundItem?> GetArtist(Guid mbId, CancellationToken cancellationToken = default)
+    public async Task<FoundArtist?> GetArtist(Guid mbId, CancellationToken cancellationToken = default)
     {
         var resp = await Client.Api.V1.Artist.GetAsync(cfg => cfg.QueryParameters.MbId = mbId, cancellationToken);
         if (resp!.Count == 0)
@@ -137,16 +140,17 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
         return await ParseArtistResource(resp[0]);
     }
 
-    private async Task<FoundItem> ParseArtistResource(ArtistResource artist)
+    private async Task<FoundArtist> ParseArtistResource(ArtistResource artist)
     {
-        return new FoundItem(
-            FoundItemKind.Artist,
-            artist.ForeignArtistId!,
+        var libraryId = await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.ForeignArtistId!));
+
+        return new FoundArtist(
+            artist.Id!.ToString(),
+            Guid.Parse(artist.ForeignArtistId!),
+            libraryId,
             artist.ArtistName!,
-            null,
             GetImages(artist),
-            await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.ForeignArtistId!)),
-            null
+            artist.Statistics?.PercentOfTracks / 100
         );
     }
 }

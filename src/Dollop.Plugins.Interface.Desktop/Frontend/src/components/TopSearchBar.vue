@@ -65,10 +65,10 @@ import { useRouter } from "vue-router";
 import {
   ConnectionController,
   FinderController,
-  FoundItemKind,
   LibraryController,
   LibraryItemKind,
-  type FoundItem,
+  SearchResultKind,
+  type SearchResult,
 } from "@/rpc.generated";
 import ScrollingContainer from "./ScrollingContainer.vue";
 import { isAlbum, isArtist, linkToItem, type LibraryItem } from "@/utils.ts";
@@ -87,10 +87,10 @@ const isOpen = computed({
 
 const showDiscoveryButton = ref(false);
 
-const finderResults = ref<(FoundItem | undefined)[]>([]);
+const finderResults = ref<(SearchResult | undefined)[]>([]);
 
 const maxLibraryResults = 4;
-const libraryItems = computedAsync<({ item: LibraryItem; result: FoundItem } | undefined)[]>(
+const libraryItems = computedAsync<({ item: LibraryItem; result: SearchResult } | undefined)[]>(
   async (onCancel) => {
     const aborter = new AbortController();
     onCancel(() => aborter.abort());
@@ -110,11 +110,11 @@ const libraryItems = computedAsync<({ item: LibraryItem; result: FoundItem } | u
         result: {
           libraryId: item.id,
           images: item.primaryImage,
-          kind: isAlbum(item) ? FoundItemKind.Album : FoundItemKind.Artist,
+          kind: isAlbum(item) ? SearchResultKind.Album : SearchResultKind.Artist,
           musicBrainzId: isAlbum(item) ? item.mbReleaseGroupID : isArtist(item) ? item.mbArtistID : "",
           name: isArtist(item) ? item.name : item.title,
           artists: isAlbum(item) ? item.artists.map((a) => a.name) : undefined,
-        } satisfies FoundItem,
+        } satisfies SearchResult,
       }));
       populateFinderResults(
         debouncedQuery.value,
@@ -130,7 +130,7 @@ const libraryItems = computedAsync<({ item: LibraryItem; result: FoundItem } | u
 );
 
 let populateCounter = 0;
-async function populateFinderResults(query: string, libraryResults: FoundItem[]) {
+async function populateFinderResults(query: string, libraryResults: SearchResult[]) {
   const generation = ++populateCounter;
   finderResults.value = [];
 
@@ -153,10 +153,10 @@ async function populateFinderResults(query: string, libraryResults: FoundItem[])
 }
 
 const inputEl = useTemplateRef("input");
-function onResultSelected(result: FoundItem) {
+function onResultSelected(result: SearchResult) {
   if (result.libraryId) {
     inputEl.value?.$el.blur();
-    router.push({ name: result.kind == FoundItemKind.Album ? "album" : "artist", params: { id: result.libraryId } });
+    router.push({ name: result.kind == SearchResultKind.Album ? "album" : "artist", params: { id: result.libraryId } });
     query.value = "";
   }
 }

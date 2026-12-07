@@ -12,13 +12,13 @@
         :height="48"
         :src="item.images.thumbnail ?? item.images.full"
         class="shrink-0"
-        :class="[item.kind == FoundItemKind.Album ? 'rounded-sm' : 'rounded-full']"
+        :class="[item.kind == SearchResultKind.Album ? 'rounded-sm' : 'rounded-full']"
       />
       <div class="flex min-w-0 flex-col">
         <p class="truncate text-sm font-semibold">{{ item.name }}</p>
         <p class="truncate text-sm text-white/75">
-          {{ FoundItemKind[item.kind] }}
-          <template v-if="item.kind === FoundItemKind.Album && item.artists?.length">
+          {{ SearchResultKind[item.kind] }}
+          <template v-if="item.kind === SearchResultKind.Album && item.artists?.length">
             •
             {{ item.artists.join(", ") }}
           </template>
@@ -45,7 +45,7 @@
 import { ComboboxItem } from "reka-ui";
 import { CheckCircle, PlusCircle } from "@boxicons/vue";
 
-import { FoundItemKind, type FoundItem } from "@/rpc.generated";
+import { SearchResultKind, type SearchResult } from "@/rpc.generated";
 import FallbackImage from "../FallbackImage.vue";
 import ItemContextMenu from "../contextMenu/ItemContextMenu.vue";
 import TextTooltip from "../TextTooltip.vue";
@@ -55,6 +55,6 @@ defineEmits<{
 }>();
 
 defineProps<{
-  item: FoundItem | null | undefined;
+  item: SearchResult | null | undefined;
 }>();
 </script>

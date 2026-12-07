@@ -282,21 +282,29 @@ export const SongQueueController = {
 export type FinderLinks = {
   queue?: string;
 }
-export enum FoundItemKind {
+export enum SearchResultKind {
   Album = 0,
   Artist = 1,
 }
-export type FoundItem = {
-  kind: FoundItemKind;
+export type SearchResult = {
+  kind: SearchResultKind;
+  id?: string;
   musicBrainzId: string;
   name: string;
   artists?: string[];
   images: ImageSet;
   libraryId?: string;
+}
+export type FoundArtist = {
+  id: string;
+  musicBrainzId: string;
+  libraryId?: string;
+  name: string;
+  images: ImageSet;
   completion?: (number | null);
 }
-export type PageWithTotal_FoundItem = {
-  page: FoundItem[];
+export type PageWithTotal_FoundArtist = {
+  page: FoundArtist[];
   total: number;
 }
 export enum DownloadStatus {
@@ -325,17 +333,17 @@ export const FinderController = {
   getLinks({abort}: {abort?: AbortSignal} = {}) {
     return call<FinderLinks>("FinderController", "GetLinks", [], abort);
   },
-  search(query: string,kind: ((FoundItemKind | null) | null),{abort}: {abort?: AbortSignal} = {}) {
-    return call<FoundItem[]>("FinderController", "Search", [query,kind], abort);
+  search(query: string,kind: ((SearchResultKind | null) | null),{abort}: {abort?: AbortSignal} = {}) {
+    return call<SearchResult[]>("FinderController", "Search", [query,kind], abort);
   },
-  getSidebarItems(offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
-    return call<PageWithTotal_FoundItem>("FinderController", "GetSidebarItems", [offset,limit], abort);
+  getAllArtists(offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
+    return call<PageWithTotal_FoundArtist>("FinderController", "GetAllArtists", [offset,limit], abort);
+  },
+  getArtist(mbId: string,{abort}: {abort?: AbortSignal} = {}) {
+    return call<(FoundArtist | null)>("FinderController", "GetArtist", [mbId], abort);
   },
   getDownloadingItems(offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_DownloadingItem>("FinderController", "GetDownloadingItems", [offset,limit], abort);
-  },
-  getArtist(mbId: string,{abort}: {abort?: AbortSignal} = {}) {
-    return call<(FoundItem | null)>("FinderController", "GetArtist", [mbId], abort);
   },
 }
 export type RPCRequest = {

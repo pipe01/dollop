@@ -11,15 +11,15 @@ public class FinderController(IConnectionManager<IFinder> FinderManager) : ICont
     public Task<FinderLinks> GetLinks(CancellationToken cancellationToken = default)
         => FinderManager.Current!.GetLinks(cancellationToken);
 
-    public Task<IReadOnlyList<FoundItem>> Search(string query, FoundItemKind? kind = null, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<SearchResult>> Search(string query, SearchResultKind? kind = null, CancellationToken cancellationToken = default)
         => FinderManager.Current!.Search(query, kind, cancellationToken);
 
-    public Task<PageWithTotal<FoundItem>> GetSidebarItems(int offset, int limit, CancellationToken cancellationToken = default)
-        => FinderManager.Current!.GetSidebarItems(offset, limit, cancellationToken);
+    public Task<PageWithTotal<FoundArtist>> GetAllArtists(int offset, int limit, CancellationToken cancellationToken = default)
+        => FinderManager.Current!.GetAllArtists(offset, limit, cancellationToken);
+
+    public Task<FoundArtist?> GetArtist(Guid mbId, CancellationToken cancellationToken = default)
+        => FinderManager.Current!.GetArtist(mbId, cancellationToken);
 
     public Task<PageWithTotal<DownloadingItem>> GetDownloadingItems(int offset, int limit, CancellationToken cancellationToken = default)
         => FinderManager.Current!.GetDownloadingItems(offset, limit, cancellationToken);
-
-    public Task<FoundItem?> GetArtist(Guid mbId, CancellationToken cancellationToken = default)
-        => FinderManager.Current!.GetArtist(mbId, cancellationToken);
 }
