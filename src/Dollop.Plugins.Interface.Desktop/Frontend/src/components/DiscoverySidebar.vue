@@ -28,11 +28,9 @@
               <template #addon>
                 <div class="ms-auto flex items-center gap-2">
                   <TextTooltip v-if="!option.libraryId" as-child :delay="0" text="This artist is not in Your Libary">
-                    <span class="text-yellow-600">
-                      <AlertCircle />
-                    </span>
+                    <AlertCircle class="text-white/50" />
                   </TextTooltip>
-                  <span v-if="option.completion != null && option.completion != 1" class="text-sm text-white/50">
+                  <span v-else-if="option.completion != null && option.completion != 1" class="text-sm text-white/50">
                     {{ (100 * option.completion).toFixed(0) }}%
                   </span>
                 </div>
