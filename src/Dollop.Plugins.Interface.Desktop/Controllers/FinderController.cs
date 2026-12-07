@@ -19,4 +19,7 @@ public class FinderController(IConnectionManager<IFinder> FinderManager) : ICont
 
     public Task<PageWithTotal<DownloadingItem>> GetDownloadingItems(int offset, int limit, CancellationToken cancellationToken = default)
         => FinderManager.Current!.GetDownloadingItems(offset, limit, cancellationToken);
+
+    public Task<FoundItem?> GetArtist(Guid mbId, CancellationToken cancellationToken = default)
+        => FinderManager.Current!.GetArtist(mbId, cancellationToken);
 }

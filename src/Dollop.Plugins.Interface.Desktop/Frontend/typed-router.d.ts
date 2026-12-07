@@ -38,6 +38,7 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | '/(dashboard)/'
       | '/(dashboard)/find/'
+      | '/(dashboard)/find/artist/[id]'
       | '/(dashboard)/find/home'
       | 'album'
       | 'artist'
@@ -79,6 +80,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/(dashboard)/find/artist/[id]': RouteRecordInfo<
+      '/(dashboard)/find/artist/[id]',
+      '/find/artist/:id',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
     '/(dashboard)/find/home': RouteRecordInfo<
       '/(dashboard)/find/home',
       '/find/home',
@@ -118,6 +126,7 @@ declare module 'vue-router/auto-routes' {
         | '/(dashboard)'
         | '/(dashboard)/'
         | '/(dashboard)/find/'
+        | '/(dashboard)/find/artist/[id]'
         | '/(dashboard)/find/home'
         | 'album'
         | 'artist'
@@ -167,6 +176,14 @@ declare module 'vue-router/auto-routes' {
         | never
       pathParamNames:
         | never
+    }
+    'src/pages/(dashboard)/find/artist/[id].vue': {
+      routes:
+        | '/(dashboard)/find/artist/[id]'
+      views:
+        | never
+      pathParamNames:
+        | 'id'
     }
     'src/pages/(dashboard)/find/home.vue': {
       routes:

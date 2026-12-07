@@ -12,7 +12,7 @@
         :estimate-size="estimateSize"
       >
         <ItemContextMenu v-if="option" :target="{ kind: 'foundItem', item: option }">
-          <div class="relative">
+          <router-link class="relative" :to="{ name: '/(dashboard)/find/artist/[id]', params: { id: option.musicBrainzId } }">
             <div
               v-if="option.completion != null && option.completion != 1"
               class="bg-brand-600/8 pointer-events-none absolute inset-0.5 rounded-md"
@@ -25,7 +25,7 @@
                 <span class="ms-auto text-sm text-white/50">{{ (100 * option.completion).toFixed(0) }}%</span>
               </template>
             </CompactListItem>
-          </div>
+          </router-link>
         </ItemContextMenu>
         <CompactListPlaceholder v-else :index />
       </ScrollAreaVirtualizer>
