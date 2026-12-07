@@ -33,7 +33,7 @@
         type="single"
         class="flex h-full shrink-0 items-center gap-1 py-1.5 text-sm font-semibold"
         aria-label="Section"
-        @update:model-value="(v) => v && (mode = v as any)"
+        @update:model-value="onModeSelected"
       >
         <ToggleGroupItem
           v-for="option in modes"
@@ -97,6 +97,11 @@ const modes = [
   { value: "find", label: "Discovery" },
 ] as const;
 const mode = useCurrentMode();
+
+// Clicking the already-active item deselects it, treat that as "go to this mode's home page" instead.
+function onModeSelected(v: unknown) {
+  mode.value = (v || mode.value) as typeof mode.value;
+}
 
 const canGoBack = ref(false);
 const canGoForward = ref(false);

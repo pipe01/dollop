@@ -13,6 +13,7 @@ import type { Emitter, EventType, Handler } from "mitt";
 import { useDebounceFn } from "@vueuse/core";
 import type { ComponentExposed } from "vue-component-type-helpers";
 import type { ScrollAreaVirtualizer } from "reka-ui";
+import { useAppStore } from "./state/app";
 
 export type LibraryItem = Album | Playlist | Song | Artist;
 export type SongContainer = Album | Playlist;
@@ -194,6 +195,7 @@ type Mode = "library" | "find";
 
 export function useCurrentMode(): Ref<Mode> {
   const router = useRouter();
+  const app = useAppStore();
 
   return computed({
     get() {
@@ -203,7 +205,7 @@ export function useCurrentMode(): Ref<Mode> {
       if (mode == "library") {
         router.push("/");
       } else {
-        router.push("/find");
+        router.push(app.hasFinder ? "/find/home" : "/find");
       }
     }
   });
