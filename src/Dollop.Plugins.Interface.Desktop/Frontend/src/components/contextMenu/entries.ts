@@ -1,8 +1,8 @@
-import { Copy, Disc, Link, ListPlus, MinusCircle, Play, Share, Trash, User } from "@boxicons/vue";
+import { AlbumCovers, Copy, Disc, Link, ListPlus, MinusCircle, Play, Share, Trash, User } from "@boxicons/vue";
 
 import { router } from "@/router";
 import { getSong, isAlbum, isArtist, isPlaylist, isSong, linkToItem, type LibraryItem } from "@/utils";
-import type { PlaylistItem, ShortArtist } from "@/rpc.generated";
+import { FoundItemKind, type PlaylistItem, type ShortArtist } from "@/rpc.generated";
 import AddToPlaylistSub from "./AddToPlaylistSub.vue";
 import { deletePlaylist, enqueueSongs, playContainer, removeSongsFromPlaylist } from "./operations";
 import type { MaybeMenuEntry, MenuEntry, MenuTarget } from "./types";
@@ -131,7 +131,14 @@ const foundItems: Provider = (t) => {
 
   const { item } = t;
 
-  return [shareSubmenu([{ shareUrl: undefined, mbID: item.musicBrainzId }])];
+  return [
+    item.libraryId != null && {
+      type: "item", label: "Open in Library", icon: AlbumCovers, run() {
+        router.push({ name: item.kind == FoundItemKind.Album ? "album" : "artist", params: { id: item.libraryId! } });
+      }
+    },
+    shareSubmenu([{ shareUrl: undefined, mbID: item.musicBrainzId }]),
+  ];
 }
 
 const providers: Provider[] = [songs, containers, artists, foundItems];

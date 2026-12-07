@@ -11,20 +11,22 @@
         v-slot="{ option, virtualItem: { index } }"
         :estimate-size="estimateSize"
       >
-        <div v-if="option" class="relative">
-          <div
-            v-if="option.completion != null && option.completion != 1"
-            class="bg-brand-600/8 pointer-events-none absolute inset-0.5 rounded-md"
-            :style="{ right: (1 - option.completion) * 100 + '%' }"
-          />
-          <CompactListItem :image="option.images.thumbnail ?? option.images.full" rounded>
-            <template #name>{{ option.name }}</template>
-            <template #subtitle>Artist</template>
-            <template #addon v-if="option.completion != null && option.completion != 1">
-              <span class="ms-auto text-white/50 text-sm">{{ (100 * option.completion).toFixed(0) }}%</span>
-            </template>
-          </CompactListItem>
-        </div>
+        <ItemContextMenu v-if="option" :target="{ kind: 'foundItem', item: option }">
+          <div class="relative">
+            <div
+              v-if="option.completion != null && option.completion != 1"
+              class="bg-brand-600/8 pointer-events-none absolute inset-0.5 rounded-md"
+              :style="{ right: (1 - option.completion) * 100 + '%' }"
+            />
+            <CompactListItem :image="option.images.thumbnail ?? option.images.full" rounded>
+              <template #name>{{ option.name }}</template>
+              <template #subtitle>Artist</template>
+              <template #addon v-if="option.completion != null && option.completion != 1">
+                <span class="ms-auto text-sm text-white/50">{{ (100 * option.completion).toFixed(0) }}%</span>
+              </template>
+            </CompactListItem>
+          </div>
+        </ItemContextMenu>
         <CompactListPlaceholder v-else :index />
       </ScrollAreaVirtualizer>
     </ScrollingContainer>
@@ -41,6 +43,7 @@ import { useVirtualizedPages } from "@/utils.ts";
 import { FinderController } from "@/rpc.generated.ts";
 import CompactListPlaceholder from "./items/CompactListPlaceholder.vue";
 import { useEmitterOn } from "@/events.ts";
+import ItemContextMenu from "./contextMenu/ItemContextMenu.vue";
 
 const { items, reset } = useVirtualizedPages(useTemplateRef("virtualizer"), (start, limit) => {
   return FinderController.getSidebarItems(start, limit);
