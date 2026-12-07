@@ -194,4 +194,13 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
 
         return new(items, results!.Count);
     }
+
+    public async Task SetAlbumsMonitored(string[] ids, bool monitored, CancellationToken cancellationToken = default)
+    {
+        await Client.Api.V1.Album.Monitor.PutAsync(new()
+        {
+            AlbumIds = [.. ids.Select(id => int.Parse(id) as int?)],
+            Monitored = monitored,
+        }, cancellationToken: cancellationToken);
+    }
 }

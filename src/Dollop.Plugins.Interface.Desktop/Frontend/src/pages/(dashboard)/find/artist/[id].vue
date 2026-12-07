@@ -25,7 +25,7 @@
                 <template #subtitle> {{ item.albumType }} • {{ item.releaseYear }} </template>
                 <template #button>
                   <TextTooltip :text="item.isMonitored ? 'Unmonitor album' : 'Monitor album'">
-                    <BrandedButton>
+                    <BrandedButton @click="() => toggleMonitored(item)">
                       <BookmarkMinus v-if="item.isMonitored" class="text-black" />
                       <BookmarkPlus v-else class="text-black" />
                     </BrandedButton>
@@ -51,7 +51,7 @@
 import { useRoute } from "vue-router";
 import { useAsyncState } from "@vueuse/core";
 
-import { FinderController } from "@/rpc.generated";
+import { FinderController, type FoundAlbum } from "@/rpc.generated";
 import ArtistHeader from "@/components/headers/ArtistHeader.vue";
 import DownloadingList from "@/components/DownloadingList.vue";
 import ScrollingContainer from "@/components/ScrollingContainer.vue";
@@ -88,4 +88,9 @@ useEmitterOn("reload", () => {
   reloadArtist();
   reloadAlbums();
 });
+
+async function toggleMonitored(album: FoundAlbum) {
+  await FinderController.setAlbumsMonitored([album.id], !album.isMonitored);
+  album.isMonitored = !album.isMonitored;
+}
 </script>

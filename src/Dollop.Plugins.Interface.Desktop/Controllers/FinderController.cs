@@ -25,4 +25,7 @@ public class FinderController(IConnectionManager<IFinder> FinderManager) : ICont
 
     public Task<PageWithTotal<FoundAlbum>> GetArtistAlbums(string artistId, int offset, int limit, CancellationToken cancellationToken = default)
         => FinderManager.Current!.GetArtistAlbums(artistId, offset, limit, cancellationToken);
+
+    public Task SetAlbumsMonitored(string[] ids, bool monitored, CancellationToken cancellationToken = default)
+        => FinderManager.Current!.SetAlbumsMonitored(ids, monitored, cancellationToken);
 }

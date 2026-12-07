@@ -364,6 +364,9 @@ export const FinderController = {
   getArtistAlbums(artistId: string,offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_FoundAlbum>("FinderController", "GetArtistAlbums", [artistId,offset,limit], abort);
   },
+  setAlbumsMonitored(ids: string[],monitored: boolean,{abort}: {abort?: AbortSignal} = {}) {
+    return call<void>("FinderController", "SetAlbumsMonitored", [ids,monitored], abort);
+  },
 }
 export type RPCRequest = {
   requestID: number;
