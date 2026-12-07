@@ -10,10 +10,11 @@ import {
   type PlaylistItem,
 } from "./rpc.generated";
 import type { Emitter, EventType, Handler } from "mitt";
-import { useDebounceFn } from "@vueuse/core";
+import { useDebounceFn, useElementSize } from "@vueuse/core";
 import type { ComponentExposed } from "vue-component-type-helpers";
 import type { ScrollAreaVirtualizer } from "reka-ui";
 import { useFinderStore } from "./state/finder";
+import { chunk } from "lodash";
 
 export type LibraryItem = Album | Playlist | Song | Artist;
 export type SongContainer = Album | Playlist;
@@ -118,9 +119,11 @@ export function linkToItem(item: LibraryItem): RouteLocationRaw {
 const reloadCounter = ref(0);
 emitter.on("reload", () => reloadCounter.value++);
 
+export type PageFetcher<T> = (start: number, limit: number) => Promise<{ page: T[]; total: number }>;
+
 export function useVirtualizedPages<T>(
   virtualizerElement: MaybeRefOrGetter<ComponentExposed<typeof ScrollAreaVirtualizer> | null | undefined>,
-  fetcher: (start: number, limit: number) => Promise<{ page: T[]; total: number }>,
+  fetcher: PageFetcher<T>,
   {
     pageSize = 50,
     placeholderCount = 20,
@@ -189,6 +192,25 @@ export function useVirtualizedPages<T>(
       loadVisiblePages();
     },
   };
+}
+
+export function useVirtualizedRows<T>(
+  virtualizerElement: MaybeRefOrGetter<ComponentExposed<typeof ScrollAreaVirtualizer> | null | undefined>,
+  fetcher: PageFetcher<T>,
+  { widthEstimate, maxColumns, containerElement, pageSize }: { widthEstimate: number; maxColumns: number; containerElement: MaybeRefOrGetter<HTMLElement>; pageSize?: number; }
+) {
+  const containerSize = useElementSize(containerElement);
+
+  const columnCount = computed(() => Math.max(1, Math.min(maxColumns, Math.ceil(containerSize.width.value / widthEstimate))));
+  const { items, ...virt } = useVirtualizedPages(
+    virtualizerElement,
+    fetcher,
+    { pageSize, divider: columnCount },
+  );
+
+  const rows = computed(() => chunk(items.value, columnCount.value));
+
+  return { rows, columnCount, ...virt }
 }
 
 type Mode = "library" | "find";

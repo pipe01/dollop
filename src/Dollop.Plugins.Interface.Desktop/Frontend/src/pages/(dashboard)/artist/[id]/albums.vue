@@ -6,7 +6,7 @@
 
     <ScrollAreaVirtualizer
       :overscan="3"
-      :options="albumRows"
+      :options="rows"
       ref="virtualizer"
       v-slot="{ virtualItem: { index }, virtualizer }"
       :estimate-size="251"
@@ -16,21 +16,20 @@
         :style="{ gridTemplateColumns: `repeat(${columnCount}, minmax(150px, 196px))` }"
         :ref="(el) => virtualizer.measureElement(el as Element | null)"
       >
-        <ItemCard v-for="item in albumRows[index]" :item="item" :is-loading="false" />
+        <ItemCard v-for="item in rows[index]" :item="item" :is-loading="false" />
       </div>
     </ScrollAreaVirtualizer>
   </ScrollingContainer>
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
+import { useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
 import { ScrollAreaVirtualizer } from "reka-ui";
-import { useAsyncState, useElementSize } from "@vueuse/core";
-import { chunk } from "lodash";
+import { useAsyncState } from "@vueuse/core";
 
-import { LibraryController, type Album } from "@/rpc.generated";
-import { useVirtualizedPages } from "@/utils";
+import { LibraryController } from "@/rpc.generated";
+import { useVirtualizedRows } from "@/utils";
 import ItemCard from "@/components/items/ItemCard.vue";
 import ScrollingContainer from "@/components/ScrollingContainer.vue";
 
@@ -40,16 +39,13 @@ const route = useRoute("artistAlbums");
 
 const { state: artist } = useAsyncState(() => LibraryController.getArtist(route.params.id), null);
 
-const virtualizerSize = useElementSize(useTemplateRef("root"));
-
-const idealCardWidth = 196;
-const columnCount = computed(() => Math.max(1, Math.min(10, Math.ceil(virtualizerSize.width.value / idealCardWidth))));
-
-const { items: albums } = useVirtualizedPages<Album>(
+const { rows, columnCount } = useVirtualizedRows(
   useTemplateRef("virtualizer"),
   (start, limit) => LibraryController.getArtistAlbums(route.params.id, start, limit),
-  { pageSize: 25, divider: columnCount },
+  {
+    containerElement: useTemplateRef("root"),
+    maxColumns: 10,
+    widthEstimate: 196,
+  },
 );
-
-const albumRows = computed(() => chunk(albums.value, columnCount.value));
 </script>
