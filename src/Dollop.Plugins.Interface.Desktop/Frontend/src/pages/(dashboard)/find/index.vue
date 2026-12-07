@@ -11,6 +11,7 @@
 <script setup lang="ts">
 import ConnectionForm from "@/components/ConnectionForm.vue";
 import ScrollingContainer from "@/components/ScrollingContainer.vue";
+import { useAppStore } from "@/state/app";
 import { useRouter } from "vue-router";
 
 definePage({
@@ -20,8 +21,10 @@ definePage({
 });
 
 const router = useRouter();
+const app = useAppStore();
 
 function onConnected() {
+  app.hasFinder = true;
   router.replace("/find/home");
 }
 </script>

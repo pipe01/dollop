@@ -14,14 +14,11 @@
 import { useRouter } from "vue-router";
 
 import ConnectionForm from "@/components/ConnectionForm.vue";
-import { useAppStore } from "@/state/app";
 
 const router = useRouter();
-const app = useAppStore();
 const redirect = router.currentRoute.value.query.redirect;
 
 function onConnected() {
-  app.hasFinder = true;
-  router.replace(typeof redirect === "string" ? redirect : "/");
+    router.replace(typeof redirect === "string" ? redirect : "/");
 }
 </script>

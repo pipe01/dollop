@@ -343,8 +343,8 @@ export const FinderController = {
   getArtist(mbId: string,{abort}: {abort?: AbortSignal} = {}) {
     return call<(FoundArtist | null)>("FinderController", "GetArtist", [mbId], abort);
   },
-  getDownloadingItems(offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
-    return call<PageWithTotal_DownloadingItem>("FinderController", "GetDownloadingItems", [offset,limit], abort);
+  getDownloadingItems(artistIds: (string[] | null),offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
+    return call<PageWithTotal_DownloadingItem>("FinderController", "GetDownloadingItems", [artistIds,offset,limit], abort);
   },
 }
 export type RPCRequest = {

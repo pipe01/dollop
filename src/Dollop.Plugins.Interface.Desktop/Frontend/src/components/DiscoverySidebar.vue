@@ -14,7 +14,7 @@
         <ItemContextMenu v-if="option" :target="{ kind: 'foundItem', item: option }">
           <router-link
             class="relative"
-            :to="{ name: '/(dashboard)/find/artist/[id]', params: { id: option.musicBrainzId } }"
+            :to="{ name: '/(dashboard)/find/artist/[id]', params: { id: option.id } }"
             active-class="bg-white/10 hover:bg-white/25! active:hover:bg-white/30! rounded-md"
           >
             <div

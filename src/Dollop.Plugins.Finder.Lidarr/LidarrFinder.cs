@@ -89,10 +89,11 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
         return new(full, caa + "-250"); // Lidarr doesn't resize album covers
     }
 
-    public async Task<PageWithTotal<DownloadingItem>> GetDownloadingItems(int offset, int limit, CancellationToken cancellationToken = default)
+    public async Task<PageWithTotal<DownloadingItem>> GetDownloadingItems(string[]? artistIds, int offset, int limit, CancellationToken cancellationToken = default)
     {
         var results = await Client.Api.V1.Queue.GetAsync(cfg =>
         {
+            cfg.QueryParameters.ArtistIds = artistIds?.Select(i => int.Parse(i) as int?).ToArray();
             cfg.QueryParameters.IncludeAlbum = true;
             cfg.QueryParameters.IncludeArtist = true;
             cfg.QueryParameters.Page = offset / limit + 1;
@@ -131,13 +132,11 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
         return new(items, results.TotalRecords ?? items.Length);
     }
 
-    public async Task<FoundArtist?> GetArtist(Guid mbId, CancellationToken cancellationToken = default)
+    public async Task<FoundArtist?> GetArtist(string id, CancellationToken cancellationToken = default)
     {
-        var resp = await Client.Api.V1.Artist.GetAsync(cfg => cfg.QueryParameters.MbId = mbId, cancellationToken);
-        if (resp!.Count == 0)
-            return null;
+        var resp = await Client.Api.V1.Artist[int.Parse(id)].GetAsync(cancellationToken: cancellationToken);
 
-        return await ParseArtistResource(resp[0]);
+        return await ParseArtistResource(resp!);
     }
 
     private async Task<FoundArtist> ParseArtistResource(ArtistResource artist)
