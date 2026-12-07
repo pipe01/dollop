@@ -1,0 +1,4 @@
+# The root .gitignore will ignore some folders like "Log", "Release", etc
+!**/**/*
+
+.kiota.log
