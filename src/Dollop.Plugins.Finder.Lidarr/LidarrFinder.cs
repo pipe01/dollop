@@ -150,7 +150,36 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
             libraryId,
             artist.ArtistName!,
             GetImages(artist),
-            artist.Statistics?.PercentOfTracks / 100
+            artist.Statistics?.PercentOfTracks / 100,
+            artist.Monitored!.Value
         );
+    }
+
+    private async Task<FoundAlbum> ParseAlbumResource(AlbumResource album)
+    {
+        var libraryId = await Library.Provider!.GetAlbumIdFromMbid(Guid.Parse(album.ForeignAlbumId!));
+
+        return new FoundAlbum(
+            album.Id.ToString()!,
+            Guid.Parse(album.ForeignAlbumId!),
+            libraryId,
+            album.Title!,
+            GetImages(album),
+            album.Statistics?.PercentOfTracks / 100,
+            album.Monitored!.Value
+        );
+    }
+
+    public async Task<PageWithTotal<FoundAlbum>> GetArtistAlbums(string artistId, int offset, int limit, CancellationToken cancellationToken = default)
+    {
+        var results = await Client.Api.V1.Album.GetAsync(cfg =>
+        {
+            cfg.QueryParameters.ArtistId = int.Parse(artistId);
+            cfg.QueryParameters.IncludeAllArtistAlbums = true;
+        }, cancellationToken);
+        var page = results!.Skip(offset).Take(limit);
+        var items = await Task.WhenAll(page.Select(ParseAlbumResource).ToArray());
+
+        return new(items, results!.Count);
     }
 }

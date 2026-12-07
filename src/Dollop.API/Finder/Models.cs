@@ -19,5 +19,5 @@ public record DownloadingItem(string Id, string Name, string Artist, string[]? S
 
 public record FinderLinks(string? Queue);
 
-public record FoundArtist(string Id, Guid MusicBrainzId, string? LibraryId, string Name, ImageSet Images, double? Completion);
-public record FoundAlbum(string Id, Guid MusicBrainzId, string? LibraryId, string Title, ImageSet Images, double? Completion);
+public record FoundArtist(string Id, Guid MusicBrainzId, string? LibraryId, string Name, ImageSet Images, double? Completion, bool IsMonitored);
+public record FoundAlbum(string Id, Guid MusicBrainzId, string? LibraryId, string Title, ImageSet Images, double? Completion, bool IsMonitored);

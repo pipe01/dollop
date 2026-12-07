@@ -302,6 +302,7 @@ export type FoundArtist = {
   name: string;
   images: ImageSet;
   completion?: (number | null);
+  isMonitored: boolean;
 }
 export type PageWithTotal_FoundArtist = {
   page: FoundArtist[];
