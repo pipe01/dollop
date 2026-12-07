@@ -27,15 +27,17 @@
                   <TextTooltip :text="item.isMonitored ? 'Unmonitor album' : 'Monitor album'">
                     <BrandedButton @click="() => toggleMonitored(item)">
                       <BookmarkMinus v-if="item.isMonitored" class="text-black" />
-                      <BookmarkPlus v-else class="text-black" />
+                      <Bookmark v-else class="text-black" />
                     </BrandedButton>
                   </TextTooltip>
                 </template>
                 <template #addon v-if="item.isMonitored">
-                  <Bookmark
-                    pack="filled"
-                    class="text-brand-500 absolute right-2 bottom-2 cursor-pointer rounded-full shadow-xl"
-                  />
+                  <TextTooltip
+                    text="Monitored"
+                    class="absolute left-2 top-2 grid size-7 place-items-center rounded-full bg-black/60 ring-1 ring-white/20 backdrop-blur-sm"
+                  >
+                    <Bookmark pack="filled" class="text-brand-500 size-4" />
+                  </TextTooltip>
                 </template>
               </Card>
               <CardPlaceholder v-else />
@@ -62,7 +64,7 @@ import { useTemplateRef } from "vue";
 import Card from "@/components/items/Card.vue";
 import CardPlaceholder from "@/components/items/CardPlaceholder.vue";
 import { useEmitterOn } from "@/events";
-import { Bookmark, BookmarkMinus, BookmarkPlus } from "@boxicons/vue";
+import { Bookmark, BookmarkMinus } from "@boxicons/vue";
 import TextTooltip from "@/components/TextTooltip.vue";
 import BrandedButton from "@/components/BrandedButton.vue";
 
