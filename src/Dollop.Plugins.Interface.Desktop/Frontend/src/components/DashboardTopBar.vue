@@ -99,6 +99,7 @@ const modes = [
 const mode = useCurrentMode();
 
 // Clicking the already-active item deselects it, treat that as "go to this mode's home page" instead.
+// TODO: if we are on a library item that has a discovery counterpart go to it and viceversa
 function onModeSelected(v: unknown) {
   mode.value = (v || mode.value) as typeof mode.value;
 }
