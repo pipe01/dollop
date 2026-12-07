@@ -9,10 +9,11 @@
 </template>
 
 <script setup lang="ts">
+import { useRouter } from "vue-router";
+
 import ConnectionForm from "@/components/ConnectionForm.vue";
 import ScrollingContainer from "@/components/ScrollingContainer.vue";
-import { useAppStore } from "@/state/app";
-import { useRouter } from "vue-router";
+import { useFinderStore } from "@/state/finder";
 
 definePage({
   meta: {
@@ -21,10 +22,10 @@ definePage({
 });
 
 const router = useRouter();
-const app = useAppStore();
+const finder = useFinderStore();
 
 function onConnected() {
-  app.hasFinder = true;
+  finder.isConnected = true;
   router.replace("/find/home");
 }
 </script>
