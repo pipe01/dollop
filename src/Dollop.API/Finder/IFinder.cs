@@ -10,6 +10,8 @@ public interface IFinder
 
     Task<FoundArtist?> GetArtist(string id, CancellationToken cancellationToken = default);
 
+    Task<FoundAlbum?> GetAlbum(string id, CancellationToken cancellationToken = default);
+
     Task<PageWithTotal<FoundAlbum>> GetArtistAlbums(string artistId, int offset, int limit, CancellationToken cancellationToken = default);
 
     Task<PageWithTotal<DownloadingItem>> GetDownloadingItems(string[]? artistIds, int offset, int limit, CancellationToken cancellationToken = default);

@@ -21,25 +21,29 @@
             :ref="(el) => virtualizer.measureElement(el as Element | null)"
           >
             <template v-for="item in rows[index]">
-              <Card v-if="item" :name="item.title" :image="item.images" :icon="Bookmark">
-                <template #subtitle> {{ item.albumType }} • {{ item.releaseYear }} </template>
-                <template #button>
-                  <TextTooltip :text="item.isMonitored ? 'Unmonitor album' : 'Monitor album'">
-                    <BrandedButton @click="() => toggleMonitored(item)">
-                      <BookmarkMinus v-if="item.isMonitored" class="text-black" />
-                      <Bookmark v-else class="text-black" />
-                    </BrandedButton>
-                  </TextTooltip>
-                </template>
-                <template #addon v-if="item.isMonitored">
-                  <TextTooltip
-                    text="Monitored"
-                    class="absolute left-2 top-2 grid size-7 place-items-center rounded-full bg-black/60 ring-1 ring-white/20 backdrop-blur-sm"
-                  >
-                    <Bookmark pack="filled" class="text-brand-500 size-4" />
-                  </TextTooltip>
-                </template>
-              </Card>
+              <ItemContextMenu v-if="item" :target="{ kind: 'foundAlbum', album: item }">
+                <router-link :to="{ name: '/(dashboard)/find/album/[id]', params: { id: item.id } }">
+                  <Card :name="item.title" :image="item.images" :icon="Bookmark">
+                    <template #subtitle> {{ item.albumType }} • {{ item.releaseYear }} </template>
+                    <template #button>
+                      <TextTooltip :text="item.isMonitored ? 'Unmonitor album' : 'Monitor album'">
+                        <BrandedButton @click="() => toggleMonitored(item)">
+                          <BookmarkMinus v-if="item.isMonitored" class="text-black" />
+                          <Bookmark v-else class="text-black" />
+                        </BrandedButton>
+                      </TextTooltip>
+                    </template>
+                    <template #addon v-if="item.isMonitored">
+                      <TextTooltip
+                        text="Monitored"
+                        class="absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-black/60 ring-1 ring-white/20 backdrop-blur-sm"
+                      >
+                        <Bookmark pack="filled" class="text-brand-500 size-4" />
+                      </TextTooltip>
+                    </template>
+                  </Card>
+                </router-link>
+              </ItemContextMenu>
               <CardPlaceholder v-else />
             </template>
           </div>
@@ -67,6 +71,7 @@ import { useEmitterOn } from "@/events";
 import { Bookmark, BookmarkMinus } from "@boxicons/vue";
 import TextTooltip from "@/components/TextTooltip.vue";
 import BrandedButton from "@/components/BrandedButton.vue";
+import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
 
 definePage({
   meta: {

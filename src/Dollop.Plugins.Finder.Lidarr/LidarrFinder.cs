@@ -205,4 +205,13 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
             Monitored = monitored,
         }, cancellationToken: cancellationToken);
     }
+
+    public async Task<FoundAlbum?> GetAlbum(string id, CancellationToken cancellationToken = default)
+    {
+        Logger.LogDebug("Getting album {Id}", id);
+
+        var resp = await Client.Api.V1.Album[id].GetAsync(cancellationToken: cancellationToken);
+
+        return await ParseAlbumResource(resp!);
+    }
 }

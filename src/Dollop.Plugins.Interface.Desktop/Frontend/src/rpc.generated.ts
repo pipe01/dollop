@@ -309,6 +309,17 @@ export type PageWithTotal_FoundArtist = {
   page: FoundArtist[];
   total: number;
 }
+export type FoundAlbum = {
+  id: string;
+  musicBrainzId: string;
+  libraryId?: string;
+  title: string;
+  images: ImageSet;
+  completion?: (number | null);
+  isMonitored: boolean;
+  albumType: string;
+  releaseYear: number;
+}
 export enum DownloadStatus {
   Ok = 0,
   Warning = 1,
@@ -327,17 +338,6 @@ export type DownloadingItem = {
 export type PageWithTotal_DownloadingItem = {
   page: DownloadingItem[];
   total: number;
-}
-export type FoundAlbum = {
-  id: string;
-  musicBrainzId: string;
-  libraryId?: string;
-  title: string;
-  images: ImageSet;
-  completion?: (number | null);
-  isMonitored: boolean;
-  albumType: string;
-  releaseYear: number;
 }
 export type PageWithTotal_FoundAlbum = {
   page: FoundAlbum[];
@@ -358,6 +358,9 @@ export const FinderController = {
   },
   getArtist(id: string,{abort}: {abort?: AbortSignal} = {}) {
     return call<(FoundArtist | null)>("FinderController", "GetArtist", [id], abort);
+  },
+  getAlbum(id: string,{abort}: {abort?: AbortSignal} = {}) {
+    return call<(FoundAlbum | null)>("FinderController", "GetAlbum", [id], abort);
   },
   getDownloadingItems(artistIds: (string[] | null),offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_DownloadingItem>("FinderController", "GetDownloadingItems", [artistIds,offset,limit], abort);
