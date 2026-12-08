@@ -36,7 +36,7 @@
     class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
     :style="{ '--tw-gradient-from': hslToCSS(primaryColor, 0.15) }"
   >
-    <div v-if="!loading && $slots.actions" class="mb-6 flex items-stretch gap-5">
+    <div v-if="!loading && $slots.actions" class="mb-6 flex items-center gap-5">
       <slot name="actions" />
     </div>
 

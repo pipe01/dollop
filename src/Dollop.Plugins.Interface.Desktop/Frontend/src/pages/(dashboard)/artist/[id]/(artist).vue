@@ -9,8 +9,13 @@
       <template #actions>
         <BrandedButton big />
 
-        <ItemContextMenu :target="{ kind: 'artist', artist }" open-on-click>
-          <button class="cursor-pointer text-white/70 hover:text-white" aria-label="Show options">
+        <ItemContextMenu
+          :target="{ kind: 'artist', artist }"
+          open-on-click
+          aria-label="Show options"
+          class="cursor-pointer text-white/70 transition duration-75 hover:not-active:scale-105 hover:not-active:text-white"
+        >
+          <button aria-label="Show options">
             <DotsHorizontalRounded size="md" />
           </button>
         </ItemContextMenu>

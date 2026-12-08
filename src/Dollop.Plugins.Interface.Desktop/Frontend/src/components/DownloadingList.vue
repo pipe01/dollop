@@ -2,7 +2,7 @@
   <section v-if="queue?.page.length" class="group">
     <SectionHeader title="Downloading" :count="queue.total">
       <template #title="{ title }">
-        <ExternalLink :href="links?.queue" class="hover:underline">{{ title }}</ExternalLink>
+        <ExternalLink :href="finder.details?.linkToQueue" class="hover:underline">{{ title }}</ExternalLink>
       </template>
       <!-- <button
             aria-label="Refresh"
@@ -15,13 +15,26 @@
       <div
         v-for="item in queue.page"
         :key="item.name"
-        class="grid grid-cols-[auto_1fr_auto_12rem_2rem] items-center gap-3 rounded-md p-2 hover:bg-white/6"
+        class="grid grid-cols-[auto_1fr_auto_12rem_2rem] items-center gap-3 rounded-md p-2 pe-4 hover:bg-white/6"
       >
         <FallbackImage :src="item.images.thumbnail ?? item.images.full" :width="48" :height="48" class="rounded-md" />
         <div class="flex min-w-0 flex-col">
-          <p class="truncate text-sm font-semibold">{{ item.name }}</p>
+          <p class="truncate text-sm font-semibold">
+            <router-link
+              :to="{ name: '/(dashboard)/find/album/[id]', params: { id: item.albumId } }"
+              class="hover:underline"
+            >
+              {{ item.name }}
+            </router-link>
+          </p>
           <p class="truncate text-sm text-white/75">
-            {{ item.artist }} •
+            <router-link
+              :to="{ name: '/(dashboard)/find/artist/[id]', params: { id: item.artistId } }"
+              class="hover:underline"
+            >
+              {{ item.artist }}
+            </router-link>
+            •
             <span
               :class="{
                 'text-yellow-600': item.status == DownloadStatus.Warning,
@@ -58,12 +71,13 @@ import FallbackImage from "./FallbackImage.vue";
 import { AlertCircle, X } from "@boxicons/vue";
 import TextTooltip from "./TextTooltip.vue";
 import ExternalLink from "./ExternalLink.vue";
+import { useFinderStore } from "@/state/finder.ts";
 
 const props = defineProps<{
   artistId?: string;
 }>();
 
-const { state: links } = useAsyncState(() => FinderController.getLinks(), null);
+const finder = useFinderStore();
 
 const { state: queue, execute } = useAsyncState(
   () => FinderController.getDownloadingItems(props.artistId ? [props.artistId] : null, 0, 10),

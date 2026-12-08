@@ -19,7 +19,7 @@
     :style="{ '--tw-gradient-from': hslToCSS(primaryColor, 0.2) }"
   >
     <div class="min-h-0 w-full max-w-[1920px]">
-      <div v-if="$slots.actions" class="mb-6 flex items-stretch gap-5">
+      <div v-if="$slots.actions" class="mb-6 flex items-center gap-5">
         <slot name="actions" />
       </div>
 

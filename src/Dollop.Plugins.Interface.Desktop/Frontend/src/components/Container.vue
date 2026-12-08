@@ -35,8 +35,18 @@
       <template #actions v-if="container">
         <BrandedButton big @click="startPlaySong(0)" />
 
+        <button
+          class="cursor-pointer text-white/70 transition duration-75 hover:not-active:scale-105 hover:not-active:text-white"
+          aria-label="Show options"
+        >
+          <Binocular size="md" />
+        </button>
+
         <ItemContextMenu :target="targetFor(container)" open-on-click>
-          <button class="cursor-pointer text-white/70 hover:text-white" aria-label="Show options">
+          <button
+            class="cursor-pointer text-white/70 transition duration-75 hover:not-active:scale-105 hover:not-active:text-white"
+            aria-label="Show options"
+          >
             <DotsHorizontalRounded size="md" />
           </button>
         </ItemContextMenu>
@@ -97,7 +107,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { computedAsync, onClickOutside, useMagicKeys, whenever } from "@vueuse/core";
-import { AlertCircle, Clock, DotsHorizontalRounded } from "@boxicons/vue";
+import { AlertCircle, Binocular, Clock, DotsHorizontalRounded } from "@boxicons/vue";
 import { useRouter } from "vue-router";
 import { ScrollAreaVirtualizer } from "reka-ui";
 import type { ComponentExposed } from "vue-component-type-helpers";

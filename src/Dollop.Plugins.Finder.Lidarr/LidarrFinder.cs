@@ -8,10 +8,13 @@ namespace Dollop.Plugins.Finder.Lidarr;
 
 class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient Client, ILogger Logger) : IFinder
 {
-    public Task<FinderLinks> GetLinks(CancellationToken cancellationToken = default)
+    private static readonly HttpClient Http = new();
+
+    public Task<FinderDetails> GetDetails(CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(new FinderLinks(
-            Queue: $"{BaseUrl}/activity/queue"
+        return Task.FromResult(new FinderDetails(
+            Name: "Lidarr",
+            LinkToQueue: $"{BaseUrl}/activity/queue"
         ));
     }
 
@@ -112,6 +115,8 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
         var items = results!.Records!.Select(r => new DownloadingItem(
             Id: r.Id!.ToString()!,
             Name: r.Album!.Title!,
+            AlbumId: r.Album!.Id!.ToString()!,
+            ArtistId: r.ArtistId!.ToString()!,
             Artist: r.Artist!.ArtistName!,
             Images: GetImages(r.Album!),
             StatusMessages: r.StatusMessages?.SelectMany(s => s.Messages!.Select(m => "- " + m).Prepend(s.Title!)).ToArray(),
@@ -178,7 +183,7 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
             album.Statistics?.PercentOfTracks / 100,
             album.Monitored!.Value,
             album.AlbumType!,
-            album.ReleaseDate!.Value.Year
+            album.ReleaseDate?.Year ?? 0
         );
     }
 
@@ -206,12 +211,96 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
         }, cancellationToken: cancellationToken);
     }
 
-    public async Task<FoundAlbum?> GetAlbum(string id, CancellationToken cancellationToken = default)
+    public async Task<FoundAlbumDetails?> GetAlbum(string id, CancellationToken cancellationToken = default)
     {
         Logger.LogDebug("Getting album {Id}", id);
 
-        var resp = await Client.Api.V1.Album[id].GetAsync(cancellationToken: cancellationToken);
+        var albumId = int.Parse(id);
 
-        return await ParseAlbumResource(resp!);
+        var albumTask = Client.Api.V1.Album[id].GetAsync(cancellationToken: cancellationToken);
+        var tracksTask = Client.Api.V1.Track.GetAsync(cfg => cfg.QueryParameters.AlbumId = albumId, cancellationToken);
+        var filesTask = Client.Api.V1.Trackfile.GetAsync(cfg => cfg.QueryParameters.AlbumId = [albumId], cancellationToken);
+        await Task.WhenAll(albumTask, tracksTask, filesTask);
+
+        var album = albumTask.Result;
+        if (album == null)
+            return null;
+
+        var qualities = (filesTask.Result ?? [])
+            .Where(f => f.Id != null)
+            .ToDictionary(f => f.Id!.Value, f => f.Quality?.Quality?.Name);
+
+        var tracks = (tracksTask.Result ?? [])
+            .OrderBy(t => t.MediumNumber)
+            .ThenBy(t => t.AbsoluteTrackNumber)
+            .Select(t => new FoundTrack(
+                Id: t.Id.ToString()!,
+                Title: t.Title ?? "",
+                MediumNumber: t.MediumNumber ?? 1,
+                TrackNumber: t.TrackNumber ?? t.AbsoluteTrackNumber?.ToString() ?? "",
+                Duration: t.Duration is > 0 ? t.Duration.Value / 1000f : null,
+                HasFile: t.HasFile ?? false,
+                IsExplicit: t.Explicit ?? false,
+                Quality: t.TrackFileId is { } fid && qualities.TryGetValue(fid, out var q) ? q : null
+            ))
+            .ToArray();
+
+        var artist = album.Artist is { } a
+            ? new ShortArtist(a.Id?.ToString() ?? album.ArtistId.ToString()!, a.ArtistName!)
+            : null;
+
+        return new FoundAlbumDetails(
+            Album: await ParseAlbumResource(album),
+            Artist: artist,
+            Overview: string.IsNullOrWhiteSpace(album.Overview) ? null : album.Overview.Trim(),
+            Disambiguation: string.IsNullOrWhiteSpace(album.Disambiguation) ? null : album.Disambiguation,
+            ReleaseDate: album.ReleaseDate?.ToString("yyyy-MM-dd"),
+            SecondaryTypes: [.. album.SecondaryTypes ?? []],
+            Genres: [.. album.Genres ?? []],
+            Rating: album.Ratings?.Votes is > 0 ? album.Ratings.Value : null,
+            RatingVotes: album.Ratings?.Votes is > 0 ? album.Ratings.Votes : null,
+            Duration: album.Duration is > 0 ? album.Duration.Value / 1000f : null,
+            TrackCount: album.Statistics?.TotalTrackCount ?? tracks.Length,
+            TrackFileCount: album.Statistics?.TrackFileCount ?? tracks.Count(t => t.HasFile),
+            SizeOnDisk: album.Statistics?.SizeOnDisk ?? 0,
+            Links: [.. (album.Links ?? [])
+                .Where(l => !string.IsNullOrEmpty(l.Url))
+                .Select(l => new FinderLink(l.Name ?? new Uri(l.Url!).Host, l.Url!))],
+            Media: [.. (album.Media ?? [])
+                .OrderBy(m => m.MediumNumber)
+                .Select(m => new FoundMedium(m.MediumNumber ?? 1, string.IsNullOrWhiteSpace(m.MediumName) ? null : m.MediumName, m.MediumFormat))],
+            Releases: [.. (album.Releases ?? [])
+                .OrderByDescending(r => r.Monitored ?? false)
+                .ThenBy(r => r.Title)
+                .Select(r => new FoundRelease(
+                    Id: r.Id.ToString()!,
+                    MusicBrainzId: Guid.TryParse(r.ForeignReleaseId, out var mbid) ? mbid : Guid.Empty,
+                    Title: r.Title ?? album.Title!,
+                    Disambiguation: string.IsNullOrWhiteSpace(r.Disambiguation) ? null : r.Disambiguation,
+                    Format: r.Format,
+                    Status: r.Status,
+                    TrackCount: r.TrackCount ?? 0,
+                    Countries: [.. r.Country ?? []],
+                    Labels: [.. r.Label ?? []],
+                    IsSelected: r.Monitored ?? false
+                ))],
+            Tracks: tracks,
+            ExternalUrl: $"{BaseUrl}/album/{album.ForeignAlbumId}"
+        );
+    }
+
+    public async Task SearchAlbums(string[] ids, CancellationToken cancellationToken = default)
+    {
+        Logger.LogDebug("Searching for albums {Ids}", ids);
+
+        // The generated Command model doesn't have the albumIds field, so we post the JSON ourselves.
+        using var req = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/api/v1/command")
+        {
+            Content = JsonContent.Create(new { name = "AlbumSearch", albumIds = ids.Select(int.Parse).ToArray() }),
+        };
+        req.Headers.Add("X-Api-Key", ApiKey);
+
+        using var resp = await Http.SendAsync(req, cancellationToken);
+        resp.EnsureSuccessStatusCode();
     }
 }

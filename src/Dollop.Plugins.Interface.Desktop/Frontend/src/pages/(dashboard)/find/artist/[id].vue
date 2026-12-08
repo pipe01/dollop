@@ -33,7 +33,15 @@
                         </BrandedButton>
                       </TextTooltip>
                     </template>
-                    <template #addon v-if="item.isMonitored">
+                    <template #addon v-if="item.isMonitored && !item.libraryId">
+                      <TextTooltip
+                        text="Monitored, not in Your Library"
+                        class="absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-black/60 ring-1 ring-white/20 backdrop-blur-sm"
+                      >
+                        <AlertTriangle pack="filled" class="text-yellow-500 size-4" />
+                      </TextTooltip>
+                    </template>
+                    <template #addon v-else-if="item.isMonitored">
                       <TextTooltip
                         text="Monitored"
                         class="absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-black/60 ring-1 ring-white/20 backdrop-blur-sm"
@@ -68,7 +76,7 @@ import { useTemplateRef } from "vue";
 import Card from "@/components/items/Card.vue";
 import CardPlaceholder from "@/components/items/CardPlaceholder.vue";
 import { useEmitterOn } from "@/events";
-import { Bookmark, BookmarkMinus } from "@boxicons/vue";
+import { AlertTriangle, Bookmark, BookmarkMinus } from "@boxicons/vue";
 import TextTooltip from "@/components/TextTooltip.vue";
 import BrandedButton from "@/components/BrandedButton.vue";
 import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";

@@ -279,8 +279,9 @@ export const SongQueueController = {
     return getObservable<SongQueueState>("SongQueueController", "get_State", []);
   },
 }
-export type FinderLinks = {
-  queue?: string;
+export type FinderDetails = {
+  name: string;
+  linkToQueue?: string;
 }
 export enum SearchResultKind {
   Album = 0,
@@ -320,6 +321,57 @@ export type FoundAlbum = {
   albumType: string;
   releaseYear: number;
 }
+export type FinderLink = {
+  name: string;
+  url: string;
+}
+export type FoundMedium = {
+  number: number;
+  name?: string;
+  format?: string;
+}
+export type FoundRelease = {
+  id: string;
+  musicBrainzId: string;
+  title: string;
+  disambiguation?: string;
+  format?: string;
+  status?: string;
+  trackCount: number;
+  countries: string[];
+  labels: string[];
+  isSelected: boolean;
+}
+export type FoundTrack = {
+  id: string;
+  title: string;
+  mediumNumber: number;
+  trackNumber: string;
+  duration?: (number | null);
+  hasFile: boolean;
+  isExplicit: boolean;
+  quality?: string;
+}
+export type FoundAlbumDetails = {
+  album: FoundAlbum;
+  artist?: ShortArtist;
+  overview?: string;
+  disambiguation?: string;
+  releaseDate?: string;
+  secondaryTypes: string[];
+  genres: string[];
+  rating?: (number | null);
+  ratingVotes?: (number | null);
+  duration?: (number | null);
+  trackCount: number;
+  trackFileCount: number;
+  sizeOnDisk: number;
+  links: FinderLink[];
+  media: FoundMedium[];
+  releases: FoundRelease[];
+  tracks: FoundTrack[];
+  externalUrl?: string;
+}
 export enum DownloadStatus {
   Ok = 0,
   Warning = 1,
@@ -328,6 +380,8 @@ export enum DownloadStatus {
 export type DownloadingItem = {
   id: string;
   name: string;
+  albumId: string;
+  artistId: string;
   artist: string;
   statusMessages?: string[];
   images: ImageSet;
@@ -347,8 +401,8 @@ export const FinderController = {
   isConnected() {
     return call<boolean>("FinderController", "IsConnected", []);
   },
-  getLinks({abort}: {abort?: AbortSignal} = {}) {
-    return call<FinderLinks>("FinderController", "GetLinks", [], abort);
+  getDetails({abort}: {abort?: AbortSignal} = {}) {
+    return call<FinderDetails>("FinderController", "GetDetails", [], abort);
   },
   search(query: string,kind: ((SearchResultKind | null) | null),{abort}: {abort?: AbortSignal} = {}) {
     return call<SearchResult[]>("FinderController", "Search", [query,kind], abort);
@@ -360,7 +414,7 @@ export const FinderController = {
     return call<(FoundArtist | null)>("FinderController", "GetArtist", [id], abort);
   },
   getAlbum(id: string,{abort}: {abort?: AbortSignal} = {}) {
-    return call<(FoundAlbum | null)>("FinderController", "GetAlbum", [id], abort);
+    return call<(FoundAlbumDetails | null)>("FinderController", "GetAlbum", [id], abort);
   },
   getDownloadingItems(artistIds: (string[] | null),offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_DownloadingItem>("FinderController", "GetDownloadingItems", [artistIds,offset,limit], abort);
@@ -370,6 +424,9 @@ export const FinderController = {
   },
   setAlbumsMonitored(ids: string[],monitored: boolean,{abort}: {abort?: AbortSignal} = {}) {
     return call<void>("FinderController", "SetAlbumsMonitored", [ids,monitored], abort);
+  },
+  searchAlbums(ids: string[],{abort}: {abort?: AbortSignal} = {}) {
+    return call<void>("FinderController", "SearchAlbums", [ids], abort);
   },
 }
 export type RPCRequest = {

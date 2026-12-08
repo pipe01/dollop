@@ -4,7 +4,10 @@
       <slot />
     </TooltipTrigger>
     <TooltipPortal>
-      <TooltipContent class="bg-surface-raised animate-fade-in z-100 max-w-120 rounded-sm px-2 py-1 text-sm">
+      <TooltipContent
+        class="bg-surface-raised animate-fade-in z-100 max-w-120 rounded-sm px-2 py-1 text-sm shadow-lg/50"
+        :side-offset="10"
+      >
         <template v-if="Array.isArray(text)">
           <p v-for="line in text">{{ line }}</p>
         </template>

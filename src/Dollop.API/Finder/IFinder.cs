@@ -2,7 +2,7 @@ namespace Dollop.API.Finder;
 
 public interface IFinder
 {
-    Task<FinderLinks> GetLinks(CancellationToken cancellationToken = default);
+    Task<FinderDetails> GetDetails(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<SearchResult>> Search(string query, SearchResultKind? kind = null, CancellationToken cancellationToken = default);
 
@@ -10,11 +10,13 @@ public interface IFinder
 
     Task<FoundArtist?> GetArtist(string id, CancellationToken cancellationToken = default);
 
-    Task<FoundAlbum?> GetAlbum(string id, CancellationToken cancellationToken = default);
+    Task<FoundAlbumDetails?> GetAlbum(string id, CancellationToken cancellationToken = default);
 
     Task<PageWithTotal<FoundAlbum>> GetArtistAlbums(string artistId, int offset, int limit, CancellationToken cancellationToken = default);
 
     Task<PageWithTotal<DownloadingItem>> GetDownloadingItems(string[]? artistIds, int offset, int limit, CancellationToken cancellationToken = default);
 
     Task SetAlbumsMonitored(string[] ids, bool monitored, CancellationToken cancellationToken = default);
+
+    Task SearchAlbums(string[] ids, CancellationToken cancellationToken = default);
 }

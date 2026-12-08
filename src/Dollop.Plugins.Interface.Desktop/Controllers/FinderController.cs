@@ -8,8 +8,8 @@ public class FinderController(IConnectionManager<IFinder> FinderManager) : ICont
 {
     public bool IsConnected() => FinderManager.Current != null;
 
-    public Task<FinderLinks> GetLinks(CancellationToken cancellationToken = default)
-        => FinderManager.Current!.GetLinks(cancellationToken);
+    public Task<FinderDetails> GetDetails(CancellationToken cancellationToken = default)
+        => FinderManager.Current!.GetDetails(cancellationToken);
 
     public Task<IReadOnlyList<SearchResult>> Search(string query, SearchResultKind? kind = null, CancellationToken cancellationToken = default)
         => FinderManager.Current!.Search(query, kind, cancellationToken);
@@ -20,7 +20,7 @@ public class FinderController(IConnectionManager<IFinder> FinderManager) : ICont
     public Task<FoundArtist?> GetArtist(string id, CancellationToken cancellationToken = default)
         => FinderManager.Current!.GetArtist(id, cancellationToken);
 
-    public Task<FoundAlbum?> GetAlbum(string id, CancellationToken cancellationToken = default)
+    public Task<FoundAlbumDetails?> GetAlbum(string id, CancellationToken cancellationToken = default)
         => FinderManager.Current!.GetAlbum(id, cancellationToken);
 
     public Task<PageWithTotal<DownloadingItem>> GetDownloadingItems(string[]? artistIds, int offset, int limit, CancellationToken cancellationToken = default)
@@ -31,4 +31,7 @@ public class FinderController(IConnectionManager<IFinder> FinderManager) : ICont
 
     public Task SetAlbumsMonitored(string[] ids, bool monitored, CancellationToken cancellationToken = default)
         => FinderManager.Current!.SetAlbumsMonitored(ids, monitored, cancellationToken);
+
+    public Task SearchAlbums(string[] ids, CancellationToken cancellationToken = default)
+        => FinderManager.Current!.SearchAlbums(ids, cancellationToken);
 }
