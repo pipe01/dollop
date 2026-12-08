@@ -31,18 +31,32 @@
       <ToggleGroupRoot
         :model-value="mode"
         type="single"
-        class="flex h-full shrink-0 items-center gap-1 py-1.5 text-sm font-semibold"
+        class="border-surface-deep relative flex h-full shrink-0 items-center gap-1 rounded-full border-2 text-sm font-semibold"
         aria-label="Section"
         @update:model-value="onModeSelected"
       >
-        <ToggleGroupItem
-          v-for="option in modes"
-          :key="option.value"
-          :value="option.value"
-          class="h-full cursor-pointer rounded-full px-3 text-white/50 transition-colors hover:text-white/80 data-[state=on]:bg-white/10 data-[state=on]:text-white"
-        >
-          {{ option.label }}
-        </ToggleGroupItem>
+        <!-- Selected background -->
+        <div
+          class="bg-surface-deep absolute z-0 h-full w-1/2 rounded-full transition-[left] ease-out"
+          :class="[mode == 'library' ? 'left-0' : 'left-1/2']"
+        />
+
+        <TextTooltip v-for="option in modes" :text="option.name" as-child>
+          <ToggleGroupItem
+            v-slot="{ state }"
+            :key="option.value"
+            :value="option.value"
+            :aria-label="option.name"
+            class="z-1 h-full rounded-full"
+          >
+            <div
+              :data-state="state"
+              class="grid h-full cursor-pointer place-items-center rounded-full px-3 text-white/50 transition-colors hover:text-white/90 not-hover:data-[state=on]:text-white/70"
+            >
+              <component :is="option.icon" />
+            </div>
+          </ToggleGroupItem>
+        </TextTooltip>
       </ToggleGroupRoot>
 
       <TopSearchBar class="h-full max-w-100 flex-1" />
@@ -75,7 +89,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { User } from "@boxicons/vue";
+import { AlbumCovers, Binocular, User } from "@boxicons/vue";
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -89,12 +103,13 @@ import {
 import { ConnectionController } from "@/rpc.generated.ts";
 import TopSearchBar from "./TopSearchBar.vue";
 import { useCurrentMode } from "@/utils.ts";
+import TextTooltip from "./TextTooltip.vue";
 
 const router = useRouter();
 
 const modes = [
-  { value: "library", label: "Library" },
-  { value: "find", label: "Discovery" },
+  { value: "library", name: "Library", icon: AlbumCovers },
+  { value: "find", name: "Discovery", icon: Binocular },
 ] as const;
 const mode = useCurrentMode();
 
