@@ -1,5 +1,5 @@
 <template>
-  <ItemContextMenu v-if="item" :target="{ kind: 'foundItem', item }">
+  <ItemContextMenu v-if="item" :target="{ kind: 'searchResult', result: item }">
     <ComboboxItem
       :key="item.musicBrainzId"
       :value="item.musicBrainzId"

@@ -2,7 +2,7 @@ import { AlbumCovers, Copy, Disc, Link, ListPlus, MinusCircle, Play, Share, Tras
 
 import { router } from "@/router";
 import { getSong, isAlbum, isArtist, isPlaylist, isSong, linkToItem, type LibraryItem } from "@/utils";
-import { SearchResultKind, type PlaylistItem, type ShortArtist } from "@/rpc.generated";
+import { SearchResultKind, type FoundAlbum, type FoundArtist, type PlaylistItem, type SearchResult, type ShortArtist } from "@/rpc.generated";
 import AddToPlaylistSub from "./AddToPlaylistSub.vue";
 import { deletePlaylist, enqueueSongs, playContainer, removeSongsFromPlaylist } from "./operations";
 import type { MaybeMenuEntry, MenuEntry, MenuTarget } from "./types";
@@ -60,6 +60,16 @@ function shareSubmenu(items: { shareUrl: string | undefined; mbID: string | unde
       ],
     }
   );
+}
+
+function openInLibraryItem(item: SearchResult | FoundArtist | FoundAlbum): MaybeMenuEntry {
+  return !!item.libraryId && {
+    type: "item", label: "Open in Your Library", icon: AlbumCovers, run() {
+      const isAlbum = ("kind" in item && item.kind == SearchResultKind.Album) || "albumType" in item;
+
+      router.push({ name: isAlbum ? "album" : "artist", params: { id: item.libraryId! } });
+    }
+  };
 }
 
 const songs: Provider = (t) => {
@@ -126,22 +136,40 @@ const artists: Provider = (t) => {
   return [shareSubmenu([{ shareUrl: artist.shareUrl, mbID: artist.mbArtistID }])];
 };
 
-const foundItems: Provider = (t) => {
-  if (t.kind != "foundItem") return;
+const searchResults: Provider = (t) => {
+  if (t.kind != "searchResult") return;
 
-  const { item } = t;
+  const { result } = t;
 
   return [
-    item.libraryId != null && {
-      type: "item", label: "Open in Library", icon: AlbumCovers, run() {
-        router.push({ name: item.kind == SearchResultKind.Album ? "album" : "artist", params: { id: item.libraryId! } });
-      }
-    },
-    shareSubmenu([{ shareUrl: undefined, mbID: item.musicBrainzId }]),
+    openInLibraryItem(result),
+    shareSubmenu([{ shareUrl: undefined, mbID: result.musicBrainzId }]),
   ];
 }
 
-const providers: Provider[] = [songs, containers, artists, foundItems];
+const foundArtist: Provider = (t) => {
+  if (t.kind != "foundArtist") return;
+
+  const { artist } = t;
+
+  return [
+    openInLibraryItem(artist),
+    shareSubmenu([{ shareUrl: undefined, mbID: artist.musicBrainzId }]),
+  ];
+}
+
+const foundAlbum: Provider = (t) => {
+  if (t.kind != "foundAlbum") return;
+
+  const { album } = t;
+
+  return [
+    openInLibraryItem(album),
+    shareSubmenu([{ shareUrl: undefined, mbID: album.musicBrainzId }]),
+  ];
+}
+
+const providers: Provider[] = [songs, containers, artists, searchResults, foundArtist, foundAlbum];
 
 export function entriesFor(target: MenuTarget): MenuEntry[] {
   const entries: MenuEntry[] = [];

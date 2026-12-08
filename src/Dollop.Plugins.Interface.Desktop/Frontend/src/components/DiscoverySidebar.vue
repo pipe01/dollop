@@ -11,7 +11,7 @@
         v-slot="{ option, virtualItem: { index } }"
         :estimate-size="estimateSize"
       >
-        <ItemContextMenu v-if="option" :target="{ kind: 'foundItem', item: option }">
+        <ItemContextMenu v-if="option" :target="{ kind: 'foundArtist', artist: option }">
           <router-link
             class="relative"
             :to="{ name: '/(dashboard)/find/artist/[id]', params: { id: option.id } }"
@@ -22,7 +22,7 @@
               class="bg-brand-600/8 pointer-events-none absolute inset-0.5 rounded-md"
               :style="{ right: (1 - option.completion) * 100 + '%' }"
             />
-            <CompactListItem :image="option.images.thumbnail ?? option.images.full" rounded>
+            <CompactListItem :image="option.images.thumbnail ?? option.images.full" rounded class="group">
               <template #name>{{ option.name }}</template>
               <template #subtitle>Artist</template>
               <template #addon>
@@ -30,9 +30,22 @@
                   <TextTooltip v-if="!option.libraryId" as-child :delay="0" text="This artist is not in Your Libary">
                     <AlertCircle class="text-white/50" />
                   </TextTooltip>
-                  <span v-else-if="option.completion != null && option.completion != 1" class="text-sm text-white/50">
-                    {{ (100 * option.completion).toFixed(0) }}%
-                  </span>
+                  <template v-else>
+                    <span
+                      v-if="option.completion != null && option.completion != 1"
+                      class="text-sm text-white/50 group-hover:hidden"
+                    >
+                      {{ (100 * option.completion).toFixed(0) }}%
+                    </span>
+                    <TextTooltip as-child text="Open in Your Library">
+                      <router-link
+                        :to="{ name: 'artist', params: { id: option.libraryId } }"
+                        class="rounded-full p-2 not-group-hover:hidden not-hover:text-white/60 hover:bg-white/10"
+                      >
+                        <AlbumCovers />
+                      </router-link>
+                    </TextTooltip>
+                  </template>
                 </div>
               </template>
             </CompactListItem>
@@ -55,7 +68,7 @@ import { FinderController } from "@/rpc.generated.ts";
 import CompactListPlaceholder from "./items/CompactListPlaceholder.vue";
 import { useEmitterOn } from "@/events.ts";
 import ItemContextMenu from "./contextMenu/ItemContextMenu.vue";
-import { AlertCircle } from "@boxicons/vue";
+import { AlbumCovers, AlertCircle } from "@boxicons/vue";
 import TextTooltip from "./TextTooltip.vue";
 
 const { items, reset } = useVirtualizedPages(useTemplateRef("virtualizer"), (start, limit) => {

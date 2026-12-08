@@ -1,10 +1,10 @@
 <template>
-  <TooltipRoot :delay-duration="delay">
+  <TooltipRoot :delay-duration="delay" disable-hoverable-content>
     <TooltipTrigger v-bind="$attrs" :as-child>
       <slot />
     </TooltipTrigger>
     <TooltipPortal>
-      <TooltipContent class="bg-surface-raised animate-fade-in z-100 rounded-sm px-2 py-1 text-sm max-w-120">
+      <TooltipContent class="bg-surface-raised animate-fade-in z-100 max-w-120 rounded-sm px-2 py-1 text-sm">
         <template v-if="Array.isArray(text)">
           <p v-for="line in text">{{ line }}</p>
         </template>

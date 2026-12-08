@@ -1,6 +1,6 @@
 <template>
   <ScrollingContainer v-if="artist" ref="root">
-    <ArtistHeader :name="artist.name" :image="artist.images.full" :menu-target="{ kind: 'foundItem', item: artist }">
+    <ArtistHeader :name="artist.name" :image="artist.images.full" :menu-target="{ kind: 'foundArtist', artist }">
       <div class="mt-5" />
 
       <DownloadingList :artist-id="artist.id" />
