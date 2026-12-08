@@ -6,7 +6,7 @@ public enum SearchResultKind
     Artist,
 }
 
-public record SearchResult(SearchResultKind Kind, string? Id, Guid MusicBrainzId, string Name, string[]? Artists, ImageSet Images, string? LibraryId);
+public record SearchResult(SearchResultKind Kind, string? Id, Guid MusicBrainzId, string Name, string[]? Artists, ImageSet Images, string? LibraryId, string? Disambiguation);
 
 public enum DownloadStatus
 {

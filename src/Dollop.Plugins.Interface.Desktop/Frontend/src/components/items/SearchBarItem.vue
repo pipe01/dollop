@@ -22,21 +22,22 @@
             •
             {{ item.artists.join(", ") }}
           </template>
+          <template v-if="item.disambiguation">({{ item.disambiguation }})</template>
         </p>
       </div>
       <TextTooltip v-if="item.libraryId" text="Already in Your Library">
         <CheckCircle class="text-brand-600 cursor-pointer" pack="filled" />
       </TextTooltip>
       <TextTooltip v-else text="Add to Your Library">
-        <PlusCircle class="text-white/40 cursor-pointer" />
+        <PlusCircle class="cursor-pointer text-white/40" />
       </TextTooltip>
     </ComboboxItem>
   </ItemContextMenu>
   <div v-else class="grid h-16 grid-cols-[auto_1fr_auto] items-center gap-3 rounded-md p-2">
     <div class="size-12 rounded-sm bg-white/30" />
     <div class="flex min-w-0 flex-col gap-2">
-      <div class="h-3 w-40 bg-white/30 rounded-sm" />
-      <div class="h-3 w-20 bg-white/30 rounded-sm" />
+      <div class="h-3 w-40 rounded-sm bg-white/30" />
+      <div class="h-3 w-20 rounded-sm bg-white/30" />
     </div>
   </div>
 </template>

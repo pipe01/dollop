@@ -294,6 +294,7 @@ export type SearchResult = {
   artists?: string[];
   images: ImageSet;
   libraryId?: string;
+  disambiguation?: string;
 }
 export type FoundArtist = {
   id: string;

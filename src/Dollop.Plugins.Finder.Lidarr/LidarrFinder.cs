@@ -38,7 +38,8 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
                         $"https://coverartarchive.org/release-group/{album.ForeignAlbumId}/front",
                         $"https://coverartarchive.org/release-group/{album.ForeignAlbumId}/front-250"
                     ),
-                    await Library.Provider!.GetAlbumIdFromMbid(Guid.Parse(album.ForeignAlbumId!))
+                    await Library.Provider!.GetAlbumIdFromMbid(Guid.Parse(album.ForeignAlbumId!)),
+                    album.Disambiguation
                 ),
                 { Artist: { } artist } => new SearchResult(
                     SearchResultKind.Artist,
@@ -47,7 +48,8 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
                     artist.ArtistName!,
                     null,
                     GetImages(artist),
-                    await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.ForeignArtistId!))
+                    await Library.Provider!.GetArtistIdFromMbid(Guid.Parse(artist.ForeignArtistId!)),
+                    artist.Disambiguation
                 ),
                 _ => throw new InvalidOperationException($"Unexpected Lidarr search result: {r}"),
             };
