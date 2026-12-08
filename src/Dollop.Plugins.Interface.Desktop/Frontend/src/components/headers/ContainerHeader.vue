@@ -2,13 +2,13 @@
   <div
     class="grid grid-cols-[auto_1fr] gap-4 bg-linear-to-b from-white p-4 pt-20"
     :style="{
-      '--tw-gradient-to': hslToCSS(primaryImage.color),
-      '--tw-gradient-from': hslToCSS(primaryImage.color, primaryImage.color[2] + 0.3),
+      '--tw-gradient-to': hslToCSS(primaryColor),
+      '--tw-gradient-from': hslToCSS(primaryColor, primaryColor[2] + 0.3),
     }"
   >
     <FallbackImage
       v-if="!loading"
-      :src="primaryImage.blobUrl"
+      :src="props.image"
       :width="230"
       :height="230"
       :icon-size="0.3"
@@ -34,7 +34,7 @@
 
   <div
     class="to-surface flex min-h-0 flex-col bg-linear-to-b bg-size-[auto_8.75em] bg-no-repeat p-5"
-    :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.15) }"
+    :style="{ '--tw-gradient-from': hslToCSS(primaryColor, 0.15) }"
   >
     <div v-if="!loading && $slots.actions" class="mb-6 flex items-stretch gap-5">
       <slot name="actions" />
@@ -75,5 +75,5 @@ defineSlots<{
   default?(): any;
 }>();
 
-const primaryImage = useVibrantColor(computed(() => props.image));
+const primaryColor = useVibrantColor(computed(() => props.image));
 </script>

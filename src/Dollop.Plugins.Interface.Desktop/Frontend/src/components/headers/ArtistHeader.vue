@@ -3,7 +3,7 @@
     ref="header"
     class="bg-brand-800 flex h-4/10 min-h-60 w-full flex-col items-center bg-cover bg-center px-5"
     :style="{
-      backgroundImage: `linear-gradient(to top, rgba(0,0,0,.6), transparent 60%), url(${primaryImage.blobUrl})`,
+      backgroundImage: `linear-gradient(to top, rgba(0,0,0,.6), transparent 60%), url(${props.image})`,
     }"
   >
     <ItemContextMenu :target="menuTarget">
@@ -16,7 +16,7 @@
 
   <div
     class="to-surface flex min-h-0 flex-col items-center bg-linear-to-b bg-size-[auto_11em] bg-no-repeat p-5 pb-30"
-    :style="{ '--tw-gradient-from': hslToCSS(primaryImage.color, 0.2) }"
+    :style="{ '--tw-gradient-from': hslToCSS(primaryColor, 0.2) }"
   >
     <div class="min-h-0 w-full max-w-[1920px]">
       <div v-if="$slots.actions" class="mb-6 flex items-stretch gap-5">
@@ -55,7 +55,7 @@ defineSlots<{
   default?(): any;
 }>();
 
-const primaryImage = useVibrantColor(computed(() => props.image));
+const primaryColor = useVibrantColor(computed(() => props.image));
 
 const headerEl = useTemplateRef("header");
 const nameBigEl = useTemplateRef("nameBig");
