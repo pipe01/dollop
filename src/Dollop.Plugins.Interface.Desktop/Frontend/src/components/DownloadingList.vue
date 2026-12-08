@@ -57,6 +57,7 @@ import SectionHeader from "./SectionHeader.vue";
 import FallbackImage from "./FallbackImage.vue";
 import { AlertCircle, X } from "@boxicons/vue";
 import TextTooltip from "./TextTooltip.vue";
+import ExternalLink from "./ExternalLink.vue";
 
 const props = defineProps<{
   artistId?: string;
