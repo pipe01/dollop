@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 import ConnectionForm from "@/components/ConnectionForm.vue";
 import ScrollingContainer from "@/components/ScrollingContainer.vue";
@@ -21,11 +21,13 @@ definePage({
   },
 });
 
+const route = useRoute("/(dashboard)/find/");
+
 const router = useRouter();
 const finder = useFinderStore();
 
 function onConnected() {
   finder.isConnected = true;
-  router.replace("/find/home");
+  router.replace(typeof route.query.redirect == "string" ? route.query.redirect : "/find/home");
 }
 </script>

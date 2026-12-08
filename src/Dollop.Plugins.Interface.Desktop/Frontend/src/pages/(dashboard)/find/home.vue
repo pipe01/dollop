@@ -123,6 +123,12 @@ import ScrollingContainer from "@/components/ScrollingContainer.vue";
 import SectionHeader from "@/components/SectionHeader.vue";
 import DownloadingList from "@/components/DownloadingList.vue";
 
+definePage({
+  meta: {
+    requiresFinder: true,
+  },
+});
+
 const AddBadge = defineComponent({
   props: { inLibrary: Boolean },
   setup: (props) => () =>

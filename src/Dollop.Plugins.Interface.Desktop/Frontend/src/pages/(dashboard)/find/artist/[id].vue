@@ -68,6 +68,12 @@ import { Bookmark, BookmarkMinus } from "@boxicons/vue";
 import TextTooltip from "@/components/TextTooltip.vue";
 import BrandedButton from "@/components/BrandedButton.vue";
 
+definePage({
+  meta: {
+    requiresFinder: true,
+  },
+});
+
 const route = useRoute("/(dashboard)/find/artist/[id]");
 
 const { state: artist, execute: reloadArtist } = useAsyncState(() => FinderController.getArtist(route.params.id), null);
