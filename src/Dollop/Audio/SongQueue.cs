@@ -77,8 +77,8 @@ public class SongQueue : ISongQueue
         {
             if (!ignoreQueued && Queue.Count > 0)
             {
-                var next = Queue[^1];
-                Queue.RemoveAt(Queue.Count - 1);
+                var next = Queue[0];
+                Queue.RemoveAt(0);
                 OnUpdate();
 
                 return (next, false);
