@@ -44,7 +44,8 @@ internal class FakeLibraryProvider : ILibraryProvider
     /// <summary>Counter for item IDs of songs added to playlists after generation. Generated items use "playlist-position" IDs instead.</summary>
     private long NextItemId;
 
-    public event Action? Updated;
+    // Only Dollop itself changes the fake library, so there are no outside changes to report
+    public event Action? Updated { add { } remove { } }
 
     public FakeLibraryProvider(FakeLibraryOptions options, ILogger logger)
     {

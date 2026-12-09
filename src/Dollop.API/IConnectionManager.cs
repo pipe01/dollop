@@ -97,7 +97,7 @@ public interface IConnectionManager
     Task<bool> PingURL(string connectionID, string url, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Authenticates against a server. On success, raises <see cref="IConnectionManager{TService}.Connected"/> and stores
+    /// Authenticates against a server. On success, publishes the service to <see cref="IConnectionManager{TService}.CurrentObservable"/> and stores
     /// the credentials so the session can later be restored with <see cref="CheckStoredAuth"/>.
     /// </summary>
     /// <param name="connectionID">The ID of the connection to log in with.</param>
@@ -127,5 +127,9 @@ public interface IConnectionManager<TService> : IConnectionManager
     /// </summary>
     TService? Current { get; }
 
+    /// <summary>
+    /// Emits the connected service whenever it changes. New subscribers immediately receive the current value, which
+    /// is <see langword="null"/> until a service connects.
+    /// </summary>
     IObservable<TService?> CurrentObservable { get; }
 }

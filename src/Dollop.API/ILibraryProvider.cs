@@ -48,6 +48,9 @@ public interface ILibraryProvider
     /// <param name="Title">The title of the home screen section.</param>
     public record HomeScreenSection(string Id, string Title);
 
+    /// <summary>
+    /// Raised when the library's contents change on the server, so that cached views can be refreshed.
+    /// </summary>
     event Action Updated;
 
     /// <summary>
@@ -242,9 +245,30 @@ public interface ILibraryProvider
     /// <returns>The items in the requested page, along with the total number of items matching the query.</returns>
     Task<PageWithTotal<LibraryItem>> GetSidebarItems(SidebarQueryOptions options, int offset, int limit, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Finds the artist in the library that matches a MusicBrainz artist ID.
+    /// </summary>
+    /// <param name="mbId">The MusicBrainz artist ID.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The ID of the artist in the library, or <see langword="null"/> if no artist matches.</returns>
     Task<string?> GetArtistIdFromMbid(Guid mbId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Finds the album in the library that matches a MusicBrainz release group ID.
+    /// </summary>
+    /// <param name="mbId">The MusicBrainz release group ID.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The ID of the album in the library, or <see langword="null"/> if no album matches.</returns>
     Task<string?> GetAlbumIdFromMbid(Guid mbId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Searches the library for items matching a search term.
+    /// </summary>
+    /// <param name="query">The search term.</param>
+    /// <param name="includeKinds">The kinds of items to return. If empty, no items are returned.</param>
+    /// <param name="offset">The number of items to skip before starting to return results.</param>
+    /// <param name="limit">The maximum number of items to return.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The items in the requested page, along with the total number of matching items.</returns>
     Task<PageWithTotal<LibraryItem>> Search(string query, IReadOnlySet<LibraryItemKind> includeKinds, int offset, int limit, CancellationToken cancellationToken = default);
 }
