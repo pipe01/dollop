@@ -86,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { ScrollAreaVirtualizer } from "reka-ui";
 import { throttle } from "lodash";
 import { useIntervalFn } from "@vueuse/core";
@@ -112,8 +112,10 @@ const close = () => emit("close");
 const refresh = throttle(() => resetWithoutClearing(), 1000, { trailing: false });
 
 useEmitterOn("reload", refresh);
-useIntervalFn(() => {
-  // Refresh if some items are still in progress
-  if (items.value.some((i) => i && i.status == DownloadStatus.Ok)) refresh();
-}, 5000);
+
+// Refresh faster if some items are still in progress
+useIntervalFn(
+  refresh,
+  computed(() => (items.value.some((i) => i && i.status == DownloadStatus.Ok) ? 5000 : 30000)),
+);
 </script>
