@@ -23,6 +23,7 @@ but you can also extend it to play local files or stream from other sources.
 
 * Same good old interface you're already familiar with
 * Jellyfin library support
+* Music discovery through Lidarr: find new artists and albums, monitor and download them without leaving the player
 * A lightweight "native" app, it uses the system web view instead of bundling a browser engine like Electron does
 * Plugin API for adding music sources, interfaces or audio backends
 * Self-contained builds for Linux (x64 and ARM64), Windows and macOS (Apple Silicon)
@@ -65,6 +66,30 @@ Dollop stores its files in the usual places for each OS:
 
 Use `--log-level` (e.g. `--log-level debug`) to control how much is printed to the console.
 
+# Discovery
+
+Besides playing your library, Dollop can help you find music you don't have yet. Discovery is supported by a separate "finder"
+connection, currently only [Lidarr](https://lidarr.audio) is built-in.
+
+To set it up, click the Discovery tab in the top bar or search for something in the top search bar and click **Configure Discovery** below the results,
+then enter your Lidarr URL and API key (found in Lidarr under Settings > General). Once you're connected:
+
+* **Search** results include artists and albums from Lidarr that aren't in your library yet, listed below your library's results.
+* **Discovery mode**, which you can switch to from the top bar, lists every artist Lidarr tracks. Each artist shows how much of
+  their discography you already have, and a warning if they aren't in your library at all.
+* **Artist pages** list the artist's whole discography as seen on Lidarr. You can monitor or unmonitor each album from there.
+* **Album pages** show the tracklist with what's already downloaded and in what quality, along with the available releases, genres,
+  ratings and external links. From there you can monitor the album, tell Lidarr to search for downloads, or jump to the album in
+  your library or in Lidarr.
+* **Downloads** in progress appear with their progress, stage and any warnings or errors Lidarr reports.
+
+Anything that also exists in your library is matched by its MusicBrainz ID, so you can jump between the discovery and library
+versions of an artist or album.
+
+> [!NOTE]
+> Discovery isn't meant to replace Lidarr's web UI. It covers the everyday tasks of finding and grabbing music, but it won't have every
+> Lidarr feature. For things like managing indexers, download clients, quality profiles or import issues, use Lidarr itself.
+
 # Plugins
 
 Almost everything in Dollop is a plugin, including the UI, the music sources and the audio output. On startup, Dollop scans the `plugins`
@@ -77,6 +102,7 @@ folder next to its executable and loads any plugin it finds there.
 | `Dollop.Plugins.Interface.SMTC`        | Interface    | System Media Transport Controls integration (Windows only)   |
 | `Dollop.Plugins.Library.Jellyfin`      | Library      | Plays music from a Jellyfin server                           |
 | `Dollop.Plugins.Library.Fake`          | Library      | Fake library for testing large libraries (Debug builds only) |
+| `Dollop.Plugins.Finder.Lidarr`         | Finder       | Music discovery and downloads through a Lidarr server        |
 | `Dollop.Plugins.AudioPlayer.Miniaudio` | Audio player | Audio output using [miniaudio](https://miniaud.io)           |
 
 ## Writing a plugin
@@ -87,7 +113,7 @@ folder next to its executable and loads any plugin it finds there.
    ```xml
    <Import Project="../Plugin.props" />
    ```
-3. Implement `Dollop.API.IPlugin`. You can add CLI commands in `AddCommands`, register services (e.g. an `ILibraryProvider` or
+3. Implement `Dollop.API.IPlugin`. You can add CLI commands in `AddCommands`, register services (e.g. an `IConnection` or
    `IAudioPlayer`) in `OnRegister`, and do any setup that needs the built host in `OnBuilt`.
 
 See the existing plugins for examples. You can also feed the [docs/plugin-development-ai.md](/docs/plugin-development-ai.md) file to
