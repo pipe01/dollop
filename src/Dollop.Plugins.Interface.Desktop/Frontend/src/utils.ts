@@ -191,6 +191,10 @@ export function useVirtualizedPages<T>(
       items.value = placeholders(Math.max(items.value.length, placeholderCount));
       loadVisiblePages();
     },
+    resetWithoutClearing() {
+      requestedPages.clear();
+      loadVisiblePages();
+    },
   };
 }
 

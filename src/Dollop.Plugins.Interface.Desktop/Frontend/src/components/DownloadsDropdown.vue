@@ -89,6 +89,7 @@
 import { useTemplateRef } from "vue";
 import { ScrollAreaVirtualizer } from "reka-ui";
 import { throttle } from "lodash";
+import { useIntervalFn } from "@vueuse/core";
 
 import { useEmitterOn } from "@/events";
 import { DownloadStatus, FinderController } from "@/rpc.generated";
@@ -102,13 +103,17 @@ const emit = defineEmits<{
   (ev: "close"): void;
 }>();
 
-const { items, isLoading, reset } = useVirtualizedPages(useTemplateRef("virtualizer"), (start, limit) =>
+const { items, isLoading, resetWithoutClearing } = useVirtualizedPages(useTemplateRef("virtualizer"), (start, limit) =>
   FinderController.getDownloadingItems(null, start, limit),
 );
 
 const close = () => emit("close");
 
-const refresh = throttle(() => reset(), 1000, { trailing: false });
+const refresh = throttle(() => resetWithoutClearing(), 1000, { trailing: false });
 
 useEmitterOn("reload", refresh);
+useIntervalFn(() => {
+  // Refresh if some items are still in progress
+  if (items.value.some((i) => i && i.status == DownloadStatus.Ok)) refresh();
+}, 5000);
 </script>
