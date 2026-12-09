@@ -95,6 +95,9 @@ class ConnectionManager<TService> : IConnectionManager<TService>
     {
         // TODO: Tell the connection to log out
 
+        if (Current is IDisposable disposable)
+            disposable.Dispose();
+
         Settings = new(null, null, null);
         Current = default;
         Disconnected?.Invoke();
@@ -104,6 +107,9 @@ class ConnectionManager<TService> : IConnectionManager<TService>
 
     private void SetCurrent(TService service)
     {
+        if (Current is IDisposable disposable && !ReferenceEquals(Current, service))
+            disposable.Dispose();
+
         Current = service;
         CurrentObservable.OnNext(service);
     }

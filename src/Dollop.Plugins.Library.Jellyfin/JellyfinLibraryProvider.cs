@@ -10,7 +10,7 @@ using Microsoft.Kiota.Abstractions;
 
 namespace Dollop.Plugins.Library.Jellyfin;
 
-internal class JellyfinLibraryProvider : ILibraryProvider
+internal class JellyfinLibraryProvider : ILibraryProvider, IDisposable
 {
     public JellyfinApiClient Client { get; private set; }
 
@@ -543,5 +543,10 @@ internal class JellyfinLibraryProvider : ILibraryProvider
             c.Fields = LibraryItemFields;
             c.SearchTerm = query;
         }, ParseLibraryItem, cancellationToken);
+    }
+
+    public void Dispose()
+    {
+        Websocket.Dispose();
     }
 }
