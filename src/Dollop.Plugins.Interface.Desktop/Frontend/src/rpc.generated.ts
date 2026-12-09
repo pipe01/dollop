@@ -250,6 +250,7 @@ export const LibraryController = {
   },
   events: mitt<{
     Loaded: boolean,
+    Updated: void,
   }>(),
 }
 export type SongQueueState = {

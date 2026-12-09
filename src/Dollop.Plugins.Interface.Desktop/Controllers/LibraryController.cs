@@ -3,10 +3,24 @@ using Dollop.Plugins.Interface.Desktop.RPC;
 
 namespace Dollop.Plugins.Interface.Desktop.Controllers;
 
-internal class LibraryController(ILibrary Library) : IController
+internal class LibraryController : IController
 {
     public event Action<bool>? Loaded;
     private bool IsFirstLoad = true;
+
+    public event Action? Updated;
+
+    private readonly ILibrary Library;
+
+    public LibraryController(ILibrary library, IConnectionManager<ILibraryProvider> manager)
+    {
+        Library = library;
+
+        manager.CurrentObservable.Subscribe(provider =>
+        {
+            provider?.Updated += () => Updated?.Invoke();
+        });
+    }
 
     public async Task Reload(CancellationToken cancellationToken = default)
     {

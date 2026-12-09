@@ -81,7 +81,7 @@ public interface IConnectionManager
 
     /// <summary>
     /// Tries to restore a session from stored credentials. If they are present and the stored
-    /// connection exists, the service is connected to and <see cref="IConnectionManager{TService}.Connected"/> is raised.
+    /// connection exists, the service is connected to and <see cref="IConnectionManager{TService}.CurrentObservable"/> sees the service.
     /// </summary>
     /// <returns><see langword="true"/> if the session was restored, otherwise <see langword="false"/>.</returns>
     Task<bool> CheckStoredAuth(CancellationToken cancellationToken = default);
@@ -127,9 +127,5 @@ public interface IConnectionManager<TService> : IConnectionManager
     /// </summary>
     TService? Current { get; }
 
-    /// <summary>
-    /// Raised when a service becomes available, either after a successful
-    /// <see cref="IConnectionManager.LogIn"/> or after <see cref="IConnectionManager.CheckStoredAuth"/> restores a stored session.
-    /// </summary>
-    event Action<TService> Connected;
+    IObservable<TService?> CurrentObservable { get; }
 }

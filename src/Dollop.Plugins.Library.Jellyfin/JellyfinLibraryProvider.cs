@@ -4,14 +4,17 @@ using Dollop.API;
 using Jellyfin.Sdk;
 using Jellyfin.Sdk.Generated.Items;
 using Jellyfin.Sdk.Generated.Models;
+using Jellyfin.Sdk.WebSockets;
 using Microsoft.Extensions.Logging;
 using Microsoft.Kiota.Abstractions;
 
 namespace Dollop.Plugins.Library.Jellyfin;
 
-internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL, IRequestAdapter RequestAdapter, ILogger Logger) : ILibraryProvider
+internal class JellyfinLibraryProvider : ILibraryProvider
 {
-    public JellyfinApiClient Client => client;
+    public JellyfinApiClient Client { get; private set; }
+
+    public event Action? Updated;
 
     private static readonly ItemFields[] AlbumFields = [ItemFields.ChildCount, ItemFields.ProviderIds];
     private static readonly ItemFields[] SongFields = [ItemFields.ProviderIds];
@@ -22,6 +25,32 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
     private readonly ConcurrentDictionary<Guid, Guid?> ItemByMB = [];
     private readonly SemaphoreSlim MbidFetchLock = new(1, 1);
     private bool HasPopulatedItemByMB;
+
+    private readonly JellyfinWebSocketClient Websocket;
+    private readonly string BaseURL;
+    private readonly IRequestAdapter RequestAdapter;
+    private readonly ILogger Logger;
+
+    private const string SectionContinueListening = "continue-listening";
+    private const string SectionMostPlayed = "most-played";
+    private const string SectionRecentlyAdded = "recently-added";
+
+    public JellyfinLibraryProvider(
+        JellyfinApiClient client,
+        JellyfinSdkSettings sdkSettings,
+        string baseURL,
+        IRequestAdapter requestAdapter,
+        ILogger logger
+    )
+    {
+        Client = client;
+        BaseURL = baseURL;
+        RequestAdapter = requestAdapter;
+        Logger = logger;
+
+        Websocket = new(sdkSettings);
+        Websocket.Subscribe<LibraryChangedMessage>(msg => Task.Run(() => Updated?.Invoke()));
+    }
 
     private async Task<PageWithTotal<T>> GetPageAsync<T>(string what, int offset, int limit, Action<ItemsRequestBuilder.ItemsRequestBuilderGetQueryParameters> cfg, Func<BaseItemDto, T> parse, CancellationToken cancellationToken = default)
     {
@@ -228,10 +257,6 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         return new(data!, format);
     }
 
-    private const string SectionContinueListening = "continue-listening";
-    private const string SectionMostPlayed = "most-played";
-    private const string SectionRecentlyAdded = "recently-added";
-
     public async Task<IReadOnlyCollection<ILibraryProvider.HomeScreenSection>> GetHomeScreenSections()
     {
         return
@@ -248,7 +273,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
         {
             SectionContinueListening =>
                 [..
-                    (await client.Items.GetAsync(c =>
+                    (await Client.Items.GetAsync(c =>
                     {
                         c.QueryParameters.Limit = limit;
                         c.QueryParameters.IncludeItemTypes = [BaseItemKind.Audio];
@@ -260,7 +285,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
                 ],
             SectionMostPlayed =>
                 [..
-                    (await client.Items.GetAsync(c =>
+                    (await Client.Items.GetAsync(c =>
                     {
                         c.QueryParameters.Limit = limit;
                         c.QueryParameters.IncludeItemTypes = [BaseItemKind.Playlist, BaseItemKind.MusicAlbum];
@@ -272,7 +297,7 @@ internal class JellyfinLibraryProvider(JellyfinApiClient client, string BaseURL,
                 ],
             SectionRecentlyAdded =>
                 [..
-                    (await client.Items.Latest.GetAsync(c =>
+                    (await Client.Items.Latest.GetAsync(c =>
                     {
                         c.QueryParameters.Limit = limit;
                         c.QueryParameters.IncludeItemTypes = [BaseItemKind.MusicAlbum];

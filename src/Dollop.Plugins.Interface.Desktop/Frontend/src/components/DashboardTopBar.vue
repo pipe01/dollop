@@ -41,13 +41,17 @@
           :class="[mode == 'library' ? 'left-0' : 'left-1/2']"
         />
 
-        <TextTooltip v-for="option in modes" :text="option.name" as-child>
+        <TextTooltip
+          v-for="option in modes"
+          :text="hasUpdate[option.value] ? `New content available in ${option.name}, press F5 to reload` : option.name"
+          as-child
+        >
           <ToggleGroupItem
             v-slot="{ state }"
             :key="option.value"
             :value="option.value"
             :aria-label="option.name"
-            class="z-1 h-full rounded-full"
+            class="relative z-1 h-full rounded-full"
           >
             <div
               :data-state="state"
@@ -55,6 +59,11 @@
             >
               <component :is="option.icon" />
             </div>
+
+            <span
+              v-if="hasUpdate[option.value]"
+              class="bg-brand-500 ring-surface-deep pointer-events-none absolute right-2.5 bottom-2.5 size-2.5 rounded-full ring-2"
+            />
           </ToggleGroupItem>
         </TextTooltip>
       </ToggleGroupRoot>
@@ -87,9 +96,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { onUnmounted, reactive, ref, watch, type Component } from "vue";
 import { useRouter } from "vue-router";
-import { AlbumCovers, Binocular, User } from "@boxicons/vue";
+import { AlbumCovers, Binocular, Circle, User } from "@boxicons/vue";
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -100,18 +109,23 @@ import {
   ToggleGroupRoot,
 } from "reka-ui";
 
-import { ConnectionController } from "@/rpc.generated.ts";
+import { ConnectionController, LibraryController } from "@/rpc.generated.ts";
 import TopSearchBar from "./TopSearchBar.vue";
 import { useCurrentMode } from "@/utils.ts";
 import TextTooltip from "./TextTooltip.vue";
+import { useEmitterOn } from "@/events.ts";
 
 const router = useRouter();
 
 const modes = [
-  { value: "library", name: "Library", icon: AlbumCovers },
+  { value: "library", name: "Your Library", icon: AlbumCovers },
   { value: "find", name: "Discovery", icon: Binocular },
 ] as const;
 const mode = useCurrentMode();
+const hasUpdate: Record<(typeof modes)[number]["value"], boolean> = reactive({
+  library: false,
+  find: false,
+});
 
 // Clicking the already-active item deselects it, treat that as "go to this mode's home page" instead.
 // TODO: if we are on a library item that has a discovery counterpart go to it and viceversa
@@ -134,4 +148,13 @@ async function onLogOut() {
 
   router.push("/setup");
 }
+
+function onLibraryUpdate() {
+  console.log("got library update");
+  hasUpdate.library = true;
+}
+LibraryController.events.on("Updated", onLibraryUpdate);
+onUnmounted(() => LibraryController.events.off("Updated", onLibraryUpdate));
+
+useEmitterOn("reload", () => modes.forEach(m => hasUpdate[m.value] = false));
 </script>

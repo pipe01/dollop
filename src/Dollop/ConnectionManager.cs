@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Reactive.Subjects;
 using System.Text.Json;
 using Dollop.API;
 
@@ -8,11 +9,13 @@ record ConnectionSettings(string? ID, string? BaseURL, string? AccessToken);
 
 class ConnectionManager<TService> : IConnectionManager<TService>
 {
-    public event Action<TService>? Connected;
     public event Action? Disconnected;
 
     public string Scope { get; }
     public TService? Current { get; private set; }
+
+    IObservable<TService?> IConnectionManager<TService>.CurrentObservable => CurrentObservable;
+    private readonly BehaviorSubject<TService?> CurrentObservable = new(default);
 
     public bool IsConnected => Current != null;
 
@@ -102,6 +105,6 @@ class ConnectionManager<TService> : IConnectionManager<TService>
     private void SetCurrent(TService service)
     {
         Current = service;
-        Connected?.Invoke(service);
+        CurrentObservable.OnNext(service);
     }
 }

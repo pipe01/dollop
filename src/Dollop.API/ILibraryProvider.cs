@@ -48,6 +48,8 @@ public interface ILibraryProvider
     /// <param name="Title">The title of the home screen section.</param>
     public record HomeScreenSection(string Id, string Title);
 
+    event Action Updated;
+
     /// <summary>
     /// Called when the user triggers a library reload.
     /// This should clear any in-memory caches that the provider uses so that the next call to any method returns

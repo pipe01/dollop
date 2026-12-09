@@ -44,6 +44,8 @@ internal class FakeLibraryProvider : ILibraryProvider
     /// <summary>Counter for item IDs of songs added to playlists after generation. Generated items use "playlist-position" IDs instead.</summary>
     private long NextItemId;
 
+    public event Action? Updated;
+
     public FakeLibraryProvider(FakeLibraryOptions options, ILogger logger)
     {
         Options = options;
