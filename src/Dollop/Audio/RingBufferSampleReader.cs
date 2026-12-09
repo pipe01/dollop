@@ -121,12 +121,13 @@ class RingBufferSampleReader : ISampleReader
     {
         lock (Lock)
         {
-            if (DecodeError is { } e)
-                e.Throw();
-
             int read = Math.Min(Size, output.Length);
             if (read == 0)
             {
+                // Only surface decoding errors once the samples decoded before the error have been played
+                if (DecodeError is { } e)
+                    e.Throw();
+
                 ReadEvent.Set(); // Ask the decoding thread to buffer some data
                 return 0;
             }
