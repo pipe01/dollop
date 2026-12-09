@@ -184,7 +184,11 @@ public class Player : IPlayer
     // See docs/audio-loading.mmd for a flowchart of this method.
     private async Task<bool> TryLoadSong(Song song, bool secondPass, CancellationToken cancellationToken)
     {
-        if (MediaCacheManager.TryFindExisting(song, out var cachedPath, out var cachedFormat))
+        var disableCache = Environment.GetEnvironmentVariable("NO_CACHE") == "1";
+        if (disableCache)
+            Logger.LogInformation("Cache is disabled");
+
+        if (!disableCache && MediaCacheManager.TryFindExisting(song, out var cachedPath, out var cachedFormat))
         {
             if (AudioPlayer is IStreamAudioPlayer streamPlayer)
             {
@@ -277,6 +281,7 @@ public class Player : IPlayer
             var download = await Library.Provider!.GetAudioStream(song.Id, formats, cancellationToken);
             var cachedFile = MediaCacheManager.GetPathFor(song, download.Format);
             var cachedStream = FileCachedStream.Create(download.DataStream, cachedFile);
+
             return new(cachedStream, download.Format);
         }
 
