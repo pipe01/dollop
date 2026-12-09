@@ -43,7 +43,7 @@
 
         <TextTooltip
           v-for="option in modes"
-          :text="hasUpdate[option.value] ? `New content available in ${option.name}, press F5 to reload` : option.name"
+          :text="hasUpdate[option.value] ? `${option.name} has been updated, press F5 to reload` : option.name"
           as-child
         >
           <ToggleGroupItem
@@ -96,9 +96,9 @@
 </template>
 
 <script setup lang="ts">
-import { onUnmounted, reactive, ref, watch, type Component } from "vue";
+import { onUnmounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { AlbumCovers, Binocular, Circle, User } from "@boxicons/vue";
+import { AlbumCovers, Binocular, User } from "@boxicons/vue";
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -150,7 +150,6 @@ async function onLogOut() {
 }
 
 function onLibraryUpdate() {
-  console.log("got library update");
   hasUpdate.library = true;
 }
 LibraryController.events.on("Updated", onLibraryUpdate);
