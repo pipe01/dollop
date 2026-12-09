@@ -108,6 +108,9 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
             Name = "RefreshMonitoredDownloads",
         }, cancellationToken: cancellationToken);
 
+        // Wait for Lidarr to fetch status from the downloader
+        await Task.Delay(200, cancellationToken);
+
         var results = await Client.Api.V1.Queue.GetAsync(cfg =>
         {
             cfg.QueryParameters.ArtistIds = artistIds?.Select(i => int.Parse(i) as int?).ToArray();
