@@ -507,23 +507,50 @@ internal class FakeLibraryProvider : ILibraryProvider
         ))
     ];
 
-    public Task<string?> GetArtistIdFromMbid(Guid mbId, CancellationToken cancellationToken = default)
+    // Generated items have no MusicBrainz IDs (Guid.Empty), so these only match if real-looking IDs are added later
+    public async Task<string?> GetArtistIdFromMbid(Guid mbId, CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException();
+        await Latency(cancellationToken);
+        return mbId == Guid.Empty ? null : Artists.FirstOrDefault(a => a.MBArtistID == mbId)?.Id;
     }
 
-    public Task<string?> GetAlbumIdFromMbid(Guid mbId, CancellationToken cancellationToken = default)
+    public async Task<string?> GetAlbumIdFromMbid(Guid mbId, CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException();
+        await Latency(cancellationToken);
+        return mbId == Guid.Empty ? null : Albums.FirstOrDefault(a => a.MBReleaseGroupID == mbId)?.Id;
     }
 
-    public void Reload()
-    {
-        throw new NotImplementedException();
-    }
+    // The in-memory library is the "server", so there's no cache to clear. Playlist edits are kept.
+    public void Reload() => Logger.LogDebug("Reload requested; fake library has no caches to clear");
 
     public Task<PageWithTotal<LibraryItem>> Search(string query, IReadOnlySet<LibraryItemKind> includeKinds, int offset, int limit, CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException();
+        var term = query.Trim();
+        if (includeKinds.Count == 0 || term.Length == 0)
+            return Page(Array.Empty<LibraryItem>(), "search results", offset, limit, cancellationToken);
+
+        var matches = new List<(LibraryItem Item, string Name)>();
+        void AddMatches<T>(LibraryItemKind kind, IEnumerable<T> source, Func<T, string> name, Func<T, LibraryItem> toItem)
+        {
+            if (includeKinds.Contains(kind))
+                matches.AddRange(source.Where(x => name(x).Contains(term, StringComparison.OrdinalIgnoreCase)).Select(x => (toItem(x), name(x))));
+        }
+
+        AddMatches(LibraryItemKind.Artist, Artists, a => a.Name, a => a);
+        AddMatches(LibraryItemKind.Album, Albums, a => a.Title, a => a);
+        AddMatches(LibraryItemKind.Song, Songs, s => s.Title, s => s);
+        Playlist[] playlists;
+        lock (PlaylistsLock)
+            playlists = [.. Playlists.Values.Select(p => p.Playlist)];
+        AddMatches(LibraryItemKind.Playlist, playlists, p => p.Title, p => p);
+
+        // Exact matches first, then names starting with the term, then the rest, each by name
+        var sorted = matches
+            .OrderBy(m => m.Name.Equals(term, StringComparison.OrdinalIgnoreCase) ? 0 : m.Name.StartsWith(term, StringComparison.OrdinalIgnoreCase) ? 1 : 2)
+            .ThenBy(m => m.Name, StringComparer.InvariantCultureIgnoreCase)
+            .Select(m => m.Item)
+            .ToArray();
+
+        return Page(sorted, $"search results for \"{term}\"", offset, limit, cancellationToken);
     }
 }

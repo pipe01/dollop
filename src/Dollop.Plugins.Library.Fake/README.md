@@ -48,6 +48,16 @@ The sort orders use fake dates, fixed for a given seed and generated with their 
 - **Recently added**: albums were added in the order they were generated (matching the home screen's "Recently added" section), songs with their album, and artists with their first album. Playlists and artists that are only featured on tracks get a random date.
 - **Recents**: about a third of all items were played at a random time in the last 90 days. Items that were never played come last, sorted by name.
 
+## Search
+
+Search matches artists, albums, songs and playlists of the requested kinds by a case-insensitive substring of the name. Exact matches come first, then names starting with the term, then the rest, each sorted by name. An empty term or no kinds returns nothing.
+
+## MusicBrainz IDs and reload
+
+Generated items have no MusicBrainz IDs, so looking up an artist or album by MBID (used by the Lidarr finder) always returns nothing.
+
+Reloading does nothing: the in-memory library is the "server", so there's no cache to clear, and playlist edits are kept.
+
 ## Share URLs
 
 Artists, albums, songs and playlists get a fake share URL like `https://fake.invalid/album/<id>`. It doesn't point anywhere real (`.invalid` is a reserved domain).
