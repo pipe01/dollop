@@ -129,6 +129,7 @@ import FallbackImage from "@/components/FallbackImage.vue";
 import ArtistNameList from "@/components/ArtistNameList.vue";
 import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
 import DiscoverySidebar from "@/components/DiscoverySidebar.vue";
+import { throttle } from "lodash";
 
 const app = useAppStore();
 const router = useRouter();
@@ -141,17 +142,19 @@ const showQueue = ref(false);
 
 const showLeftPanel = computed(() => !router.currentRoute.value.meta.hideLeftDashboardPanel);
 const showRightPanel = computed(() => showNowPlaying.value || showQueue.value);
-const mode = useCurrentMode()
+const mode = useCurrentMode();
 
 const focused = useWindowFocus();
 
 LibraryController.reload();
 
+const throttledReload = throttle(reloadLibrary, 2000, { trailing: false });
+
 useEventListener(window, "keydown", (e) => {
   if (e.key == "F5") {
     e.preventDefault();
     if (e.ctrlKey) location.reload();
-    else reloadLibrary();
+    else throttledReload();
   }
 });
 
