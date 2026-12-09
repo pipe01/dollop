@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Dollop.API;
+using Serilog;
 
 namespace Dollop.Utils;
 
@@ -61,10 +62,17 @@ public class FileCachedStream : Stream
             Reader.Dispose();
             Writer.Dispose();
 
-            if (!DownloadCompleted)
-                File.Delete(CachedFileName.PartPath);
-            else if (!RenamedFile)
-                File.Move(CachedFileName.PartPath, CachedFileName.FinalPath);
+            try
+            {
+                if (!DownloadCompleted)
+                    File.Delete(CachedFileName.PartPath);
+                else if (!RenamedFile)
+                    File.Move(CachedFileName.PartPath, CachedFileName.FinalPath, true);
+            }
+            catch (Exception e)
+            {
+                Log.Warning(e, "Failed to dispose file cached stream");
+            }
         }
 
         base.Dispose(disposing);
