@@ -103,6 +103,11 @@ class LidarrFinder(ILibrary Library, string BaseUrl, string ApiKey, LidarrClient
     {
         Logger.LogDebug("Getting downloading items (offset {Offset}, limit {Limit})", offset, limit);
 
+        await Client.Api.V1.Command.PostAsync(new()
+        {
+            Name = "RefreshMonitoredDownloads",
+        }, cancellationToken: cancellationToken);
+
         var results = await Client.Api.V1.Queue.GetAsync(cfg =>
         {
             cfg.QueryParameters.ArtistIds = artistIds?.Select(i => int.Parse(i) as int?).ToArray();

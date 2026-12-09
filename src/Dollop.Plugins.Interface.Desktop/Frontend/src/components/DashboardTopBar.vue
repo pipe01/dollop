@@ -71,7 +71,21 @@
       <TopSearchBar class="h-full max-w-100 flex-1" />
     </div>
 
-    <div class="flex items-center justify-end">
+    <div class="flex items-center justify-end gap-2">
+      <DropdownMenuRoot v-if="finder.isConnected" v-model:open="isDownloadPanelOpen">
+        <DropdownMenuTrigger
+          class="cursor-pointer p-2 text-white/60 transition-colors hover:text-white"
+          aria-label="See downloads"
+        >
+          <ArrowInDownSquareHalf pack="filled" />
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuContent align="end" :side-offset="8">
+            <DownloadsDropdown @close="isDownloadPanelOpen = false" />
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenuRoot>
+
       <DropdownMenuRoot>
         <DropdownMenuTrigger>
           <button class="bg-surface-deep grid size-12 cursor-pointer items-center justify-center rounded-full">
@@ -80,7 +94,8 @@
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent
-            class="bg-surface-raised z-10 me-2 mt-2 min-w-60 rounded-sm p-1 text-sm shadow-lg shadow-black"
+            :side-offset="8"
+            class="bg-surface-raised z-10 me-2 min-w-60 rounded-sm p-1 text-sm shadow-lg shadow-black"
           >
             <DropdownMenuItem
               class="flex h-10 items-center px-2 outline-none data-highlighted:bg-white/10"
@@ -98,7 +113,7 @@
 <script setup lang="ts">
 import { onUnmounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { AlbumCovers, Binocular, User } from "@boxicons/vue";
+import { AlbumCovers, ArrowInDownSquareHalf, Binocular, User } from "@boxicons/vue";
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -114,8 +129,13 @@ import TopSearchBar from "./TopSearchBar.vue";
 import { useCurrentMode } from "@/utils.ts";
 import TextTooltip from "./TextTooltip.vue";
 import { useEmitterOn } from "@/events.ts";
+import { useFinderStore } from "@/state/finder.ts";
+import DownloadsDropdown from "./DownloadsDropdown.vue";
 
 const router = useRouter();
+const finder = useFinderStore();
+
+const isDownloadPanelOpen = ref(false);
 
 const modes = [
   { value: "library", name: "Your Library", icon: AlbumCovers },
@@ -155,5 +175,5 @@ function onLibraryUpdate() {
 LibraryController.events.on("Updated", onLibraryUpdate);
 onUnmounted(() => LibraryController.events.off("Updated", onLibraryUpdate));
 
-useEmitterOn("reload", () => modes.forEach(m => hasUpdate[m.value] = false));
+useEmitterOn("reload", () => modes.forEach((m) => (hasUpdate[m.value] = false)));
 </script>
