@@ -28,7 +28,7 @@
       <TextTooltip v-if="item.libraryId" text="Already in Your Library">
         <CheckCircle class="text-brand-600 cursor-pointer" pack="filled" />
       </TextTooltip>
-      <TextTooltip v-else text="Add to Your Library">
+      <TextTooltip v-else-if="!item.id" text="Add to Your Library">
         <PlusCircle class="cursor-pointer text-white/40" />
       </TextTooltip>
     </ComboboxItem>
