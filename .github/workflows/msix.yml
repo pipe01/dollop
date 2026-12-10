@@ -59,15 +59,45 @@ jobs:
           $manifest.Package.Identity.Version = $version
           $manifest.Save($manifestPath)
 
-      - name: Pack
+      - name: Add makeappx to PATH
         run: |
-          $makeappx = Get-Item "${env:ProgramFiles(x86)}/Windows Kits/10/bin/10.*/x64/makeappx.exe" |
+          Get-Item "${env:ProgramFiles(x86)}/Windows Kits/10/bin/10.*/x64/makeappx.exe" |
             Sort-Object { [version]$_.Directory.Parent.Name } |
-            Select-Object -Last 1
-          & $makeappx pack /d "out/$env:RID" /p "dollop-$env:RID.msix" /o
+            Select-Object -Last 1 -ExpandProperty DirectoryName |
+            Add-Content $env:GITHUB_PATH
+
+      - name: Pack unsigned package
+        run: makeappx pack /d "out/$env:RID" /p "dollop-$env:RID-unsigned.msix" /o
 
       - uses: actions/upload-artifact@v7
         with:
-          name: dollop-win-x64-msix
-          path: dollop-win-x64.msix
+          name: dollop-win-x64-msix-unsigned
+          path: dollop-win-x64-unsigned.msix
+          if-no-files-found: error
+
+      # The Store package has the same contents, but with the identity assigned by Partner Center
+      # (Product management > Product identity), which is read from the repository's Actions variables
+      - name: Pack Store package
+        if: vars.MSIX_STORE_NAME != ''
+        env:
+          STORE_NAME: ${{ vars.MSIX_STORE_NAME }}
+          STORE_PUBLISHER: ${{ vars.MSIX_STORE_PUBLISHER }}
+          STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_STORE_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $manifestPath = (Resolve-Path "out/$env:RID/AppxManifest.xml").Path
+          $manifest = [xml](Get-Content $manifestPath -Raw)
+          $manifest.Package.Identity.SetAttribute('Name', $env:STORE_NAME)
+          $manifest.Package.Identity.SetAttribute('Publisher', $env:STORE_PUBLISHER)
+          $manifest.Package.Properties.PublisherDisplayName = $env:STORE_PUBLISHER_DISPLAY_NAME
+          $manifest.Package.Properties.DisplayName = 'Dollop'
+          $manifest.Package.Applications.Application.VisualElements.SetAttribute('DisplayName', 'Dollop')
+          $manifest.Save($manifestPath)
+
+          makeappx pack /d "out/$env:RID" /p "dollop-$env:RID-store.msix" /o
+
+      - uses: actions/upload-artifact@v7
+        if: vars.MSIX_STORE_NAME != ''
+        with:
+          name: dollop-win-x64-msix-store
+          path: dollop-win-x64-store.msix
           if-no-files-found: error

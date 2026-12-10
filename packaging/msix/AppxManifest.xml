@@ -6,8 +6,7 @@
   IgnorableNamespaces="uap rescap">
 
   <!-- The OID in Publisher marks the package as unsigned, which lets it be installed with "Add-AppxPackage -AllowUnsigned".
-       When signing the package, Publisher must be replaced with the exact subject of the certificate.
-       Version is filled in by the MSIX workflow. -->
+       The MSIX workflow fills in Version, and replaces the identity and display names in the Store package. -->
   <Identity
     Name="pipe01.Dollop"
     Publisher="CN=pipe01, OID.2.25.311729368913984317654407730594956997722=1"
@@ -15,7 +14,7 @@
     ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>Dollop</DisplayName>
+    <DisplayName>Dollop (Unsigned)</DisplayName>
     <PublisherDisplayName>pipe01</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -31,7 +30,7 @@
   <Applications>
     <Application Id="Dollop" Executable="Dollop.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="Dollop"
+        DisplayName="Dollop (Unsigned)"
         Description="Extendable music player with built-in support for Jellyfin libraries"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
