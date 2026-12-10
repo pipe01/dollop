@@ -19,7 +19,10 @@ public class FileCachedStream : Stream
 
     public override long Position { get => Reader.Position; set => Seek(value, SeekOrigin.Begin); }
 
-    private bool DownloadEnded, DownloadCompleted, RenamedFile;
+    private volatile bool DownloadEnded;
+    private bool DownloadCompleted, RenamedFile;
+    // Number of bytes that have been written *and flushed* to the cache file, so the reader can actually see them
+    private long AvailableBytes;
     private Exception? DownloadException;
     private readonly Lock CompletionLock = new(), ReadLock = new();
 
@@ -107,7 +110,10 @@ public class FileCachedStream : Stream
                     break;
                 }
 
-                Writer.Write(readBuffer.AsSpan()[..read]);
+                Writer.Write(readBuffer, 0, read);
+                // The writer is buffered, data must be flushed to the file before the reader can see it
+                Writer.Flush();
+                Interlocked.Add(ref AvailableBytes, read);
             }
         }
         catch (OperationCanceledException)
@@ -135,35 +141,39 @@ public class FileCachedStream : Stream
     private long WaitUntilAvailable(long position, bool checkTimeout)
     {
         // Fast path
-        if (Writer.Position >= position + 1)
+        if (Interlocked.Read(ref AvailableBytes) >= position)
             return position;
 
         long start = Stopwatch.GetTimestamp();
-        while (Writer.Position < position + 1)
+        while (true)
         {
+            // Read DownloadEnded before AvailableBytes so we don't miss the last write
+            bool ended = DownloadEnded;
+            long available = Interlocked.Read(ref AvailableBytes);
+            if (available >= position)
+                return position;
+
             ThrowIfDownloadFailed();
 
-            if (DownloadEnded)
-                return Writer.Position - 1;
+            if (ended)
+                return available;
 
             if (checkTimeout && ReadTimeout > 0 && Stopwatch.GetElapsedTime(start).TotalMilliseconds >= ReadTimeout)
                 throw new TimeoutException();
 
             Thread.Sleep(10);
         }
-
-        return position;
     }
 
     public override int Read(byte[] buffer, int offset, int count)
     {
         lock (ReadLock)
         {
-            long target = Position + count;
-            long actual = WaitUntilAvailable(target, true);
-            count = (int)(actual - Position);
+            long position = Position;
+            long actual = WaitUntilAvailable(position + count, true);
+            count = (int)Math.Max(0, actual - position);
 
-            Reader.ReadExactly(buffer.AsSpan()[offset..(offset + count)]);
+            Reader.ReadExactly(buffer.AsSpan(offset, count));
 
             return count;
         }
