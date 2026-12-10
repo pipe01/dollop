@@ -18,3 +18,6 @@ screenshot *args:
 [working-directory: "assets"]
 gen-icons:
     magick -background none icon.svg -define icon:auto-resize=256,128,64,48,32,16 icon.ico
+    magick -background none icon.svg -resize 50x50 PNG32:../packaging/msix/Assets/StoreLogo.png
+    magick -background none icon.svg -resize 44x44 PNG32:../packaging/msix/Assets/Square44x44Logo.png
+    magick -background none icon.svg -resize 100x100 -gravity center -extent 150x150 PNG32:../packaging/msix/Assets/Square150x150Logo.png

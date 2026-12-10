@@ -1,0 +1,73 @@
+name: MSIX
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-2025 # makeappx comes from the preinstalled Windows SDK
+    env:
+      RID: win-x64
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: src/Dollop.Plugins.Interface.Desktop/Frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: src/Dollop.Plugins.Interface.Desktop/Frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore
+        run: dotnet restore -r $env:RID
+
+      - name: Publish
+        run: >
+          dotnet publish src/Dollop
+          -c Release
+          -r $env:RID
+          --self-contained true
+          --no-restore
+          -o "out/$env:RID"
+
+      - name: Add manifest and logos
+        run: |
+          $layout = "out/$env:RID"
+          Copy-Item packaging/msix/* $layout -Recurse
+
+          # MSIX versions are always four numbers, so drop any prerelease suffix
+          $version = (dotnet msbuild src/Dollop -getProperty:Version).Trim().Split('-')[0] + '.0'
+
+          $manifestPath = (Resolve-Path "$layout/AppxManifest.xml").Path
+          $manifest = [xml](Get-Content $manifestPath -Raw)
+          $manifest.Package.Identity.Version = $version
+          $manifest.Save($manifestPath)
+
+      - name: Pack
+        run: |
+          $makeappx = Get-Item "${env:ProgramFiles(x86)}/Windows Kits/10/bin/10.*/x64/makeappx.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } |
+            Select-Object -Last 1
+          & $makeappx pack /d "out/$env:RID" /p "dollop-$env:RID.msix" /o
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dollop-win-x64-msix
+          path: dollop-win-x64.msix
+          if-no-files-found: error
