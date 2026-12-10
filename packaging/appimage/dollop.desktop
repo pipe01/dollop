@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Dollop
+Comment=Extendable music player
+Exec=Dollop
+Icon=dollop
+Categories=AudioVideo;Audio;Player;
+Terminal=false

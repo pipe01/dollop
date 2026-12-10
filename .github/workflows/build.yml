@@ -70,6 +70,32 @@ jobs:
             tar -czf "../../dollop-$RID.tar.gz" .
           fi
 
+      - name: Package AppImage
+        if: startsWith(matrix.rid, 'linux-')
+        env:
+          APPIMAGETOOL_VERSION: 1.9.1
+          APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+        run: |
+          appdir="out/Dollop.AppDir"
+          mkdir -p "$appdir/usr/lib"
+          cp -r "out/$RID" "$appdir/usr/lib/dollop"
+          cp packaging/appimage/* "$appdir/"
+          cp assets/icon.svg "$appdir/dollop.svg"
+
+          tool="$RUNNER_TEMP/appimagetool"
+          curl -fsSLo "$tool" "https://github.com/AppImage/appimagetool/releases/download/$APPIMAGETOOL_VERSION/appimagetool-x86_64.AppImage"
+          echo "$APPIMAGETOOL_SHA256  $tool" | sha256sum --check
+          chmod +x "$tool"
+
+          # The runner is always x64, ARCH selects the architecture of the resulting AppImage
+          case "$RID" in
+            linux-x64) export ARCH=x86_64 ;;
+            linux-arm64) export ARCH=aarch64 ;;
+          esac
+
+          # Extract and run because the runner doesn't necessarily have FUSE
+          "$tool" --appimage-extract-and-run "$appdir" "dollop-$RID.AppImage"
+
       - uses: actions/upload-artifact@v7
         with:
           name: dollop-${{ matrix.rid }}
