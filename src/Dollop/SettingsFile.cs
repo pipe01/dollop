@@ -6,7 +6,7 @@ namespace Dollop;
 
 class SettingsFile : ISettingsFile
 {
-    private static readonly string Path = DollopPaths.SettingsFile;
+    private static readonly string Path = DollopPaths.Instance.SettingsFile;
     private static readonly JsonSerializerOptions SerializingOptions = new()
     {
         WriteIndented = true,

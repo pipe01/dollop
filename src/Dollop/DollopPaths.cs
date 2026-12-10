@@ -1,7 +1,13 @@
+using Dollop.API;
+
 namespace Dollop;
 
-public static class DollopPaths
+public class DollopPaths : IDollopPaths
 {
+    public static DollopPaths Instance { get; } = new();
+
+    private DollopPaths() { }
+
     public const string AppName =
 #if DEBUG
         "dollop-debug";
@@ -9,17 +15,21 @@ public static class DollopPaths
         "dollop";
 #endif
 
-    public static string ConfigDir =>
+    public string InstallDir { get; } = AppContext.BaseDirectory;
+
+    public string ConfigDir =>
         Ensure(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName));
 
-    public static string DataDir =>
+    public string DataDir =>
         Ensure(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName));
 
-    public static string CacheDir => Ensure(GetCacheDir());
+    public string CacheDir => Ensure(GetCacheDir());
 
-    public static string LogDir => GetLogDir();
+    public string LogDir => GetLogDir();
 
-    public static string SettingsFile => Path.Combine(ConfigDir, "settings.json");
+    public string SettingsFile => Path.Combine(ConfigDir, "settings.json");
+
+    public string IconFile => Path.Combine(InstallDir, "icon.ico");
 
     private static string Ensure(string dir)
     {

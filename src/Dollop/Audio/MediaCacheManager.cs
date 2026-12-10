@@ -47,7 +47,7 @@ public class MediaCacheManager : IMediaCacheManager
 
     private static string GetCacheFolder()
     {
-        var cacheFolder = Path.Combine(DollopPaths.CacheDir, "mediacache");
+        var cacheFolder = Path.Combine(DollopPaths.Instance.CacheDir, "mediacache");
         Directory.CreateDirectory(cacheFolder);
         return cacheFolder;
     }

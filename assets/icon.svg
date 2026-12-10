@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" role="img" aria-label="Dollop app icon">
+  <title>Dollop</title>
+  <defs>
+    <linearGradient id="dollop-drop" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="94">
+      <stop offset="0" stop-color="#FF9CC2"/>
+      <stop offset="1" stop-color="#FF5C98"/>
+    </linearGradient>
+  </defs>
+  <!-- droplet -->
+  <path d="M50 13C58 28 83 43 83 62C83 80 68 93 50 93C32 93 17 80 17 62C17 43 42 28 50 13Z" fill="url(#dollop-drop)"/>
+  <!-- highlight -->
+  <path d="M30 60C30 51 35 45 41 40" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
+  <!-- play triangle -->
+  <path d="M44 52v26l22-13z" fill="#1C1C1C" stroke="#1C1C1C" stroke-width="5" stroke-linejoin="round" transform="translate(-2,-2)"/>
+</svg>

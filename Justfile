@@ -14,3 +14,7 @@ fix-usings:
 # Interactive README screenshots at 1280x800, 2x (needs Sway, a Debug build and `just frontend-dev`)
 screenshot *args:
     node scripts/screenshot.mjs {{args}}
+
+[working-directory: "assets"]
+gen-icons:
+    magick -background none icon.svg -define icon:auto-resize=256,128,64,48,32,16 icon.ico

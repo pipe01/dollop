@@ -30,7 +30,7 @@ static class Program
             .MinimumLevel.Is(LogEventLevel.Debug)
             .Enrich.FromLogContext()
             .WriteTo.File(
-                Path.Combine(DollopPaths.LogDir, "dollop-.log"), // serilog creates the folder
+                Path.Combine(DollopPaths.Instance.LogDir, "dollop-.log"), // serilog creates the folder
                 rollingInterval: RollingInterval.Day,
                 retainedFileCountLimit: 7)
             .WriteTo.Console(restrictedToMinimumLevel: earlyParse.GetValue(logLevelOption))
@@ -60,6 +60,7 @@ static class Program
             builder.Services.AddSerilog(Log.Logger);
 
             builder.Services
+                .AddSingleton<IDollopPaths>(DollopPaths.Instance)
                 .AddSingleton<IPluginRegistry>(pluginRegistry)
                 .AddSingleton<ISettingsFile, SettingsFile>()
                 .AddSingleton<IMediaCacheManager, MediaCacheManager>()
