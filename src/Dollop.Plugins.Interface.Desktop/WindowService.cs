@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Dollop.Plugins.Interface.Desktop;
 
-class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router, IResourceManager ResourceManager, IDollopPaths Paths) : IHostedService
+class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router, IResourceManager ResourceManager) : IHostedService
 {
     private IInfiniFrameWindow? Window;
 
@@ -42,7 +42,7 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
                 })
                 .EnableStatusBar(false)
                 .RegisterCustomSchemeHandler("appres", ResourceSchemeHandler)
-                .SetIconFile(Paths.IconFile)
+                .EnableNotifications(false)
 #if RELEASE
                 .EnableContextMenu(false)
                 .RegisterCustomSchemeHandler("app", AssetSchemeHandler)

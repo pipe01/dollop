@@ -31,11 +31,6 @@ public interface IDollopPaths
     string LogDir { get; }
 
     /// <summary>
-    /// The path to the application's icon, in ICO format. Located in <see cref="InstallDir"/>.
-    /// </summary>
-    string IconFile { get; }
-
-    /// <summary>
     /// The path to the JSON file that stores the user's settings. Located in <see cref="ConfigDir"/>.
     /// Not guaranteed to exist. Plugins should use <see cref="ISettingsSection{T}"/> instead of accessing it directly.
     /// </summary>
