@@ -1,5 +1,5 @@
 <p align="center">
-<img src="/src/Dollop.Plugins.Interface.Desktop/Frontend/public/icon.svg" width="100">
+<img src="/assets/icon.svg" width="100">
 <h1 align="center">dollop</h1>
 </p>
 
