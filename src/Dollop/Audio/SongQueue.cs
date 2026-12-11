@@ -1,10 +1,9 @@
 using System.Reactive.Subjects;
-using System.Text.Json;
 using Dollop.API;
 
 namespace Dollop.Audio;
 
-public class SongQueue : ISongQueue, IHavePersistentState
+public class SongQueue : ISongQueue
 {
     public ISongContext? Context { get; private set; }
 
@@ -142,18 +141,5 @@ public class SongQueue : ISongQueue, IHavePersistentState
 
             OnUpdate();
         }
-    }
-
-    private record PersistentState(string? ContextState);
-    async Task<string> IHavePersistentState.SaveAsync()
-    {
-        string? contextState = Context is IHavePersistentState persistentContext ? await persistentContext.SaveAsync() : null;
-
-        return JsonSerializer.Serialize(new PersistentState(contextState));
-    }
-
-    Task IHavePersistentState.RestoreAsync(string state)
-    {
-        throw new NotImplementedException();
     }
 }

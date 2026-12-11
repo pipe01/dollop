@@ -11,12 +11,17 @@ namespace Dollop.Audio;
 
 public class Player : IPlayer
 {
+    private record PersistedState(string? ContextId, string? SongId, LoopMode LoopMode, float Volume);
+
+    private static readonly Guid PersistentKey = Guid.Parse("83e8a73b-c8c6-4a2f-bced-ed22cab83aa0");
+
     private readonly IAudioPlayer AudioPlayer;
     private readonly ILibrary Library;
     private readonly ILogger Logger;
     private readonly ISongQueue SongQueue;
     private readonly IMediaCacheManager MediaCacheManager;
     private readonly IEnumerable<IAudioDecoder> AudioDecoders;
+    private readonly IPersistentStore PersistentStore;
 
     private readonly BehaviorSubject<PlayerState> State = new(PlayerState.Empty);
     IObservable<PlayerState> IPlayer.State => State;
@@ -26,7 +31,16 @@ public class Player : IPlayer
 
     public event Action<TimeSpan>? Seeked;
 
-    public Player(IAudioPlayer audioPlayer, ILibrary library, ILogger<Player> logger, ISongQueue songQueue, IHostApplicationLifetime lifetime, IMediaCacheManager cacheManager, IEnumerable<IAudioDecoder> audioDecoders)
+    public Player(
+        IAudioPlayer audioPlayer,
+        ILibrary library,
+        ILogger<Player> logger,
+        ISongQueue songQueue,
+        IHostApplicationLifetime lifetime,
+        IMediaCacheManager cacheManager,
+        IEnumerable<IAudioDecoder> audioDecoders,
+        IPersistentStore persistentStore
+    )
     {
         AudioPlayer = audioPlayer;
         Library = library;
@@ -34,6 +48,7 @@ public class Player : IPlayer
         SongQueue = songQueue;
         MediaCacheManager = cacheManager;
         AudioDecoders = audioDecoders;
+        PersistentStore = persistentStore;
 
         lifetime.ApplicationStopping.Register(() => AudioPlayer.Stop());
 
@@ -62,6 +77,8 @@ public class Player : IPlayer
             }))
             .Switch()
             .Subscribe();
+
+        State.Subscribe(state => PersistentStore.Write(PersistentKey, new PersistedState(state.ContextID, state.Song?.Id, state.LoopMode, state.Volume)));
     }
 
     private void OnReadErrored(Exception exception)
@@ -76,8 +93,11 @@ public class Player : IPlayer
             State.OnNext(updater(State.Value));
     }
 
+    private readonly Utils.AsyncLock PlaySongLock = new();
     public async Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken = default)
     {
+        using var _ = await PlaySongLock.TakeAsync(cancellationToken);
+
         AudioPlayer.SetPaused(true);
         UpdateState(s => s with { ContextID = contextID, IsPaused = false });
 
@@ -376,4 +396,5 @@ public class Player : IPlayer
     {
         await PlayNextSong(canLoopSong: true, ignoreQueued: false, cancellationToken);
     }
+
 }
