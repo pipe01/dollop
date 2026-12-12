@@ -22,7 +22,7 @@ class MprisService(IPlayer Player, ILibrary Library, ILogger<MprisService> Logge
         if (Environment.GetEnvironmentVariable("MPRIS_SUFFIX") is { } suffix)
             nameSuffix = suffix;
         else
-            nameSuffix = $"Dollop.instance.{Environment.ProcessId}";
+            nameSuffix = $"Dollop.instance{Environment.ProcessId}";
 
         string name = "org.mpris.MediaPlayer2." + nameSuffix;
         Logger.LogDebug("Requesting DBus name {Name}", name);
