@@ -10,7 +10,7 @@ class PlayerController(IPlayer Player) : IController
     public IObservable<float> Position => Player.Position.Select(t => (float)t.TotalSeconds);
 
     public Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken = default)
-        => Player.PlaySong(contextID, songIndex, cancellationToken);
+        => Player.PlaySong(contextID, songIndex, cancellationToken: cancellationToken);
 
     public void SetPaused(bool paused) => Player.SetPaused(paused);
     public void SetVolume(float volume) => Player.SetVolume(volume);

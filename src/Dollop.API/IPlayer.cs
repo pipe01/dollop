@@ -66,8 +66,9 @@ public interface IPlayer
     /// </summary>
     /// <param name="contextID">The ID of the context that contains this song, e.g. a playlist or an album.</param>
     /// <param name="songIndex">Index of the song within the context represented by <paramref name="contextID"/>.</param>
+    /// <param name="startPlaying">If true, the song will be unpaused after loading the song.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
-    Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken = default);
+    Task PlaySong(string contextID, int songIndex, bool startPlaying = true, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Pauses or unpauses the currently playing audio stream playback.

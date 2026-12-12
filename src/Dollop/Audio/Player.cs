@@ -11,7 +11,7 @@ namespace Dollop.Audio;
 
 public class Player : IPlayer
 {
-    private record PersistedState(string? ContextId, string? SongId, LoopMode LoopMode, float Volume);
+    private record PersistedState(string? ContextId, int? CurrentQueuePosition, LoopMode LoopMode, float Volume);
 
     private static readonly Guid PersistentKey = Guid.Parse("83e8a73b-c8c6-4a2f-bced-ed22cab83aa0");
 
@@ -23,6 +23,8 @@ public class Player : IPlayer
     private readonly IEnumerable<IAudioDecoder> AudioDecoders;
     private readonly IPersistentStore PersistentStore;
 
+    private readonly DisposableList Disposables = new();
+
     private readonly BehaviorSubject<PlayerState> State = new(PlayerState.Empty);
     IObservable<PlayerState> IPlayer.State => State;
 
@@ -30,6 +32,12 @@ public class Player : IPlayer
     IObservable<TimeSpan> IPlayer.Position => Position;
 
     public event Action<TimeSpan>? Seeked;
+
+    /// <summary>
+    /// The song saved by the last session, until it is restored or the user plays something else.
+    /// While set, it is persisted in place of the live state, so it survives a session where the library never connects.
+    /// </summary>
+    private volatile PersistedState? PendingRestore;
 
     public Player(
         IAudioPlayer audioPlayer,
@@ -39,7 +47,8 @@ public class Player : IPlayer
         IHostApplicationLifetime lifetime,
         IMediaCacheManager cacheManager,
         IEnumerable<IAudioDecoder> audioDecoders,
-        IPersistentStore persistentStore
+        IPersistentStore persistentStore,
+        IConnectionManager<ILibraryProvider> libraryConnection
     )
     {
         AudioPlayer = audioPlayer;
@@ -50,16 +59,40 @@ public class Player : IPlayer
         AudioDecoders = audioDecoders;
         PersistentStore = persistentStore;
 
-        lifetime.ApplicationStopping.Register(() => AudioPlayer.Stop());
+        lifetime.ApplicationStopping.Register(() =>
+        {
+            Disposables.Dispose();
+            AudioPlayer.Stop();
+        });
 
         audioPlayer.ReadErrored += OnReadErrored;
 
-        UpdateState(s => s with { Volume = AudioPlayer.Volume });
+        if (PersistentStore.TryRead<PersistedState>(PersistentKey, out var saved))
+        {
+            AudioPlayer.Volume = saved.Volume;
+            UpdateState(s => s with { Volume = saved.Volume, LoopMode = saved.LoopMode });
 
-        AudioPlayer.Position.Subscribe(Position.OnNext);
+            if (saved is { ContextId: not null, CurrentQueuePosition: not null })
+            {
+                PendingRestore = saved;
+
+                // Restore song as soon as a library connection is available for the first time
+                Disposables += libraryConnection.CurrentObservable
+                    .Where(p => p != null)
+                    .Take(1)
+                    .SelectMany(_ => Observable.FromAsync(RestoreSong))
+                    .Subscribe(_ => { }, e => Logger.LogWarning(e, "Failed to restore the last played song"));
+            }
+        }
+        else
+        {
+            UpdateState(s => s with { Volume = AudioPlayer.Volume });
+        }
+
+        Disposables += AudioPlayer.Position.Subscribe(Position.OnNext);
 
         // Status changing from Playing to Ended means that the audio file has ended, play next one
-        AudioPlayer.Status
+        Disposables += AudioPlayer.Status
             .Zip(AudioPlayer.Status.Skip(1))
             .Do(p => Logger.LogDebug("Player state transition: {From} to {To}", p.First, p.Second))
             .Where(v => v.First == PlaybackStatus.Playing && v.Second == PlaybackStatus.Empty)
@@ -68,7 +101,7 @@ public class Player : IPlayer
             {
                 try
                 {
-                    await PlayNextSong(canLoopSong: true, ignoreQueued: false, ct);
+                    await PlayNextSong(canLoopSong: true, ignoreQueued: false, cancellationToken: ct);
                 }
                 catch (Exception e)
                 {
@@ -78,7 +111,30 @@ public class Player : IPlayer
             .Switch()
             .Subscribe();
 
-        State.Subscribe(state => PersistentStore.Write(PersistentKey, new PersistedState(state.ContextID, state.Song?.Id, state.LoopMode, state.Volume)));
+        Disposables += State.CombineLatest(SongQueue.State).Subscribe(p =>
+        {
+            var (state, queue) = p;
+
+            var persisted = PendingRestore is { } pending
+                ? pending with { LoopMode = state.LoopMode, Volume = state.Volume }
+                : new PersistedState(state.ContextID, Math.Max(queue.NextPosition - 1, 0), state.LoopMode, state.Volume);
+
+            Logger.LogDebug("State is {State}", persisted);
+
+            PersistentStore.Write(PersistentKey, persisted);
+        });
+    }
+
+    private async Task RestoreSong(CancellationToken cancellationToken)
+    {
+        if (PendingRestore == null)
+            return;
+
+        Logger.LogDebug("Restoring context {ContextID} at position {Position}", PendingRestore.ContextId, PendingRestore.CurrentQueuePosition);
+
+        await PlaySong(PendingRestore.ContextId!, PendingRestore.CurrentQueuePosition!.Value, false, cancellationToken);
+
+        PendingRestore = null;
     }
 
     private void OnReadErrored(Exception exception)
@@ -94,12 +150,15 @@ public class Player : IPlayer
     }
 
     private readonly Utils.AsyncLock PlaySongLock = new();
-    public async Task PlaySong(string contextID, int songIndex, CancellationToken cancellationToken = default)
+    public async Task PlaySong(string contextID, int songIndex, bool startPlaying = true, CancellationToken cancellationToken = default)
     {
         using var _ = await PlaySongLock.TakeAsync(cancellationToken);
 
+        // The user chose something to play, so the last session's song is no longer wanted
+        PendingRestore = null;
+
         AudioPlayer.SetPaused(true);
-        UpdateState(s => s with { ContextID = contextID, IsPaused = false });
+        UpdateState(s => s with { ContextID = contextID, IsPaused = !startPlaying });
 
         Logger.LogDebug("Playing context {ContextID} at index {SongIndex}", contextID, songIndex);
 
@@ -108,12 +167,12 @@ public class Player : IPlayer
 
         SongQueue.SetContext(containerContext, songIndex);
 
-        await PlayNextSong(canLoopSong: false, ignoreQueued: false, cancellationToken);
+        await PlayNextSong(canLoopSong: false, ignoreQueued: false, startPlaying, cancellationToken);
     }
 
     private CancellationTokenSource? CurrentPlayCancellation;
-    private readonly SemaphoreSlim PlayLock = new(1, 1);
-    private async Task PlayNextSong(bool canLoopSong, bool ignoreQueued, CancellationToken cancellationToken = default)
+    private readonly Utils.AsyncLock PlayLock = new();
+    private async Task PlayNextSong(bool canLoopSong, bool ignoreQueued, bool mayPlay = true, CancellationToken cancellationToken = default)
     {
         AudioPlayer.SetPaused(true);
 
@@ -135,7 +194,7 @@ public class Player : IPlayer
         bool acquired = false;
         try
         {
-            await PlayLock.WaitAsync(newCts.Token);
+            await PlayLock.LockAsync(newCts.Token);
             acquired = true;
 
             await PlayNextInner(newCts.Token);
@@ -197,7 +256,7 @@ public class Player : IPlayer
             if (!await TryLoadSong(next, false, cancellationToken))
                 throw new InvalidOperationException($"Failed to load song {next.Id}");
 
-            SetPaused(!shouldPlay);
+            SetPaused(mayPlay ? !shouldPlay : true);
         }
     }
 
@@ -388,13 +447,13 @@ public class Player : IPlayer
             SongQueue.Rewind(canWrapAround: State.Value.LoopMode == LoopMode.All);
 
             // Ignore manually queued items so that we instead go backwards in the context
-            await PlayNextSong(canLoopSong: true, ignoreQueued: true, cancellationToken);
+            await PlayNextSong(canLoopSong: true, ignoreQueued: true, cancellationToken: cancellationToken);
         }
     }
 
     public async Task SkipForwards(CancellationToken cancellationToken = default)
     {
-        await PlayNextSong(canLoopSong: true, ignoreQueued: false, cancellationToken);
+        await PlayNextSong(canLoopSong: true, ignoreQueued: false, cancellationToken: cancellationToken);
     }
 
 }

@@ -61,6 +61,7 @@ static class Program
 
             builder.Services
                 .AddSingleton<IDollopPaths>(DollopPaths.Instance)
+                .AddSingleton<IPersistentStore, PersistentStore>()
                 .AddSingleton<IPluginRegistry>(pluginRegistry)
                 .AddSingleton<ISettingsFile, SettingsFile>()
                 .AddSingleton<IMediaCacheManager, MediaCacheManager>()

@@ -16,12 +16,21 @@ public class PersistentStore : IPersistentStore
 
     private static string FilePath => Path.Combine(DollopPaths.Instance.CacheDir, "state.json");
 
+    // Debounce delay for flushing Writes to disk
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromSeconds(5);
+    private readonly Timer SaveTimer;
+
     public PersistentStore(IHostApplicationLifetime lifetime, ILogger<PersistentStore> logger)
     {
         Logger = logger;
         Disk = ReadFromDisk();
+        SaveTimer = new(_ => SaveToDisk());
 
-        lifetime.ApplicationStopped.Register(SaveToDisk);
+        lifetime.ApplicationStopped.Register(() =>
+        {
+            SaveTimer.Dispose();
+            SaveToDisk();
+        });
     }
 
     private Dictionary<Guid, JsonElement> ReadFromDisk()
@@ -50,6 +59,15 @@ public class PersistentStore : IPersistentStore
     {
         lock (Lock)
             Cache[key] = value;
+
+        try
+        {
+            SaveTimer.Change(SaveDelay, Timeout.InfiniteTimeSpan);
+        }
+        catch (ObjectDisposedException)
+        {
+            // Already shutting down
+        }
     }
 
     public bool TryRead<T>(Guid key, [MaybeNullWhen(false)] out T value)
@@ -81,13 +99,21 @@ public class PersistentStore : IPersistentStore
 
     private void SaveToDisk()
     {
+        Logger.LogDebug("Writing persistent state to disk");
+
         lock (Lock)
         {
             try
             {
-                using var stream = File.Open(FilePath, FileMode.Create);
+                // Atomic file write
 
-                JsonSerializer.Serialize(stream, Cache);
+                var tempPath = FilePath + ".tmp";
+                using (var stream = File.Open(tempPath, FileMode.Create))
+                    JsonSerializer.Serialize(stream, Cache);
+
+                File.Move(tempPath, FilePath, overwrite: true);
+
+                Logger.LogDebug("Wrote persistent state to disk");
             }
             catch (Exception e)
             {
