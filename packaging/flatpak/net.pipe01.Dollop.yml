@@ -1,0 +1,72 @@
+id: net.pipe01.Dollop
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.dotnet11
+  - org.freedesktop.Sdk.Extension.node24
+command: dollop
+
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  - --env=MPRIS_SUFFIX=net.pipe01.Dollop
+
+modules:
+  - name: dollop
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/dotnet11/bin:/usr/lib/sdk/node24/bin
+      env:
+        DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        DOTNET_NOLOGO: '1'
+        DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+    build-commands:
+      - rm -f pnpm-workspace.yaml
+      - cd src/Dollop.Plugins.Interface.Desktop/Frontend &&
+        ../../../pnpm-bin/pnpm install --offline --frozen-lockfile --trust-lockfile
+        --store-dir "$FLATPAK_BUILDER_BUILDDIR/flatpak-node/pnpm-store"
+
+      - |
+        export PATH="$PWD/pnpm-bin:$PATH"
+        case "$FLATPAK_ARCH" in
+          x86_64) RID=linux-x64 ;;
+          aarch64) RID=linux-arm64 ;;
+        esac
+        dotnet restore Dollop.slnx -r "$RID" --source "$PWD/nuget-sources"
+        dotnet publish src/Dollop -c Release -r "$RID" --self-contained true --no-restore -o /app/lib/dollop
+
+      - mkdir -p /app/bin
+      - ln -s ../lib/dollop/Dollop /app/bin/dollop
+      - install -Dm644 packaging/flatpak/net.pipe01.Dollop.desktop -t /app/share/applications
+      - install -Dm644 packaging/flatpak/net.pipe01.Dollop.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 assets/icon.svg /app/share/icons/hicolor/scalable/apps/net.pipe01.Dollop.svg
+    sources:
+      # TODO: Swap to github url on submission
+      # - type: git
+      #   path: ../..
+      #   branch: main
+      - type: dir
+        path: ../..
+
+      # From pnpm's github releases
+      - type: archive
+        url: https://github.com/pnpm/pnpm/releases/download/v12.29.0/pnpm-linux-x64.tar.gz
+        sha256: a53b536f534d100d1b1d7e7409495910bd52b2014a73156ae1dd463db8b61eaf
+        dest: pnpm-bin
+        strip-components: 0
+        only-arches: [x86_64]
+      - type: archive
+        url: https://github.com/pnpm/pnpm/releases/download/v12.29.0/pnpm-linux-arm64.tar.gz
+        sha256: 62da1af9a1f23233c9871b5501cfc5ba380d985f9e584018871314d7359780e2
+        dest: pnpm-bin
+        strip-components: 0
+        only-arches: [aarch64]
+
+      # Generate with "just flatpak-sources"
+      - nuget-sources.json
+      - node-sources.json

@@ -13,7 +13,7 @@
 
 # About
 
-Dollop is a cross-platform desktop music player that aims to reproduce the same minimalistic UI and UX you're already used to,
+Dollop is a cross-platform desktop music player that aims to reproduce the same minimalistic UI you're already used to,
 but with your data and the ability to extend it with plugins. It comes with built-in support for Jellyfin libraries,
 but you can also extend it to play local files or stream from other sources.
 

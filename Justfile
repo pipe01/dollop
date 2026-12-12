@@ -21,3 +21,24 @@ gen-icons:
     magick -background none icon.svg -resize 50x50 PNG32:../packaging/msix/Assets/StoreLogo.png
     magick -background none icon.svg -resize 44x44 PNG32:../packaging/msix/Assets/Square44x44Logo.png
     magick -background none icon.svg -resize 100x100 -gravity center -extent 150x150 PNG32:../packaging/msix/Assets/Square150x150Logo.png
+
+# Path to a local clone of https://github.com/flatpak/flatpak-builder-tools
+flatpak_builder_tools := env("FLATPAK_BUILDER_TOOLS", "../flatpak-builder-tools")
+
+# Regenerates the offline NuGet and pnpm source lists the Flatpak build needs
+flatpak-sources:
+    python3 {{flatpak_builder_tools}}/dotnet/flatpak-dotnet-generator.py packaging/flatpak/nuget-sources.json Dollop.slnx \
+        --dotnet 11 --freedesktop 26.08 --runtime linux-x64 linux-arm64
+    pipx run --spec {{flatpak_builder_tools}}/node flatpak-node-generator pnpm \
+        src/Dollop.Plugins.Interface.Desktop/Frontend/pnpm-lock.yaml \
+        --pnpm-store-version v11 -o packaging/flatpak/node-sources.json
+
+# Builds and installs the Flatpak for the current user from the last commit on main
+flatpak-build:
+    flatpak run org.flatpak.Builder --user --install --force-clean --install-deps-from=flathub --repo=repo \
+        build-flatpak packaging/flatpak/net.pipe01.Dollop.yml
+
+# Runs Flathub's linter on the manifest and the last build
+flatpak-lint:
+    flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest packaging/flatpak/net.pipe01.Dollop.yml
+    flatpak run --command=flatpak-builder-lint org.flatpak.Builder repo repo

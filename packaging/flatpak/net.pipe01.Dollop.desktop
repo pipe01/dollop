@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Dollop
+Comment=Extendable music player
+Exec=dollop
+Icon=net.pipe01.Dollop
+Categories=AudioVideo;Audio;Player;
+Keywords=music;player;jellyfin;lidarr;
+StartupNotify=true
+Terminal=false

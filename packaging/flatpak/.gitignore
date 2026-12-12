@@ -1,0 +1,5 @@
+builddir
+repo
+.flatpak-builder
+node-sources.json
+nuget-sources.json

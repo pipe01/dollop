@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>net.pipe01.Dollop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+
+  <name>Dollop</name>
+  <summary>Extendable music player for your Jellyfin library</summary>
+
+  <developer id="net.pipe01">
+    <name>pipe01</name>
+  </developer>
+
+  <description>
+    <p>
+      Dollop is a desktop music player that aims to reproduce the same minimalistic UI you're already used to,
+      but with your data and the ability to extend it with plugins. It comes with built-in support for Jellyfin libraries,
+      but you can also extend it to play local files or stream from other sources.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Play music from your Jellyfin library</li>
+      <li>Find new artists and albums through Lidarr, then monitor and download them without leaving the player</li>
+      <li>Lightweight, uses the system web view instead of bundling a browser engine</li>
+      <li>Media keys and desktop media controls through MPRIS</li>
+      <li>Plugin API for adding music sources, interfaces and audio backends</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">net.pipe01.Dollop.desktop</launchable>
+  <provides>
+    <binary>dollop</binary>
+  </provides>
+
+  <url type="homepage">https://dollop.pipe01.net</url>
+  <url type="bugtracker">https://github.com/pipe01/dollop/issues</url>
+  <url type="vcs-browser">https://github.com/pipe01/dollop</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Home page</caption>
+      <image>https://raw.githubusercontent.com/pipe01/dollop/main/docs/screenshots/home.png</image>
+    </screenshot>
+  </screenshots>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#FF458C</color>
+    <color type="primary" scheme_preference="dark">#7A1F45</color>
+  </branding>
+
+  <content_rating type="oars-1.1" />
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-12">
+      <description>
+        <p>First release.</p>
+      </description>
+    </release>
+  </releases>
+</component>
