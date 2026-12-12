@@ -17,7 +17,7 @@ class MprisService(IPlayer Player, ILibrary Library) : IHostedService
         Handler = new(Connection, Player, Library);
         Connection.AddMethodHandler(Handler);
 
-        await Connection.RequestNameAsync("org.mpris.MediaPlayer2.Dollop" + Environment.ProcessId);
+        await Connection.RequestNameAsync("org.mpris.MediaPlayer2.Dollop.instance" + Environment.ProcessId);
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
