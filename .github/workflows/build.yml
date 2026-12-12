@@ -99,7 +99,16 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: dollop-${{ matrix.rid }}
-          path: dollop-${{ matrix.rid }}.*
+          path: |
+            dollop-${{ matrix.rid }}.tar.gz
+            dollop-${{ matrix.rid }}.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: startsWith(matrix.rid, 'linux-')
+        with:
+          name: dollop-${{ matrix.rid }}-appimage
+          path: dollop-${{ matrix.rid }}.AppImage
           if-no-files-found: error
 
   release:
