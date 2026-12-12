@@ -36,8 +36,6 @@
     "src/**/*.d.ts",
     "src/**/*.tsx",
     "src/**/*.vue",
-    "scripts/*.ts",
-    "e2e/**/*.ts",
     "./typed-router.d.ts"
   ],
   "references": [{ "path": "./tsconfig.node.json" }],

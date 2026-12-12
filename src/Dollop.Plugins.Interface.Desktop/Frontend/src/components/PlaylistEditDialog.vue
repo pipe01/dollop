@@ -61,8 +61,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from "vue";
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from "reka-ui";
-import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { readFile } from "@tauri-apps/plugin-fs";
 
 import FallbackImage from "./FallbackImage.vue";
 
@@ -122,25 +120,25 @@ onUnmounted(() => {
 });
 
 async function pickFile() {
-  const filePath = await openDialog({
-    multiple: false,
-    directory: false,
-    filters: [
-      { name: "Image files", extensions: ["jpg", "jpeg", "png", "webp"] },
-      { name: "All files", extensions: ["*"] },
-    ],
-  });
+  // const filePath = await openDialog({
+  //   multiple: false,
+  //   directory: false,
+  //   filters: [
+  //     { name: "Image files", extensions: ["jpg", "jpeg", "png", "webp"] },
+  //     { name: "All files", extensions: ["*"] },
+  //   ],
+  // });
 
-  if (!filePath) return;
+  // if (!filePath) return;
 
-  const file = await readFile(filePath);
-  const blob = new Blob([file]);
+  // const file = await readFile(filePath);
+  // const blob = new Blob([file]);
 
-  if (pickedImage.value) URL.revokeObjectURL(pickedImage.value.blobUrl);
-  pickedImage.value = {
-    path: filePath,
-    blobUrl: URL.createObjectURL(blob),
-  };
+  // if (pickedImage.value) URL.revokeObjectURL(pickedImage.value.blobUrl);
+  // pickedImage.value = {
+  //   path: filePath,
+  //   blobUrl: URL.createObjectURL(blob),
+  // };
 }
 
 async function save() {
