@@ -10,7 +10,7 @@
     <Exec Command="pnpm build" WorkingDirectory="$(ProjectDir)Frontend" />
 
     <ItemGroup>
-      <EmbeddedResource Condition="$(Configuration)=='Release'" Include="Frontend/dist/**/*" />
+      <EmbeddedResource Include="Frontend/dist/**/*" />
     </ItemGroup>
   </Target>
 
