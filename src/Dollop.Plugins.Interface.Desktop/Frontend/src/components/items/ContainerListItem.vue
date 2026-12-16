@@ -31,12 +31,12 @@
     <div class="flex min-w-0 flex-col justify-center pe-2">
       <div class="flex min-w-0 items-center">
         <template v-if="song">
-          <img
+          <FallbackImage
             v-if="showAlbumCover"
             :src="song.primaryImage.thumbnail"
             class="me-2.5 rounded-md"
-            width="40"
-            height="40"
+            :width="40"
+            :height="40"
           />
 
           <div class="min-w-0">
@@ -84,6 +84,7 @@ import type { Song } from "@/rpc.generated";
 import { formatDurationShort } from "@/utils";
 import ArtistNameList from "@/components/ArtistNameList.vue";
 import { computed } from "vue";
+import FallbackImage from "../FallbackImage.vue";
 
 const props = defineProps<{
   /** The song to display, or undefined to render a loading placeholder */
