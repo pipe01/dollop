@@ -1,8 +1,15 @@
 <template>
+  <!--
+    crossorigin is needed so the loaded image can be read back from a canvas (see vibrant.ts).
+    Every <img> showing library images should set it, otherwise the browser may reuse a cached
+    non-CORS response for a CORS request and fail to load the image.
+  -->
   <img
     v-if="!failed && src"
+    ref="img"
     v-bind="$attrs"
     class="bg-surface-raised object-cover"
+    crossorigin="anonymous"
     :src="src"
     :width="width"
     :height="height"
@@ -21,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, useTemplateRef } from "vue";
 import { Music } from "@boxicons/vue";
 
 const { iconSize = 0.5 } = defineProps<{
@@ -32,4 +39,11 @@ const { iconSize = 0.5 } = defineProps<{
 }>();
 
 const failed = ref(false);
+
+const img = useTemplateRef<HTMLImageElement>("img");
+
+defineExpose({
+  /** The rendered <img>, or null while showing the fallback icon. */
+  img,
+});
 </script>

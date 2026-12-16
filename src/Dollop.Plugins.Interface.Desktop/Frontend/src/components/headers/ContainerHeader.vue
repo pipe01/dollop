@@ -8,7 +8,8 @@
   >
     <FallbackImage
       v-if="!loading"
-      :src="props.image"
+      ref="cover"
+      :src="props.image?.full"
       :width="230"
       :height="230"
       :icon-size="0.3"
@@ -45,18 +46,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 
 import { hslToCSS, useVibrantColor } from "@/vibrant";
 import FallbackImage from "@/components/FallbackImage.vue";
+import type { ImageSet } from "@/rpc.generated";
 
 /**
  * Hero header for album-like pages (albums, playlists, or anything else with a square cover).
  * The default slot is rendered below the header, on top of a gradient matching the cover's color.
  */
 const props = defineProps<{
-  /** URL of the full-size cover image. */
-  image: string | null | undefined;
+  image: ImageSet | null | undefined;
   /** Whether to show placeholders instead of the image, title, subtitle and actions. */
   loading?: boolean;
 }>();
@@ -75,5 +76,6 @@ defineSlots<{
   default?(): any;
 }>();
 
-const primaryColor = useVibrantColor(computed(() => props.image));
+const cover = useTemplateRef("cover");
+const primaryColor = useVibrantColor(computed(() => cover.value?.img));
 </script>

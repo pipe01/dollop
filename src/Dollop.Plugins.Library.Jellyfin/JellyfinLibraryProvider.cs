@@ -70,16 +70,14 @@ internal class JellyfinLibraryProvider : ILibraryProvider, IDisposable
     private string GetImageURL(string itemId, int? size, string? tag)
     {
         var url = $"{BaseURL}/Items/{itemId}/Images/Primary";
-        if (size.HasValue || tag != null)
-        {
-            var query = HttpUtility.ParseQueryString(string.Empty);
-            if (size.HasValue)
-                query["maxWidth"] = size.Value.ToString();
-            if (tag != null)
-                query["tag"] = tag;
-            url += "?" + query.ToString();
-        }
-        return url;
+        var query = HttpUtility.ParseQueryString("cors=1");
+
+        if (size.HasValue)
+            query["maxWidth"] = size.Value.ToString();
+        if (tag != null)
+            query["tag"] = tag;
+
+        return $"{url}?{query}";
     }
 
     private ImageSet GetImageSet(BaseItemDto item)

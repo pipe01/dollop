@@ -6,7 +6,7 @@
   </div>
   <ScrollingContainer class="pb-30">
     <ContainerHeader
-      :image="container?.primaryImage.full"
+      :image="container?.primaryImage"
       :loading="loadingContainer || !container"
       @image-click="showEditDialog = true"
     >

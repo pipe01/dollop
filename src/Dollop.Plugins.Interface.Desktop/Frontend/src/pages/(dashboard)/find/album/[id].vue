@@ -4,7 +4,7 @@
     <h1 class="mt-6 text-3xl font-bold">Couldn't find that album</h1>
   </div>
   <ScrollingContainer v-else class="pb-30">
-    <ContainerHeader :image="album?.images.full ?? album?.images.thumbnail" :loading="isLoading || !details">
+    <ContainerHeader :image="album?.images" :loading="isLoading || !details">
       <template #eyebrow v-if="details">
         {{ [details.album.albumType, ...details.secondaryTypes].join(" • ") }}
       </template>
