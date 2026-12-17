@@ -50,6 +50,12 @@ importers:
       fitty:
         specifier: ^2.4.2
         version: 2.4.2
+      kuroshiro:
+        specifier: ^2.0.0-beta.3
+        version: 2.0.0-beta.3
+      kuroshiro-analyzer-kuromoji:
+        specifier: ^2.0.0-beta.3
+        version: 2.0.0-beta.3
       lodash:
         specifier: ^4.18.1
         version: 4.18.1
@@ -604,6 +610,9 @@ packages:
     resolution: {integrity: sha512-KzvoxDfXNz2Gm8KYLh47K3qcY3Zza3WKOuh2xoqa7LBu6MDKWAZLovJtU9DuAd/Er+rhQHCRn619lHS5U+qmhw==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
+  async@2.6.4:
+    resolution: {integrity: sha512-mzo5dfJYwAn29PeiJ0zvwTo04zj8HDJj0Mn8TD7sno7q12prdbnasKJHhkm2c1LgrhlJ0teaea8860oxi51mGA==}
+
   birpc@2.9.0:
     resolution: {integrity: sha512-KrayHS5pBi69Xi9JmvoqrIgYGDkD6mcSe/i6YKi3w5kekCLzrX4+nawcXqrj2tIp50Kw/mT/s3p+GVK0A0sKxw==}
 
@@ -633,6 +642,9 @@ packages:
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
+
+  doublearray@0.0.2:
+    resolution: {integrity: sha512-aw55FtZzT6AmiamEj2kvmR6BuFqvYgKZUkfQ7teqVRNqD5UE0rw8IeW/3gieHNKQ5sPuDKlljWEn4bzv5+1bHw==}
 
   enhanced-resolve@5.26.0:
     resolution: {integrity: sha512-9vhedylFonb2YGogzUKX6+Ja72gOJbN1QHAqdrvqLwhdl/QWbKopzoUC9EbQNVsAns/bx/4uyqalrQAoy1IByw==}
@@ -688,6 +700,17 @@ packages:
   json-parse-even-better-errors@6.0.0:
     resolution: {integrity: sha512-2/8adwnK1/+Fdjyts4r6wSpfANWw8zdNhU9U/Llk59c6O+DjSisPWPykwoL8gZmocP9Dy64S7oie2g+Mia123A==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
+
+  kuromoji@0.1.2:
+    resolution: {integrity: sha512-V0dUf+C2LpcPEXhoHLMAop/bOht16Dyr+mDiIE39yX3vqau7p80De/koFqpiTcL1zzdZlc3xuHZ8u5gjYRfFaQ==}
+
+  kuroshiro-analyzer-kuromoji@2.0.0-beta.3:
+    resolution: {integrity: sha512-qFETWfCzkqEDXPCZ1XLdfF3i6It/gFKuIxCc5vmepXWVRKFwWO0SYUVENttgd7S93Yzg3etBgHC86sIdpluS+Q==}
+    engines: {node: '>=22'}
+
+  kuroshiro@2.0.0-beta.3:
+    resolution: {integrity: sha512-h77dbizyRgLIRMqf7hC5jfMA+WD+ocVt2KFGxINEpUG5plO5leMZcygsxwhCkEDciLHulQki1bUw9ubprg2GkA==}
+    engines: {node: '>=22'}
 
   lightningcss-android-arm64@1.32.0:
     resolution: {integrity: sha512-YK7/ClTt4kAK0vo6w3X+Pnm0D2cf2vPHbhOXdoNti1Ga0al1P4TBZhwjATvjNwLEBCnKvjJc2jQgHXH0NEwlAg==}
@@ -1202,6 +1225,9 @@ packages:
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     hasBin: true
 
+  zlibjs@0.3.1:
+    resolution: {integrity: sha512-+J9RrgTKOmlxFSDHo0pI1xM6BLVUv+o0ZT9ANtCxGkjIVCCUdx9alUF8Gm+dGLKbkkkidWIHFDZHDMpfITt4+w==}
+
 snapshots:
 
   '@babel/helper-string-parser@7.29.7': {}
@@ -1675,6 +1701,10 @@ snapshots:
       '@babel/types': 8.0.6
       ast-kit: 3.0.0
 
+  async@2.6.4:
+    dependencies:
+      lodash: 4.18.1
+
   birpc@2.9.0: {}
 
   chokidar@5.0.0:
@@ -1698,6 +1728,8 @@ snapshots:
   defu@6.1.7: {}
 
   detect-libc@2.1.2: {}
+
+  doublearray@0.0.2: {}
 
   enhanced-resolve@5.26.0:
     dependencies:
@@ -1734,6 +1766,18 @@ snapshots:
   jiti@2.7.0: {}
 
   json-parse-even-better-errors@6.0.0: {}
+
+  kuromoji@0.1.2:
+    dependencies:
+      async: 2.6.4
+      doublearray: 0.0.2
+      zlibjs: 0.3.1
+
+  kuroshiro-analyzer-kuromoji@2.0.0-beta.3:
+    dependencies:
+      kuromoji: 0.1.2
+
+  kuroshiro@2.0.0-beta.3: {}
 
   lightningcss-android-arm64@1.32.0:
     optional: true
@@ -2105,3 +2149,5 @@ snapshots:
   which@7.0.0:
     dependencies:
       isexe: 4.0.0
+
+  zlibjs@0.3.1: {}
