@@ -1,11 +1,11 @@
 <template>
-  <div class="relative size-full bg-amber-500/25">
-    <ScrollingContainer class="flex size-full flex-col items-center px-10 py-[30vh]">
-      <div class="max-w-[1920px]">
+  <div class="relative size-full" :style="{ backgroundColor: hslToCSS(color, 0.206) }">
+    <ScrollingContainer class="flex size-full flex-col items-center px-10 py-[30vh]" as-child>
+      <div class="w-full max-w-[1920px]">
         <template v-if="lyrics">
           <p
             v-for="(line, index) in lyrics.lines"
-            class="text-2xl leading-[2em] font-extrabold text-white/60 transition-colors data-current:text-white data-seen:text-white/30 data-synced:cursor-pointer data-synced:decoration-from-font data-synced:underline-offset-4 data-synced:hover:text-white data-synced:hover:underline md:text-3xl lg:text-4xl xl:text-5xl 2xl:text-6xl"
+            class="py-[0.5em] text-2xl font-extrabold text-white/75 transition-colors data-current:text-white data-seen:text-white/38 data-synced:cursor-pointer data-synced:decoration-from-font data-synced:underline-offset-4 data-synced:hover:text-white data-synced:hover:underline md:text-3xl lg:text-4xl xl:text-5xl 2xl:text-6xl"
             :data-current="index == currentLineIndex ? true : undefined"
             :data-synced="hasTimestamps ? true : undefined"
             :data-seen="currentLineIndex != null && index < currentLineIndex ? true : undefined"
@@ -18,10 +18,10 @@
       </div>
     </ScrollingContainer>
 
-    <div class="absolute bottom-3 flex w-full justify-center">
+    <div class="pointer-events-none absolute bottom-3 flex w-full justify-center">
       <button
         v-if="currentLineIndex != null && !isCurrentLineVisible"
-        class="origin-center cursor-pointer rounded-full bg-white px-6 py-3 text-sm font-bold text-black duration-100 hover:not-active:scale-106 active:brightness-90"
+        class="pointer-events-auto origin-center cursor-pointer rounded-full bg-white px-6 py-3 text-sm font-bold text-black duration-100 hover:not-active:scale-106 active:brightness-90"
         @click="() => scrollToLine(currentLineIndex!, true)"
       >
         <Equalizer class="inline" />
@@ -39,6 +39,7 @@ import { useAppStore } from "@/state/app";
 import { LibraryController, PlayerController } from "@/rpc.generated";
 import ScrollingContainer from "@/components/ScrollingContainer.vue";
 import { Equalizer } from "@boxicons/vue";
+import { hslToCSS, useVibrantColor } from "@/vibrant";
 
 const app = useAppStore();
 
@@ -49,8 +50,7 @@ const lyrics = computedAsync(async (onCancel) => {
   const controller = new AbortController();
   onCancel(() => controller.abort());
 
-  if (songId.value)
-    return await LibraryController.getLyrics(songId.value, { abort: controller.signal });
+  if (songId.value) return await LibraryController.getLyrics(songId.value, { abort: controller.signal });
   return null;
 });
 
@@ -87,4 +87,6 @@ watch(lyrics, () => {
     if (currentLineIndex.value != null) scrollToLine(currentLineIndex.value, true, false);
   });
 });
+
+const color = useVibrantColor(computed(() => app.playerState?.song?.primaryImage.thumbnail));
 </script>
