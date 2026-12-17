@@ -6,9 +6,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Dollop.Plugins.Interface.Desktop;
 
-class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router, IResourceManager ResourceManager) : IHostedService
+class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router, IResourceManager ResourceManager, IPlayer Player) : IHostedService
 {
     private IInfiniFrameWindow? Window;
+
+    private const string WindowTitle = "Dollop";
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -16,7 +18,7 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
         {
             var builder = InfiniFrameWindowBuilder.Create()
                 .SetBackgroundColor("#000000")
-                .SetTitle("Dollop")
+                .SetTitle(WindowTitle)
                 .SetSize(1280, 800)
                 .SetMinWidth(550)
                 .SetMinHeight(400)
@@ -60,6 +62,13 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
             Window = builder.Build();
 
             Router.EventMessage += SendMessage;
+            Player.State.Subscribe(state =>
+            {
+                if (!state.IsPaused && state.Song is { } song)
+                    Window.SetTitle($"{string.Join(", ", song.Artists.Select(a => a.Name))} - {song.Title}");
+                else
+                    Window.SetTitle(WindowTitle);
+            });
 
             Logger.LogDebug("Waiting for window close");
 
