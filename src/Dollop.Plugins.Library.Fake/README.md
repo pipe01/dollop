@@ -26,12 +26,18 @@ fake://local?artists=5000&albums=20000&songs=200000&playlists=200&latency=50
 | `bigArtists`   | `3`            | Artists that get extra albums on top of their normal ones (the first N artists) |
 | `bigArtistAlbums` | `300`       | Extra albums for a big artist; the first one gets exactly this many, the rest between a fifth of it and this |
 | `latency`      | `0`            | Simulated latency per request, in ms         |
-| `weird`        | `0.05`         | Chance (0–1) of an unusual/long name         |
+| `weird`        | `0.05`         | Chance (0–1) of an unusual/long name or lyric line |
 | `images`       | on             | Set to `0` to disable cover art              |
 
 ## Play counts
 
 Each song gets a fake play count, fixed for a given seed. Most songs have few plays and a handful have many (up to ~500), so an artist's most played songs look like a real listening history.
+
+## Lyrics
+
+Lyrics are generated when requested and fixed for a given seed, without changing the rest of the library. About a fifth of songs have no lyrics, another fifth have unsynchronized lyrics (20–60 lines), and the rest have synchronized lyrics with timestamps spread over the song's 20 seconds. Every fifth line is empty, to separate verses.
+
+Unknown song IDs return no lyrics.
 
 ## Artist albums
 

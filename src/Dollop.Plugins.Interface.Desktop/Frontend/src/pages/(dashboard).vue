@@ -72,7 +72,6 @@
       <PlayerControlBar
         :is-empty="!app.playerState?.song"
         :is-paused="app.playerState?.isPaused ?? true"
-        :position-update-time="app.playerPosition.updatedAt"
         :current-duration="app.playerState?.song?.duration"
         :current-position="app.playerPosition.time"
         @pause="PlayerController.setPaused(true)"
@@ -85,13 +84,22 @@
       />
 
       <div class="flex items-center justify-end pe-2">
-        <button
-          class="me-2 cursor-pointer text-gray-400 transition-colors hover:not-active:text-white"
-          aria-label="Show queue"
-          @click="showQueue = !showQueue"
-        >
-          <QueueIcon size="sm" />
-        </button>
+        <TextTooltip as-child text="Show lyrics">
+          <router-link
+            to="/lyrics"
+            class="me-2 cursor-pointer text-gray-400 transition-colors hover:not-active:text-white"
+          >
+            <MicrophoneAlt2 size="sm" />
+          </router-link>
+        </TextTooltip>
+        <TextTooltip as-child text="Show queue">
+          <button
+            class="me-2 cursor-pointer text-gray-400 transition-colors hover:not-active:text-white"
+            @click="showQueue = !showQueue"
+          >
+            <QueueIcon size="sm" />
+          </button>
+        </TextTooltip>
 
         <VolumeFull class="me-2 text-gray-400" size="sm" pack="filled" />
         <Slider
@@ -109,7 +117,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from "vue";
 import { useEventListener, useWindowFocus } from "@vueuse/core";
-import { Queue as QueueIcon, VolumeFull } from "@boxicons/vue";
+import { MicrophoneAlt2, Queue as QueueIcon, VolumeFull } from "@boxicons/vue";
 import { filter } from "rxjs";
 import { useSubscription } from "@vueuse/rxjs";
 import { useRouter } from "vue-router";
@@ -130,6 +138,7 @@ import ArtistNameList from "@/components/ArtistNameList.vue";
 import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
 import DiscoverySidebar from "@/components/DiscoverySidebar.vue";
 import { throttle } from "lodash";
+import TextTooltip from "@/components/TextTooltip.vue";
 
 const app = useAppStore();
 const router = useRouter();

@@ -184,6 +184,10 @@ export type PageWithTotal_PlaylistItem = {
   page: PlaylistItem[];
   total: number;
 }
+export type Lyrics = {
+  lines: string[];
+  timestamps?: number[];
+}
 export const LibraryController = {
   reload({abort}: {abort?: AbortSignal} = {}) {
     return call<void>("LibraryController", "Reload", [], abort);
@@ -247,6 +251,9 @@ export const LibraryController = {
   },
   search(query: string,includeKinds: LibraryItemKind[],offset: number,limit: number,{abort}: {abort?: AbortSignal} = {}) {
     return call<PageWithTotal_LibraryItem>("LibraryController", "Search", [query,includeKinds,offset,limit], abort);
+  },
+  getLyrics(songId: string,{abort}: {abort?: AbortSignal} = {}) {
+    return call<(Lyrics | null)>("LibraryController", "GetLyrics", [songId], abort);
   },
   events: mitt<{
     Loaded: boolean,

@@ -8,6 +8,11 @@
         "*/.git/subtree-cache/**": true,
         "*/.hg/store/**": true,
         ".flatpak/**": true,
-        "_build/**": true
-    }
+        "_build/**": true,
+        "**/.flatpak-builder": true,
+        "**/build-flatpak": true,
+        "**/packaging/flatpak/builddir": true,
+        "**/packaging/flatpak/.flatpak-builder": true
+    },
+    "search.followSymlinks": false
 }

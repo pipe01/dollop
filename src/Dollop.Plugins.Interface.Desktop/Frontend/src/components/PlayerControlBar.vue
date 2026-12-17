@@ -59,7 +59,6 @@ defineEmits<{
 const props = defineProps<{
   isEmpty: boolean;
   isPaused: boolean;
-  positionUpdateTime: number;
   currentDuration?: number;
   currentPosition?: number;
 }>();

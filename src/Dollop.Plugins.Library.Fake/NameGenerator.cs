@@ -96,5 +96,18 @@ internal class NameGenerator(Random Rng, double WeirdChance)
         };
     }
 
+    public string LyricLine()
+    {
+        if (IsWeird()) return Pick(Weird);
+        return Rng.Next(5) switch
+        {
+            0 => $"{Pick(Verbs)} through the {Pick(Adjectives).ToLowerInvariant()} {Pick(Nouns).ToLowerInvariant()}",
+            1 => $"Oh, {Pick(FirstNames)}, the {Pick(Nouns).ToLowerInvariant()} are {Pick(Verbs).ToLowerInvariant()}",
+            2 => $"I was {Pick(Verbs).ToLowerInvariant()} with the {Pick(Nouns).ToLowerInvariant()}",
+            3 => $"{Pick(Adjectives)} {Pick(Nouns).ToLowerInvariant()}, {Pick(Adjectives).ToLowerInvariant()} {Pick(Nouns).ToLowerInvariant()}",
+            _ => $"And we keep on {Pick(Verbs).ToLowerInvariant()}",
+        };
+    }
+
     public string Sentence() => $"{Pick(Verbs)} songs for {Pick(Adjectives).ToLowerInvariant()} {Pick(Nouns).ToLowerInvariant()} and {Pick(Nouns).ToLowerInvariant()}.";
 }

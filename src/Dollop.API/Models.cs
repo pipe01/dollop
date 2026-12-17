@@ -117,3 +117,13 @@ public record PageWithTotal<T>(T[] Page, int Total);
 /// <param name="Song">The song.</param>
 /// <param name="PlayCount">The number of times the song has been played.</param>
 public record SongWithPlayCount(Song Song, int PlayCount);
+
+/// <summary>
+/// Represents the lyrics of a song, optionally synchronized to its audio.
+/// </summary>
+/// <param name="Lines">The lines of the lyrics, in order.</param>
+/// <param name="Timestamps">
+/// The time at which each line starts, in seconds from the beginning of the song, or <see langword="null"/> if the lyrics are not synchronized.
+/// If not null, it has the same length as <paramref name="Lines"/>, and each timestamp corresponds to the line at the same index.
+/// </param>
+public record Lyrics(string[] Lines, float[]? Timestamps);

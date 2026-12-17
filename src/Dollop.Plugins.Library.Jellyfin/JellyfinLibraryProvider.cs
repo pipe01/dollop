@@ -547,4 +547,25 @@ internal class JellyfinLibraryProvider : ILibraryProvider, IDisposable
     {
         Websocket.Dispose();
     }
+
+    public async Task<Lyrics?> GetLyrics(string songId, CancellationToken cancellationToken = default)
+    {
+        LyricDto? resp;
+        try
+        {
+            resp = await Client.Audio[Guid.Parse(songId)].Lyrics.GetAsync(cancellationToken: cancellationToken);
+        }
+        catch (ProblemDetails d) when (d.ResponseStatusCode == 404)
+        {
+            return null;
+        }
+
+        if (resp?.Lyrics == null || resp.Lyrics.Count == 0)
+            return null;
+
+        var lines = resp.Lyrics.Select(l => l.Text!).ToArray();
+        var times = resp.Lyrics[0].Start == null ? null : resp.Lyrics.Select(l => (float)l.Start!.Value / 10_000_000).ToArray();
+
+        return new(lines, times);
+    }
 }

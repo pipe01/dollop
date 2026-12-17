@@ -553,4 +553,41 @@ internal class FakeLibraryProvider : ILibraryProvider
 
         return Page(sorted, $"search results for \"{term}\"", offset, limit, cancellationToken);
     }
+
+    public async Task<Lyrics?> GetLyrics(string songId, CancellationToken cancellationToken = default)
+    {
+        await Latency(cancellationToken);
+        if (!SongsById.ContainsKey(songId))
+            return null;
+
+        // Made on demand rather than stored for every song. Seeded with the song's index, which is the first part of its ID.
+        var songIndex = BitConverter.ToInt32(Guid.Parse(songId).ToByteArray());
+        var rng = new Random(Options.Seed ^ 0x4C595243 ^ songIndex);
+        var names = new NameGenerator(rng, Options.WeirdNameChance);
+
+        // A fifth of songs have no lyrics, another fifth have unsynchronized ones, and the rest are synchronized
+        var kind = rng.NextDouble();
+        if (kind < 0.2)
+            return null;
+
+        var lines = new List<string>();
+        // Verses of four lines separated by an empty one
+        void AddLine() => lines.Add(lines.Count % 5 == 4 ? "" : names.LyricLine());
+
+        if (kind < 0.4)
+        {
+            var count = rng.Next(20, 61);
+            while (lines.Count < count)
+                AddLine();
+            return new([.. lines], null);
+        }
+
+        var timestamps = new List<float>();
+        for (var time = 0.5f + rng.NextSingle() * 2; time < ToneSeconds - 0.5f; time += 0.6f + rng.NextSingle() * 1.4f)
+        {
+            AddLine();
+            timestamps.Add(time);
+        }
+        return new([.. lines], [.. timestamps]);
+    }
 }

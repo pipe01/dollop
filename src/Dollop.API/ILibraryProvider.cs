@@ -271,4 +271,12 @@ public interface ILibraryProvider
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>The items in the requested page, along with the total number of matching items.</returns>
     Task<PageWithTotal<LibraryItem>> Search(string query, IReadOnlySet<LibraryItemKind> includeKinds, int offset, int limit, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the lyrics of a song.
+    /// </summary>
+    /// <param name="songId">The ID of the song to get the lyrics for.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    /// <returns>The lyrics of the song, or <see langword="null"/> if the song has no lyrics available.</returns>
+    Task<Lyrics?> GetLyrics(string songId, CancellationToken cancellationToken = default);
 }

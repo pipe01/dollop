@@ -2,3 +2,4 @@ root = true
 
 [*.cs]
 dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0320.severity = silent

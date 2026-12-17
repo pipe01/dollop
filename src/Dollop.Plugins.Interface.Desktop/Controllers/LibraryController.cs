@@ -75,4 +75,7 @@ internal class LibraryController : IController
 
     public Task<PageWithTotal<LibraryItem>> Search(string query, IReadOnlySet<LibraryItemKind> includeKinds, int offset, int limit, CancellationToken cancellationToken = default)
         => Library.Provider!.Search(query, includeKinds, offset, limit, cancellationToken);
+
+    public Task<Lyrics?> GetLyrics(string songId, CancellationToken cancellationToken = default)
+        => Library.Provider!.GetLyrics(songId, cancellationToken);
 }
