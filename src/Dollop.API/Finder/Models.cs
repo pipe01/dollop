@@ -14,16 +14,21 @@ public enum SearchResultKind
     /// An artist.
     /// </summary>
     Artist,
+
+    /// <summary>
+    /// A song.
+    /// </summary>
+    Song,
 }
 
 /// <summary>
 /// Represents an album or artist returned by <see cref="IFinder.Search"/>.
 /// </summary>
-/// <param name="Kind">Whether the result is an album or an artist.</param>
+/// <param name="Kind">Whether the result is an album, a song or an artist.</param>
 /// <param name="Id">The finder's ID of the item, or <see langword="null"/> if the finder doesn't track it yet.</param>
-/// <param name="MusicBrainzId">The MusicBrainz release group ID for albums, or artist ID for artists.</param>
+/// <param name="MusicBrainzId">The MusicBrainz ID.</param>
 /// <param name="Name">The title of the album or the name of the artist.</param>
-/// <param name="Artists">The names of the album's artists, or <see langword="null"/> for artists or if unknown.</param>
+/// <param name="Artists">The names of the album or song's artists, or <see langword="null"/> for artists or if unknown.</param>
 /// <param name="Images">The item's cover art or artist image.</param>
 /// <param name="LibraryId">The ID of the matching item in the library, or <see langword="null"/> if it isn't in the library.</param>
 /// <param name="Disambiguation">Text that tells the item apart from others with the same name, if any.</param>

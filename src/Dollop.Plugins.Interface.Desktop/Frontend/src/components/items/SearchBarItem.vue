@@ -12,13 +12,15 @@
         :height="48"
         :src="item.images.thumbnail ?? item.images.full"
         class="shrink-0"
-        :class="[item.kind == SearchResultKind.Album ? 'rounded-sm' : 'rounded-full']"
+        :class="[item.kind == SearchResultKind.Artist ? 'rounded-full' : 'rounded-sm']"
       />
       <div class="flex min-w-0 flex-col">
         <p class="truncate text-sm font-semibold">{{ item.name }}</p>
         <p class="truncate text-sm text-white/75">
           {{ SearchResultKind[item.kind] }}
-          <template v-if="item.kind === SearchResultKind.Album && item.artists?.length">
+          <template
+            v-if="(item.kind === SearchResultKind.Album || item.kind === SearchResultKind.Song) && item.artists?.length"
+          >
             •
             {{ item.artists.join(", ") }}
           </template>

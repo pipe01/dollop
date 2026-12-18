@@ -294,6 +294,7 @@ export type FinderDetails = {
 export enum SearchResultKind {
   Album = 0,
   Artist = 1,
+  Song = 2,
 }
 export type SearchResult = {
   kind: SearchResultKind;

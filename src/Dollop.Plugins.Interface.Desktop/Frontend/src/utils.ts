@@ -109,7 +109,7 @@ export function useEvent<T extends Record<EventType, unknown>, Event extends key
 
 export function linkToItem(item: LibraryItem): RouteLocationRaw {
   if (isAlbum(item)) return { name: "album", params: { id: item.id } };
-  if (isSong(item)) return { name: "album", params: { id: item.albumID } }; // TODO: link to album with song selected
+  if (isSong(item)) return { name: "album", params: { id: item.albumID }, query: { songIndex: item.indexInAlbum } };
   if (isPlaylist(item)) return { name: "playlist", params: { id: item.id } };
   if (isArtist(item)) return { name: "artist", params: { id: item.id } };
 

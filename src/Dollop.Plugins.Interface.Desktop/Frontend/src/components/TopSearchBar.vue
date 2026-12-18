@@ -73,7 +73,7 @@ import {
   type SearchResult,
 } from "@/rpc.generated";
 import ScrollingContainer from "./ScrollingContainer.vue";
-import { isAlbum, isArtist, linkToItem, type LibraryItem } from "@/utils.ts";
+import { isAlbum, isArtist, isSong, linkToItem, type LibraryItem } from "@/utils.ts";
 import SearchBarItem from "./items/SearchBarItem.vue";
 
 const router = useRouter();
@@ -102,7 +102,7 @@ const libraryItems = computedAsync<({ item: LibraryItem; result: SearchResult } 
     if (debouncedQuery.value) {
       const results = await LibraryController.search(
         debouncedQuery.value,
-        [LibraryItemKind.Album, LibraryItemKind.Artist],
+        [LibraryItemKind.Album, LibraryItemKind.Artist, LibraryItemKind.Song],
         0,
         maxLibraryResults,
         { abort: aborter.signal },
@@ -112,8 +112,8 @@ const libraryItems = computedAsync<({ item: LibraryItem; result: SearchResult } 
         result: {
           libraryId: item.id,
           images: item.primaryImage,
-          kind: isAlbum(item) ? SearchResultKind.Album : SearchResultKind.Artist,
-          musicBrainzId: isAlbum(item) ? item.mbReleaseGroupID : isArtist(item) ? item.mbArtistID : "",
+          kind: isAlbum(item) ? SearchResultKind.Album : isSong(item) ? SearchResultKind.Song : SearchResultKind.Artist,
+          musicBrainzId: isAlbum(item) ? item.mbReleaseGroupID : isArtist(item) ? item.mbArtistID : isSong(item) ? item.mbTrackID : "",
           name: isArtist(item) ? item.name : item.title,
           artists: isAlbum(item) ? item.artists.map((a) => a.name) : undefined,
         } satisfies SearchResult,

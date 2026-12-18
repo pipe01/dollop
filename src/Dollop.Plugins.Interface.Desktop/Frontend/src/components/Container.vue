@@ -130,6 +130,7 @@ import ScrollingContainer from "./ScrollingContainer.vue";
 const props = defineProps<{
   id: string;
   kind: LibraryItemKind;
+  preselectedIndex?: number;
 }>();
 
 const router = useRouter();
@@ -156,13 +157,22 @@ const container = computedAsync<SongContainer | null>(
   loadingContainer,
 );
 
-const { items, reset: resetSongs } = useVirtualizedPages<Song | PlaylistItem>(
-  useTemplateRef<ComponentExposed<typeof ScrollAreaVirtualizer>>("virtualizer"),
-  (start, limit) =>
-    props.kind === LibraryItemKind.Playlist
-      ? LibraryController.getPlaylistItems(props.id, start, limit)
-      : LibraryController.getContainerSongs(props.id, start, limit),
+const virtualizer = useTemplateRef<ComponentExposed<typeof ScrollAreaVirtualizer>>("virtualizer");
+const { items, reset: resetSongs } = useVirtualizedPages<Song | PlaylistItem>(virtualizer, (start, limit) =>
+  props.kind === LibraryItemKind.Playlist
+    ? LibraryController.getPlaylistItems(props.id, start, limit)
+    : LibraryController.getContainerSongs(props.id, start, limit),
 );
+
+let hasPreselected = false;
+watch(container, (container) => {
+  if (!hasPreselected && container && props.preselectedIndex != undefined && virtualizer.value) {
+    hasPreselected = true;
+
+    selectedSongIndices.add(props.preselectedIndex);
+    virtualizer.value.virtualizer.scrollToIndex(props.preselectedIndex, { align: "center" });
+  }
+});
 
 const songs = computed(() =>
   props.kind === LibraryItemKind.Playlist ? items.value.map((i) => (i as PlaylistItem)?.song) : (items.value as Song[]),
