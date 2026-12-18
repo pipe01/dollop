@@ -30,6 +30,7 @@ but you can also extend it to play local files or stream from other sources.
     * macOS builds are not supported and they have not been tested *at all* (I don't even know if it launches), use at your own risk
 * On Linux: MPRIS and media keys support
 * On Windows: System Media Transport Controls (SMTC) and media keys support
+* Synchronized lyrics support, including showing furigana on Japanese text
 
 ## AI usage
 
