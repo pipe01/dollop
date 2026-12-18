@@ -2,9 +2,12 @@
   <div ref="root" class="relative size-full" :style="{ backgroundColor: hslToCSS(color, 0.206) }">
     <ScrollingContainer class="flex size-full flex-col items-center px-10 py-[30vh]" as-child>
       <div class="w-full max-w-[1920px]">
-        <template v-if="lyrics">
+        <ItemContextMenu
+          v-if="lyrics"
+          v-for="(line, index) in lines"
+          :target="{ kind: 'text', text: lyrics.lines[index] }"
+        >
           <p
-            v-for="(line, index) in lines"
             class="py-[0.5em] text-2xl font-extrabold text-white/75 transition-colors data-current:text-white data-seen:text-white/38 data-synced:cursor-pointer data-synced:decoration-from-font data-synced:underline-offset-4 data-synced:hover:text-white data-synced:hover:underline md:text-3xl lg:text-4xl xl:text-5xl 2xl:text-6xl"
             :data-current="index == currentLineIndex ? true : undefined"
             :data-synced="hasTimestamps ? true : undefined"
@@ -12,8 +15,8 @@
             :ref="(el) => (lineElements[index] = el as HTMLElement)"
             @click="() => seekToLine(index)"
             v-html="line"
-          ></p>
-        </template>
+          />
+        </ItemContextMenu>
       </div>
     </ScrollingContainer>
 
@@ -66,6 +69,7 @@ import ScrollingContainer from "@/components/ScrollingContainer.vue";
 import { Equalizer, LoaderDots } from "@boxicons/vue";
 import { hslToCSS, useVibrantColor } from "@/vibrant";
 import TextTooltip from "@/components/TextTooltip.vue";
+import ItemContextMenu from "@/components/contextMenu/ItemContextMenu.vue";
 
 const app = useAppStore();
 

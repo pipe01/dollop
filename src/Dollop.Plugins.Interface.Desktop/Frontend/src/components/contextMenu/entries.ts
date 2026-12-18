@@ -169,7 +169,21 @@ const foundAlbum: Provider = (t) => {
   ];
 }
 
-const providers: Provider[] = [songs, containers, artists, searchResults, foundArtist, foundAlbum];
+const text: Provider = (t) => {
+  if (t.kind != "text") return;
+
+  return [
+    {
+      type: "item",
+      label: "Copy to clipboard",
+      icon: Copy,
+      run: () =>
+        navigator.clipboard.writeText(t.text),
+    }
+  ]
+}
+
+const providers: Provider[] = [songs, containers, artists, searchResults, foundArtist, foundAlbum, text];
 
 export function entriesFor(target: MenuTarget): MenuEntry[] {
   const entries: MenuEntry[] = [];

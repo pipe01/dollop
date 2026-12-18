@@ -5,6 +5,7 @@ import type { SongContainer } from "@/utils";
 export type MaybeMenuEntry = MenuEntry | false | null | undefined;
 
 export type MenuTarget =
+  | { kind: "text"; text: string; }
   | { kind: "songs"; songs: (Song | PlaylistItem)[]; source?: SongContainer }
   | { kind: "album"; album: Album }
   | { kind: "playlist"; playlist: Playlist }
