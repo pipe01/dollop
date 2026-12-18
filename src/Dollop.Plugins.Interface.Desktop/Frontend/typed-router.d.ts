@@ -124,13 +124,6 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '/well/library': RouteRecordInfo<
-      '/well/library',
-      '/well/library',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
   }
 
   /**
@@ -245,22 +238,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/setup.vue': {
       routes:
         | '/setup'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/well/_parent.vue': {
-      routes:
-        | '/well/library'
-      views:
-        | 'default'
-      pathParamNames:
-        | never
-    }
-    'src/pages/well/library.vue': {
-      routes:
-        | '/well/library'
       views:
         | never
       pathParamNames:

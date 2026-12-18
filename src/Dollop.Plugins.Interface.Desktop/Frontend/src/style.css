@@ -107,3 +107,8 @@
 .scrollbar-fade-leave-to {
   opacity: 0;
 }
+
+a,
+img {
+  -webkit-user-drag: none;
+}
