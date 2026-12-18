@@ -56,7 +56,7 @@ declare module 'vue-router/auto-routes' {
     >,
     'album': RouteRecordInfo<
       'album',
-      '/album_:id',
+      '/album/:id',
       { id: ParamValue<true> },
       { id: ParamValue<false> },
       | never
@@ -112,7 +112,7 @@ declare module 'vue-router/auto-routes' {
     >,
     'playlist': RouteRecordInfo<
       'playlist',
-      '/playlist_:id',
+      '/playlist/:id',
       { id: ParamValue<true> },
       { id: ParamValue<false> },
       | never
@@ -120,6 +120,13 @@ declare module 'vue-router/auto-routes' {
     '/setup': RouteRecordInfo<
       '/setup',
       '/setup',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/well/library': RouteRecordInfo<
+      '/well/library',
+      '/well/library',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -163,7 +170,7 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
-    'src/pages/(dashboard)/album_[id].vue': {
+    'src/pages/(dashboard)/album.[id].vue': {
       routes:
         | 'album'
       views:
@@ -227,7 +234,7 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
-    'src/pages/(dashboard)/playlist_[id].vue': {
+    'src/pages/(dashboard)/playlist.[id].vue': {
       routes:
         | 'playlist'
       views:
@@ -238,6 +245,22 @@ declare module 'vue-router/auto-routes' {
     'src/pages/setup.vue': {
       routes:
         | '/setup'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/well/_parent.vue': {
+      routes:
+        | '/well/library'
+      views:
+        | 'default'
+      pathParamNames:
+        | never
+    }
+    'src/pages/well/library.vue': {
+      routes:
+        | '/well/library'
       views:
         | never
       pathParamNames:
