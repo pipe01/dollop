@@ -6,7 +6,7 @@ using Generated.DBus;
 
 namespace Dollop.Plugins.Interface.Linux;
 
-class LinuxService(IPlayer Player, ILibrary Library, ILogger<LinuxService> Logger) : IHostedService
+class LinuxService(IPlayer Player, ILibrary Library, ILogger<LinuxService> Logger, IWindowService? Window) : IHostedService
 {
     private readonly DBusConnection Connection = new(DBusAddress.Session!);
 
@@ -18,7 +18,7 @@ class LinuxService(IPlayer Player, ILibrary Library, ILogger<LinuxService> Logge
         await Connection.ConnectAsync();
 
         MprisHandler = new(Connection, Player, Library);
-        NotifierItemHandler = new(Connection);
+        NotifierItemHandler = new(Connection, Window);
 
         Connection.AddMethodHandler(MprisHandler);
         Connection.AddMethodHandler(NotifierItemHandler);

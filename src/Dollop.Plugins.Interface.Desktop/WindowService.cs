@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Dollop.Plugins.Interface.Desktop;
 
-class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router, IResourceManager ResourceManager, IPlayer Player) : IHostedService
+class WindowService(ILogger<WindowService> Logger, IRouter Router, IResourceManager ResourceManager, IPlayer Player) : IHostedService, IWindowService
 {
     private IInfiniFrameWindow? Window;
 
@@ -14,9 +14,20 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        OpenWindow();
+
+        return Task.CompletedTask;
+    }
+
+    private bool IsOpen;
+    private void OpenWindow()
+    {
+        if (Interlocked.CompareExchange(ref IsOpen, true, false))
+            return;
+
         var thread = new Thread(() =>
         {
-            var builder = InfiniFrameWindowBuilder.Create()
+            Window = InfiniFrameWindowBuilder.Create()
                 .SetBackgroundColor("#000000")
                 .SetTitle(WindowTitle)
                 .SetSize(1280, 800)
@@ -52,14 +63,7 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
 #else
                 .SetStartPageUrl("http://localhost:1420/setup")
 #endif
-                ;
-
-#if !RELEASE
-            if (OperatingSystem.IsLinux() || OperatingSystem.IsWindows())
-                builder.Debugging.SetRemoteDebuggingPort(9222);
-#endif
-
-            Window = builder.Build();
+                .Build();
 
             Router.EventMessage += SendMessage;
             Player.State.Subscribe(state =>
@@ -74,7 +78,7 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
 
             Window.WaitForClose();
 
-            AppLifetime.StopApplication();
+            IsOpen = false;
         })
         {
             Name = "Window thread",
@@ -87,8 +91,6 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
         Logger.LogDebug("Starting window thread");
 
         thread.Start();
-
-        return Task.CompletedTask;
     }
 
     private (Stream? Data, string? ContentType) ResourceSchemeHandler(IInfiniFrameWindow window, string url)
@@ -125,5 +127,10 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
             throw new InvalidOperationException("Window not initialized");
 
         Window.Invoke(() => Window.SendWebMessage(message));
+    }
+
+    public void Activate()
+    {
+        OpenWindow();
     }
 }

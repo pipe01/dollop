@@ -1,6 +1,7 @@
 using Tmds.DBus.Protocol;
 using Generated.DBus;
 using System.Reflection;
+using Dollop.API;
 
 namespace Dollop.Plugins.Interface.Linux;
 
@@ -32,8 +33,12 @@ class StatusNotifierItemHandler : DBusHandler, IStatusNotifierItemHandler, IStat
 
     (string, (int, int, byte[])[], string, string) IStatusNotifierItemProperties.ToolTip => ("", [], "", "");
 
-    public StatusNotifierItemHandler(DBusConnection connection) : base(connection, "/StatusNotifierItem", false)
+    private readonly IWindowService? Window;
+
+    public StatusNotifierItemHandler(DBusConnection connection, IWindowService? window) : base(connection, "/StatusNotifierItem", false)
     {
+        Window = window;
+
         var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("tray-icon")!;
         var data = new byte[stream.Length];
         stream.ReadExactly(data);
@@ -41,7 +46,12 @@ class StatusNotifierItemHandler : DBusHandler, IStatusNotifierItemHandler, IStat
         IconPixmap = [(16, 16, data)];
     }
 
-    ValueTask IStatusNotifierItemHandler.ActivateAsync(int x, int y) => ValueTask.CompletedTask;
+    ValueTask IStatusNotifierItemHandler.ActivateAsync(int x, int y)
+    {
+        Window?.Activate();
+
+        return ValueTask.CompletedTask;
+    }
 
     ValueTask IStatusNotifierItemHandler.ContextMenuAsync(int x, int y) => ValueTask.CompletedTask;
 
