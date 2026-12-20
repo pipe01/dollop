@@ -21,6 +21,9 @@ gen-icons:
     magick -background none icon.svg -resize 50x50 PNG32:../packaging/msix/Assets/StoreLogo.png
     magick -background none icon.svg -resize 44x44 PNG32:../packaging/msix/Assets/Square44x44Logo.png
     magick -background none icon.svg -resize 100x100 -gravity center -extent 150x150 PNG32:../packaging/msix/Assets/Square150x150Logo.png
+    magick -background none icon.svg -resize 16x16 -alpha set -depth 8 -colorspace sRGB -separate \
+        -clone 3,0,1,2 -delete 0-3 \
+        -set colorspace sRGB -combine -depth 8 rgba:../src/Dollop.Plugins.Interface.Linux/tray-icon.bin
 
 # Path to a local clone of https://github.com/flatpak/flatpak-builder-tools
 flatpak_builder_tools := env("FLATPAK_BUILDER_TOOLS", "../flatpak-builder-tools")

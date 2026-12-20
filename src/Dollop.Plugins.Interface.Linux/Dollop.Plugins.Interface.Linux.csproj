@@ -3,13 +3,18 @@
   <Import Project="../Plugin.props" />
 
   <ItemGroup>
-    <PackageReference Include="Tmds.DBus.Generator" Version="0.95.2" />
+    <PackageReference Include="Tmds.DBus.Generator" Version="0.95.3" />
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
   </ItemGroup>
 
   <ItemGroup>
-    <AdditionalFiles Include="dbus-xml/org.mpris.MediaPlayer2.xml" Namespace="Mpris.DBus" DBusGeneratorMode="Handler" />
-    <AdditionalFiles Include="dbus-xml/org.mpris.MediaPlayer2.Player.xml" Namespace="Mpris.DBus" DBusGeneratorMode="Handler" />
+    <AdditionalFiles Include="dbus-xml/org.mpris.MediaPlayer2.xml" Namespace="Generated.DBus" DBusGeneratorMode="Handler" />
+    <AdditionalFiles Include="dbus-xml/org.mpris.MediaPlayer2.Player.xml" Namespace="Generated.DBus" DBusGeneratorMode="Handler" />
+    <AdditionalFiles Include="dbus-xml/org.kde.StatusNotifierItem.xml" Namespace="Generated.DBus" DBusGeneratorMode="Handler" />
+    <AdditionalFiles Include="dbus-xml/org.kde.StatusNotifierWatcher.xml" Namespace="Generated.DBus" DBusGeneratorMode="Proxy" />
+    <AdditionalFiles Include="dbus-xml/com.canonical.dbusmenu.xml" Namespace="Generated.DBus" DBusGeneratorMode="Handler" />
+
+    <EmbeddedResource Include="tray-icon.bin" LogicalName="tray-icon" />
   </ItemGroup>
-    
+
 </Project>

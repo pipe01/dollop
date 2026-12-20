@@ -1,0 +1,59 @@
+using Tmds.DBus.Protocol;
+using Generated.DBus;
+using System.Reflection;
+
+namespace Dollop.Plugins.Interface.Linux;
+
+class StatusNotifierItemHandler : DBusHandler, IStatusNotifierItemHandler, IStatusNotifierItemProperties
+{
+    public string Name
+    {
+        get
+        {
+            return $"org.freedesktop.StatusNotifierItem-{Environment.ProcessId}-0";
+        }
+    }
+
+    string IStatusNotifierItemProperties.Category => "ApplicationStatus";
+
+    string IStatusNotifierItemProperties.Id => "dollop";
+
+    string IStatusNotifierItemProperties.Title => "Dollop";
+
+    string IStatusNotifierItemProperties.Status => "Active";
+
+    int IStatusNotifierItemProperties.WindowId => 0;
+
+    ObjectPath IStatusNotifierItemProperties.Menu => new("/NO_DBUSMENU");
+
+    bool IStatusNotifierItemProperties.ItemIsMenu => false;
+
+    public (int, int, byte[])[] IconPixmap { get; }
+
+    (string, (int, int, byte[])[], string, string) IStatusNotifierItemProperties.ToolTip => ("", [], "", "");
+
+    public StatusNotifierItemHandler(DBusConnection connection) : base(connection, "/StatusNotifierItem", false)
+    {
+        var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("tray-icon")!;
+        var data = new byte[stream.Length];
+        stream.ReadExactly(data);
+
+        IconPixmap = [(16, 16, data)];
+    }
+
+    ValueTask IStatusNotifierItemHandler.ActivateAsync(int x, int y) => ValueTask.CompletedTask;
+
+    ValueTask IStatusNotifierItemHandler.ContextMenuAsync(int x, int y) => ValueTask.CompletedTask;
+
+    ValueTask IStatusNotifierItemHandler.HandleGetAllPropertiesAsync(IStatusNotifierItemHandler.GetAllPropertiesContext context)
+        => context.Handle(this);
+
+    ValueTask IStatusNotifierItemHandler.HandleGetPropertyAsync(IStatusNotifierItemHandler.GetPropertyContext context)
+        => context.Handle(this);
+
+    ValueTask IStatusNotifierItemHandler.ProvideXdgActivationTokenAsync(string token) => ValueTask.CompletedTask;
+
+    ValueTask IStatusNotifierItemHandler.ScrollAsync(int delta, string orientation) => ValueTask.CompletedTask;
+
+    ValueTask IStatusNotifierItemHandler.SecondaryActivateAsync(int x, int y) => ValueTask.CompletedTask;
+}

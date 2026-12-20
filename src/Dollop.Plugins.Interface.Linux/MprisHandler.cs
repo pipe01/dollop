@@ -1,5 +1,5 @@
 using Tmds.DBus.Protocol;
-using Mpris.DBus;
+using Generated.DBus;
 using System.Runtime.InteropServices;
 using Dollop.API;
 using System.Text.RegularExpressions;
@@ -29,6 +29,20 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
 
         player.Position.Subscribe(pos => OnPositionUpdated(pos, false));
         player.Seeked += pos => OnPositionUpdated(pos, true);
+    }
+
+    public string Name
+    {
+        get
+        {
+            string nameSuffix;
+            if (Environment.GetEnvironmentVariable("MPRIS_SUFFIX") is { } suffix)
+                nameSuffix = suffix;
+            else
+                nameSuffix = $"Dollop.instance{Environment.ProcessId}";
+
+            return "org.mpris.MediaPlayer2." + nameSuffix;
+        }
     }
 
     private PlayerState State = PlayerState.Empty;

@@ -9,6 +9,6 @@ public class Plugin : IPlugin
 
     public void OnRegister(IServiceCollection services)
     {
-        services.AddHostedService<MprisService>();
+        services.AddHostedService<LinuxService>();
     }
 }
