@@ -3,7 +3,7 @@ using Tmds.DBus.Protocol;
 using Dollop.API;
 using Microsoft.Extensions.Logging;
 
-namespace Dollop.Plugins.Interface.MPRIS;
+namespace Dollop.Plugins.Interface.Linux;
 
 class MprisService(IPlayer Player, ILibrary Library, ILogger<MprisService> Logger) : IHostedService
 {

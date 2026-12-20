@@ -6,7 +6,7 @@ using Windows.Media;
 using Windows.Media.Playback;
 using Windows.Storage.Streams;
 
-namespace Dollop.Plugins.Interface.SMTC;
+namespace Dollop.Plugins.Interface.Windows;
 
 public class SmtcInterface : IHostedService
 {

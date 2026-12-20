@@ -19,7 +19,7 @@
 | `Dollop.Plugins.Library.Fake` | Library backend (debug only) | `IConnection<ILibraryProvider>` that generates a fake library. **Best minimal example of a library plugin.** |
 | `Dollop.Plugins.AudioPlayer.Miniaudio` | Audio output | `IAudioPlayer` (+ `ISampleAudioPlayer`) |
 | `Dollop.Plugins.Interface.Desktop` | UI | `IHostedService` that opens a webview window (Vue frontend) |
-| `Dollop.Plugins.Interface.MPRIS` | Integration (Linux) | `IHostedService` exposing the player over D-Bus/MPRIS. **Best minimal example of an "observe and control the player" plugin.** |
+| `Dollop.Plugins.Interface.Linux` | Integration (Linux) | `IHostedService` exposing the player over D-Bus/MPRIS. **Best minimal example of an "observe and control the player" plugin.** |
 
 ## 2. Lifecycle
 
@@ -372,6 +372,6 @@ Read the source. The most useful files, in order:
 
 1. `src/Dollop.API/*.cs`: every public contract, with doc comments
 2. `src/Dollop.Plugins.Library.Fake/`: a complete, small library plugin
-3. `src/Dollop.Plugins.Interface.MPRIS/`: a complete integration plugin
+3. `src/Dollop.Plugins.Interface.Linux/`: a complete integration plugin
 4. `src/Dollop/Program.cs` and `src/Dollop/Plugins/PluginRegistry.cs`: startup and loading
 5. `src/Dollop/Audio/Player.cs` (`TryLoadSong`) and `docs/audio-loading.mmd`: how audio formats, decoders and players are chosen

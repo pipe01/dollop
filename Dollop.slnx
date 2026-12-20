@@ -4,8 +4,8 @@
     <Project Path="src/Dollop.Plugins.AudioPlayer.Miniaudio/Dollop.Plugins.AudioPlayer.Miniaudio.csproj" />
     <Project Path="src/Dollop.Plugins.Finder.Lidarr/Dollop.Plugins.Finder.Lidarr.csproj" />
     <Project Path="src/Dollop.Plugins.Interface.Desktop/Dollop.Plugins.Interface.Desktop.csproj" />
-    <Project Path="src/Dollop.Plugins.Interface.MPRIS/Dollop.Plugins.Interface.MPRIS.csproj" />
-    <Project Path="src/Dollop.Plugins.Interface.SMTC/Dollop.Plugins.Interface.SMTC.csproj" />
+    <Project Path="src/Dollop.Plugins.Interface.Linux/Dollop.Plugins.Interface.Linux.csproj" />
+    <Project Path="src/Dollop.Plugins.Interface.Windows/Dollop.Plugins.Interface.Windows.csproj" />
     <Project Path="src/Dollop.Plugins.Library.Fake/Dollop.Plugins.Library.Fake.csproj" />
     <Project Path="src/Dollop.Plugins.Library.Jellyfin/Dollop.Plugins.Library.Jellyfin.csproj" />
     <Project Path="src/Dollop/Dollop.csproj" />

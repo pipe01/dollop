@@ -5,7 +5,7 @@ using Dollop.API;
 using System.Text.RegularExpressions;
 using System.Reactive.Linq;
 
-namespace Dollop.Plugins.Interface.MPRIS;
+namespace Dollop.Plugins.Interface.Linux;
 
 partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMediaPlayer2Handler, IMediaPlayer2Properties
 {

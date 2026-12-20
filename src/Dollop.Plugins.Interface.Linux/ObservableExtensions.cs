@@ -2,7 +2,7 @@ using System.Reactive.Concurrency;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 
-namespace Dollop.Plugins.Interface.MPRIS;
+namespace Dollop.Plugins.Interface.Linux;
 
 public static class ObservableExtensions
 {

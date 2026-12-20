@@ -99,8 +99,8 @@ folder next to its executable and loads any plugin it finds there.
 | Plugin                                 | Type         | Description                                                  |
 | -------------------------------------- | ------------ | ------------------------------------------------------------ |
 | `Dollop.Plugins.Interface.Desktop`     | Interface    | The desktop UI, a Vue app running in a native web view       |
-| `Dollop.Plugins.Interface.MPRIS`       | Interface    | MPRIS integration and media keys (Linux only)                |
-| `Dollop.Plugins.Interface.SMTC`        | Interface    | System Media Transport Controls integration (Windows only)   |
+| `Dollop.Plugins.Interface.Linux`       | Interface    | MPRIS integration and media keys (Linux only)                |
+| `Dollop.Plugins.Interface.Windows`     | Interface    | System Media Transport Controls integration (Windows only)   |
 | `Dollop.Plugins.Library.Jellyfin`      | Library      | Plays music from a Jellyfin server                           |
 | `Dollop.Plugins.Library.Fake`          | Library      | Fake library for testing large libraries (Debug builds only) |
 | `Dollop.Plugins.Finder.Lidarr`         | Finder       | Music discovery and downloads through a Lidarr server        |
