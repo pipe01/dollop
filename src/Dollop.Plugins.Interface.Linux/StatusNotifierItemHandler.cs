@@ -17,9 +17,21 @@ class StatusNotifierItemHandler : DBusHandler, IStatusNotifierItemHandler, IStat
 
     string IStatusNotifierItemProperties.Category => "ApplicationStatus";
 
-    string IStatusNotifierItemProperties.Id => "dollop";
+    string IStatusNotifierItemProperties.Id =>
+#if DEBUG
+        "dollop-debug"
+#else
+        "dollop"
+#endif
+        ;
 
-    string IStatusNotifierItemProperties.Title => "Dollop";
+    string IStatusNotifierItemProperties.Title =>
+#if DEBUG
+        "Dollop (debug)"
+#else
+        "Dollop"
+#endif
+        ;
 
     string IStatusNotifierItemProperties.Status => "Active";
 
