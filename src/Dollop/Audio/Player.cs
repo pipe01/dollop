@@ -422,6 +422,8 @@ public class Player : IPlayer
     }
     public void SetVolume(float volume)
     {
+        volume = Math.Clamp(volume, 0, 1);
+
         AudioPlayer.Volume = volume;
 
         UpdateState(s => s with { Volume = volume });
