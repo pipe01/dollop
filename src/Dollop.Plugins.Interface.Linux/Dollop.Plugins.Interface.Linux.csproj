@@ -2,6 +2,10 @@
 
   <Import Project="../Plugin.props" />
 
+  <PropertyGroup>
+    <RuntimeIdentifiers>linux-x64;linux-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Tmds.DBus.Generator" Version="0.95.3" />
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
