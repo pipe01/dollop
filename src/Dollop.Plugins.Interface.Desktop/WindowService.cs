@@ -21,6 +21,7 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
     }
 
     private bool IsOpen;
+    private string? LastPath;
 
     public event Action<StrongBox<bool>>? Closing;
 
@@ -59,18 +60,25 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
                 })
                 .EnableStatusBar(false)
                 .RegisterCustomSchemeHandler("appres", ResourceSchemeHandler)
+                .RegisterWindowClosingHandler((window, _) =>
+                {
+                    var currentUri = window.GetCurrentUri();
+                    LastPath = currentUri?.PathAndQuery;
+
+                    return WindowClosingResult.Close;
+                })
                 .EnableNotifications(false)
 #if RELEASE
                 .EnableContextMenu(false)
                 .RegisterCustomSchemeHandler("app", AssetSchemeHandler)
-                .SetStartPageUrl("app://dollop/setup")
+                .SetStartPageUrl("app://dollop" + LastPath)
 #else
-                .SetStartPageUrl("http://localhost:1420/setup")
+                .SetStartPageUrl("http://localhost:1420" + LastPath)
 #endif
                 .Build();
 
             Router.EventMessage += SendMessage;
-            Player.State.Subscribe(state =>
+            using var _ = Player.State.Subscribe(state =>
             {
                 if (!state.IsPaused && state.Song is { } song)
                     Window.SetTitle($"{string.Join(", ", song.Artists.Select(a => a.Name))} - {song.Title}");
@@ -82,7 +90,9 @@ class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppL
 
             Window.WaitForClose();
 
-            Logger.LogDebug("Window has closed");
+            Router.EventMessage -= SendMessage;
+
+            Logger.LogDebug("Window has closed, last path: {Path}", LastPath);
 
             var shouldNotStop = new StrongBox<bool>(false);
             Closing?.Invoke(shouldNotStop);

@@ -14,7 +14,7 @@ router.beforeEach((to) => {
     console.log("Route requires finder, redirecting to finder setup");
     return { name: "/(dashboard)/find/", query: { redirect: to.fullPath } };
   }
-})
+});
 
 if (import.meta.hot) {
   handleHotUpdate(router);
