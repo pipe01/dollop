@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Dollop.API;
 using Dollop.Plugins.Interface.Desktop.RPC;
 using InfiniFrame;
@@ -6,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Dollop.Plugins.Interface.Desktop;
 
-class WindowService(ILogger<WindowService> Logger, IRouter Router, IResourceManager ResourceManager, IPlayer Player) : IHostedService, IWindowService
+class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router, IResourceManager ResourceManager, IPlayer Player) : IHostedService, IWindowService
 {
     private IInfiniFrameWindow? Window;
 
@@ -20,6 +21,9 @@ class WindowService(ILogger<WindowService> Logger, IRouter Router, IResourceMana
     }
 
     private bool IsOpen;
+
+    public event Action<StrongBox<bool>>? Closing;
+
     private void OpenWindow()
     {
         if (Interlocked.CompareExchange(ref IsOpen, true, false))
@@ -78,7 +82,19 @@ class WindowService(ILogger<WindowService> Logger, IRouter Router, IResourceMana
 
             Window.WaitForClose();
 
+            Logger.LogDebug("Window has closed");
+
+            var shouldNotStop = new StrongBox<bool>(false);
+            Closing?.Invoke(shouldNotStop);
+            if (!shouldNotStop.Value)
+            {
+                Logger.LogDebug("Stopping application due to window close");
+                AppLifetime.StopApplication();
+            }
+
             IsOpen = false;
+
+            Logger.LogDebug("Window thread exited");
         })
         {
             Name = "Window thread",

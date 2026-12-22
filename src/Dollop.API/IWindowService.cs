@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Dollop.API;
 
 /// <summary>
@@ -5,6 +7,12 @@ namespace Dollop.API;
 /// </summary>
 public interface IWindowService
 {
+    /// <summary>
+    /// Occurs when the window is closing. If any event handler sets the <see cref="StrongBox{T}.Value"/> to <c>true</c>,
+    /// the window will close but program will not be stopped. Otherwise, the program will stop.
+    /// </summary>
+    event Action<StrongBox<bool>> Closing;
+
     /// <summary>
     /// Activates the window, e.g. by raising it to the front or focusing it.
     /// If the window is not currently open, it should be opened.

@@ -3,9 +3,11 @@ using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Dollop.API;
+using Dollop.API.Utils;
 using Dollop.Utils;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using AsyncLock = Dollop.API.Utils.AsyncLock;
 
 namespace Dollop.Audio;
 
@@ -149,7 +151,7 @@ public class Player : IPlayer
             State.OnNext(updater(State.Value));
     }
 
-    private readonly Utils.AsyncLock PlaySongLock = new();
+    private readonly AsyncLock PlaySongLock = new();
     public async Task PlaySong(string contextID, int songIndex, bool startPlaying = true, CancellationToken cancellationToken = default)
     {
         using var _ = await PlaySongLock.TakeAsync(cancellationToken);
@@ -171,7 +173,7 @@ public class Player : IPlayer
     }
 
     private CancellationTokenSource? CurrentPlayCancellation;
-    private readonly Utils.AsyncLock PlayLock = new();
+    private readonly AsyncLock PlayLock = new();
     private async Task PlayNextSong(bool canLoopSong, bool ignoreQueued, bool mayPlay = true, CancellationToken cancellationToken = default)
     {
         AudioPlayer.SetPaused(true);

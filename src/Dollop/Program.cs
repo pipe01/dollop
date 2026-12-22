@@ -70,7 +70,8 @@ static class Program
                 .AddSingleton(typeof(IConnectionManager<>), typeof(ConnectionManager<>))
                 .AddConnectionScope<ILibraryProvider>(ConnectionScopes.Library)
                 .AddConnectionScope<IFinder>(ConnectionScopes.Finder)
-                .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>));
+                .AddSingleton(typeof(ISettingsSection<>), typeof(SettingsSection<>))
+                ;
 
             pluginRegistry.OnRegister(builder.Services);
 
