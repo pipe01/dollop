@@ -4,18 +4,20 @@ using System.Runtime.InteropServices;
 using Dollop.API;
 using System.Text.RegularExpressions;
 using System.Reactive.Linq;
+using Dollop.API.Utils;
 
 namespace Dollop.Plugins.Interface.Linux;
 
-partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMediaPlayer2Handler, IMediaPlayer2Properties
+partial class MprisHandler : DBusHandler, IDisposable, IPlayerHandler, IPlayerProperties, IMediaPlayer2Handler, IMediaPlayer2Properties
 {
     private readonly IPlayer Player;
+    private readonly DisposableList Disposables = new();
 
     public MprisHandler(DBusConnection connection, IPlayer player, ILibrary library) : base(connection, "/org/mpris/MediaPlayer2", false)
     {
         Player = player;
 
-        player.State
+        Disposables += player.State
             .ThrottleLatest(TimeSpan.FromMilliseconds(200))
             .Select(s =>
             {
@@ -27,8 +29,14 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
             .Switch()
             .Subscribe(p => OnStateUpdated(p.Item1, p.Item2));
 
-        player.Position.Subscribe(pos => OnPositionUpdated(pos, false));
-        player.Seeked += pos => OnPositionUpdated(pos, true);
+        Disposables += player.Position.Subscribe(pos => OnPositionUpdated(pos, false));
+        player.Seeked += OnPlayerSeeked;
+    }
+
+    public void Dispose()
+    {
+        Player.Seeked -= OnPlayerSeeked;
+        Disposables.Dispose();
     }
 
     public string Name
@@ -236,6 +244,8 @@ partial class MprisHandler : DBusHandler, IPlayerHandler, IPlayerProperties, IMe
             PlayerProperty.Metadata
         ]);
     }
+
+    private void OnPlayerSeeked(TimeSpan position) => OnPositionUpdated(position, true);
 
     private void OnPositionUpdated(TimeSpan value, bool isSeek)
     {

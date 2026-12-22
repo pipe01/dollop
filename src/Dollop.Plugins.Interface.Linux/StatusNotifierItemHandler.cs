@@ -25,7 +25,7 @@ class StatusNotifierItemHandler : DBusHandler, IStatusNotifierItemHandler, IStat
 
     int IStatusNotifierItemProperties.WindowId => 0;
 
-    ObjectPath IStatusNotifierItemProperties.Menu => new("/NO_DBUSMENU");
+    ObjectPath IStatusNotifierItemProperties.Menu => new(DBusMenuHandler.MenuPath);
 
     bool IStatusNotifierItemProperties.ItemIsMenu => false;
 
