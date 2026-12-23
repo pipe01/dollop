@@ -61,7 +61,7 @@ public class SettingsSection<T>(ISettingsFile SettingsFile) : ISettingsSection<T
         return t.Assembly.GetName().Name + "::" + name;
     }
 
-    public event Action? Updated;
+    public event Action<T>? Updated;
 
     public T Current { get; private set; } = SettingsFile.GetSection(SectionName).Deserialize<T>() ?? new T();
 
@@ -71,6 +71,6 @@ public class SettingsSection<T>(ISettingsFile SettingsFile) : ISettingsSection<T
 
         SettingsFile.WriteSection(SectionName, newValue);
 
-        Updated?.Invoke();
+        Updated?.Invoke(newValue);
     }
 }

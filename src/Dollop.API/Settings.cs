@@ -77,7 +77,7 @@ public interface ISettingsSection<T> where T : new()
     /// <summary>
     /// Fires when the section's value is updated, either by this instance or by another instance of <see cref="ISettingsSection{T}"/> for the same section.
     /// </summary>
-    event Action Updated;
+    event Action<T> Updated;
 
     /// <summary>
     /// Updates the section's value by applying a mutator function to the current value.
