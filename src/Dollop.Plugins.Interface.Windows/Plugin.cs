@@ -9,6 +9,7 @@ public class Plugin : IPlugin
 
     public void OnRegister(IServiceCollection services)
     {
-        services.AddHostedService<SmtcInterface>();
+        services.AddHostedService<SmtcInterface>()
+                .AddHostedService<TrayService>();
     }
 }

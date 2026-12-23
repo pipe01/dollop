@@ -14,7 +14,7 @@ public class SmtcInterface : IHostedService
     private readonly ILibrary Library;
     private readonly ILogger Logger;
 
-    private MediaPlayer MediaPlayer;
+    private readonly MediaPlayer MediaPlayer;
     private SystemMediaTransportControls Smtc => MediaPlayer.SystemMediaTransportControls;
 
     private IDisposable? Subscription;
@@ -97,7 +97,6 @@ public class SmtcInterface : IHostedService
                     Logger.LogWarning(e, "Failed to update SMTC display");
                 }
             });
-
 
         return Task.CompletedTask;
     }
