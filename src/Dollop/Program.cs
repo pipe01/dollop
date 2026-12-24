@@ -87,12 +87,54 @@ static class Program
 
             pluginRegistry.OnBuilt(host);
 
-            rootCommand.SetAction(_ => host.RunAsync());
+            rootCommand.SetAction(_ =>
+            {
+                try
+                {
+                    RunHost(host);
+                }
+                catch (Exception e)
+                {
+                    Log.Fatal(e, "Application failed");
+                    throw;
+                }
+            });
             rootCommand.Parse(args).Invoke();
         }
         finally
         {
             Log.CloseAndFlush();
+        }
+    }
+
+    private static void RunHost(IHost host)
+    {
+        var mainLoops = host.Services.GetServices<IMainThreadLoop>().ToArray();
+
+        if (mainLoops.Length > 1)
+            throw new InvalidOperationException($"Only one {nameof(IMainThreadLoop)} may be registered, found {mainLoops.Length}");
+
+        if (mainLoops.Length == 0)
+        {
+            host.Run();
+            return;
+        }
+
+        using (host)
+        {
+            var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+
+            host.Start();
+
+            try
+            {
+                mainLoops[0].Run(lifetime.ApplicationStopping);
+            }
+            finally
+            {
+                lifetime.StopApplication();
+                host.WaitForShutdown();
+            }
         }
     }
 

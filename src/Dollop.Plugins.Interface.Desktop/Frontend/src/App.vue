@@ -19,13 +19,9 @@ import ToastsView from "./components/ToastsView.vue";
 import DialogHost from "./components/DialogHost.vue";
 
 declare global {
-  interface Window {
-    infiniframe: {
-      host: {
-        postData: (data: { id: string; command: "Post" | "Get"; data: any; version: 2 }) => void;
-        receiveCallback: (cb: (msg: string) => void) => void;
-      };
-    };
+  interface External {
+    sendMessage: (message: string) => void;
+    receiveMessage: (callback: (message: string) => void) => void;
   }
 }
 

@@ -1,162 +1,177 @@
 using System.Runtime.CompilerServices;
 using Dollop.API;
 using Dollop.Plugins.Interface.Desktop.RPC;
-using InfiniFrame;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Photino.NET;
 
 namespace Dollop.Plugins.Interface.Desktop;
 
-class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router, IResourceManager ResourceManager, IPlayer Player) : IHostedService, IWindowService
+class WindowService(ILogger<WindowService> Logger, IHostApplicationLifetime AppLifetime, IRouter Router, IResourceManager ResourceManager, IPlayer Player) : IMainThreadLoop, IWindowService
 {
-    private IInfiniFrameWindow? Window;
-
     private const string WindowTitle = "Dollop";
 
-    public Task StartAsync(CancellationToken cancellationToken)
+    private readonly PhotinoApplication App = new()
     {
-        OpenWindow();
+        ShutdownMode = PhotinoShutdownMode.OnExplicitShutdown,
+    };
 
-        return Task.CompletedTask;
-    }
-
-    private bool IsOpen;
+    private PhotinoWindow? Window;
+    private IDisposable? TitleSubscription;
     private string? LastPath;
 
     public event Action<StrongBox<bool>>? Closing;
 
-    private void OpenWindow()
+    public void Run(CancellationToken stoppingToken)
     {
-        if (Interlocked.CompareExchange(ref IsOpen, true, false))
-            return;
+        CancellationTokenRegistration stoppingRegistration = default;
 
-        var thread = new Thread(() =>
+        App.DispatcherUnhandledException += (_, e) => Logger.LogError(e.ExceptionObject as Exception, "Unhandled exception on window thread");
+
+        App.RegisterStartupHandler((_, _) =>
         {
-            Window = InfiniFrameWindowBuilder.Create()
-                .SetBackgroundColor("#000000")
-                .SetTitle(WindowTitle)
-                .SetSize(1280, 800)
-                .SetMinWidth(550)
-                .SetMinHeight(400)
-                .RegisterWebMessagePostHandler("rpc", (_, message) =>
-                {
-                    if (message == null)
-                        return;
-
-                    Logger.LogTrace("Got message");
-
-                    Task.Run(async () =>
-                    {
-                        var response = await Router.Handle(message);
-
-                        if (response != null)
-                            SendMessage(response);
-                    });
-                })
-                .RegisterNavigationStartingHandler((_, __) =>
-                {
-                    Router.Reset();
-                    return NavigationStartingResult.Allow;
-                })
-                .EnableStatusBar(false)
-                .RegisterCustomSchemeHandler("appres", ResourceSchemeHandler)
-                .RegisterWindowClosingHandler((window, _) =>
-                {
-                    var currentUri = window.GetCurrentUri();
-                    LastPath = currentUri?.PathAndQuery;
-
-                    return WindowClosingResult.Close;
-                })
-                .EnableNotifications(false)
-#if RELEASE
-                .EnableContextMenu(false)
-                .RegisterCustomSchemeHandler("app", AssetSchemeHandler)
-                .SetStartPageUrl("app://dollop" + LastPath)
-#else
-                .SetStartPageUrl("http://localhost:1420" + LastPath)
-#endif
-                .Build();
-
-            Router.EventMessage += SendMessage;
-            using var _ = Player.State.Subscribe(state =>
+            stoppingRegistration = stoppingToken.Register(() => App.Dispatcher.BeginInvoke(() =>
             {
-                if (!state.IsPaused && state.Song is { } song)
-                    Window.SetTitle($"{string.Join(", ", song.Artists.Select(a => a.Name))} - {song.Title}");
-                else
-                    Window.SetTitle(WindowTitle);
-            });
+                Logger.LogDebug("Shutting down window loop");
+                App.Shutdown(force: true);
+            }));
+        });
 
-            Logger.LogDebug("Waiting for window close");
-
-            Window.WaitForClose();
-
-            Router.EventMessage -= SendMessage;
-
-            Logger.LogDebug("Window has closed, last path: {Path}", LastPath);
-
-            var shouldNotStop = new StrongBox<bool>(false);
-            Closing?.Invoke(shouldNotStop);
-            if (!shouldNotStop.Value)
-            {
-                Logger.LogDebug("Stopping application due to window close");
-                AppLifetime.StopApplication();
-            }
-
-            IsOpen = false;
-
-            Logger.LogDebug("Window thread exited");
-        })
+        try
         {
-            Name = "Window thread",
-            IsBackground = true,
-        };
+            Logger.LogDebug("Starting window loop");
+            var exitCode = App.Run(CreateWindow());
 
-        if (OperatingSystem.IsWindows())
-            thread.SetApartmentState(ApartmentState.STA);
-
-        Logger.LogDebug("Starting window thread");
-
-        thread.Start();
+            if (exitCode != 0)
+                Logger.LogError("Window loop exited with code {ExitCode}", exitCode);
+        }
+        finally
+        {
+            Logger.LogDebug("Window loop exited");
+            stoppingRegistration.Dispose();
+        }
     }
 
-    private (Stream? Data, string? ContentType) ResourceSchemeHandler(IInfiniFrameWindow window, string url)
+    private PhotinoWindow CreateWindow()
+    {
+        var window = new PhotinoWindow { LogVerbosity = 0 }
+            .SetTitle(WindowTitle)
+            .SetSize(1280, 800)
+            .Center()
+            .SetMinWidth(550)
+            .SetMinHeight(400)
+            .SetStatusBarEnabled(false)
+            .RegisterWebMessageReceivedHandler((_, e) =>
+            {
+                Logger.LogTrace("Got message");
+
+                Task.Run(async () =>
+                {
+                    var response = await Router.Handle(e.Message);
+
+                    if (response != null)
+                        SendMessage(response);
+                });
+            })
+            .RegisterNavigationStartingHandler((_, _) => Router.Reset())
+            .RegisterCustomSchemeHandler("appres", ResourceSchemeHandler)
+            .RegisterClosingHandler((sender, _) =>
+            {
+                var currentUrl = ((PhotinoWindow)sender!).CurrentUrl;
+                LastPath = currentUrl != null ? new Uri(currentUrl).PathAndQuery : null;
+            })
+            .RegisterClosedHandler((_, _) => OnWindowClosed())
+#if RELEASE
+            .SetContextMenuEnabled(false)
+            .RegisterCustomSchemeHandler("app", AssetSchemeHandler)
+            .Load("app://dollop" + LastPath);
+#else
+            .Load("http://localhost:1420" + LastPath);
+#endif
+
+        Window = window;
+
+        Router.EventMessage += SendMessage;
+        TitleSubscription = Player.State.Subscribe(state =>
+        {
+            var title = !state.IsPaused && state.Song is { } song
+                ? $"{string.Join(", ", song.Artists.Select(a => a.Name))} - {song.Title}"
+                : WindowTitle;
+
+            App.Dispatcher.BeginInvoke(() =>
+            {
+                if (Window == window && !window.IsClosed)
+                    window.SetTitle(title);
+            });
+        });
+
+        return window;
+    }
+
+    private void OnWindowClosed()
+    {
+        Router.EventMessage -= SendMessage;
+        TitleSubscription?.Dispose();
+        TitleSubscription = null;
+        Window = null;
+
+        Logger.LogDebug("Window has closed, last path: {Path}", LastPath);
+
+        if (AppLifetime.ApplicationStopping.IsCancellationRequested)
+            return;
+
+        var shouldNotStop = new StrongBox<bool>(false);
+        Closing?.Invoke(shouldNotStop);
+        if (!shouldNotStop.Value)
+        {
+            Logger.LogDebug("Stopping application due to window close");
+            AppLifetime.StopApplication();
+        }
+    }
+
+    private Stream? ResourceSchemeHandler(PhotinoWindow window, string scheme, string url, out string? contentType)
     {
         var uri = new Uri(url);
 
         if (Guid.TryParse(uri.Host, out var id) && ResourceManager.TryRead(id, out var mimeType, out var stream))
-            return (stream, mimeType);
+        {
+            contentType = mimeType;
+            return stream;
+        }
 
         Logger.LogWarning("Requested missing resource {URL}", url);
-        return (null, null);
+        contentType = null;
+        return null;
     }
 
 #if RELEASE
-    private (Stream? Data, string? ContentType) AssetSchemeHandler(IInfiniFrameWindow window, string url)
+    private Stream? AssetSchemeHandler(PhotinoWindow window, string scheme, string url, out string? contentType)
     {
         var uri = new Uri(url);
-        var stream = Assets.GetStream(uri.AbsolutePath, out var contentType);
+        var stream = Assets.GetStream(uri.AbsolutePath, out contentType);
         stream ??= Assets.GetStream("/index.html", out contentType);
 
-        return (stream, contentType);
+        return stream;
     }
 #endif
 
-    public async Task StopAsync(CancellationToken cancellationToken)
-    {
-        if (Window != null)
-            await Window.CloseAsync(cancellationToken);
-    }
-
     public void SendMessage(string message)
     {
-        if (Window == null)
-            throw new InvalidOperationException("Window not initialized");
-
-        Window.Invoke(() => Window.SendWebMessage(message));
+        App.Dispatcher.BeginInvoke(() =>
+        {
+            if (Window is { IsInitialized: true, IsClosed: false } window)
+                window.SendWebMessage(message);
+        });
     }
 
     public void Activate()
     {
-        OpenWindow();
+        App.Dispatcher.BeginInvoke(() =>
+        {
+            if (Window is { IsInitialized: true, IsClosed: false } window)
+                window.Activate();
+            else
+                CreateWindow().Show();
+        });
     }
 }

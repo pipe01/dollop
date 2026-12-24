@@ -3,7 +3,7 @@
   <Import Project="../Plugin.props" />
 
   <ItemGroup>
-    <PackageReference Include="InfiniLore.InfiniFrame" Version="0.62.1" />
+    <PackageReference Include="PhotinoX" Version="5.9.0" />
   </ItemGroup>
 
   <Target Name="FrontendDistBuild" BeforeTargets="BeforeBuild" Condition="$(Configuration)=='Release'">

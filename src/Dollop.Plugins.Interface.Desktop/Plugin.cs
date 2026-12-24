@@ -43,7 +43,7 @@ public class Plugin : IPlugin
     {
         services
             .AddSingleton<WindowService>()
-            .AddHostedService(s => s.GetRequiredService<WindowService>())
+            .AddSingleton<IMainThreadLoop>(s => s.GetRequiredService<WindowService>())
             .AddSingleton<IWindowService>(s => s.GetRequiredService<WindowService>())
             .AddSingleton<IRouter, Router>()
             .AddSingleton<IController, SystemController>()
