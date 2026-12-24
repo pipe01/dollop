@@ -114,27 +114,25 @@ static class Program
         if (mainLoops.Length > 1)
             throw new InvalidOperationException($"Only one {nameof(IMainThreadLoop)} may be registered, found {mainLoops.Length}");
 
-        if (mainLoops.Length == 0)
-        {
-            host.Run();
-            return;
-        }
-
         using (host)
         {
             var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
 
             host.Start();
 
-            try
+            if (mainLoops.Length > 0)
             {
-                mainLoops[0].Run(lifetime.ApplicationStopping);
+                try
+                {
+                    mainLoops[0].Run(lifetime.ApplicationStopping);
+                }
+                finally
+                {
+                    lifetime.StopApplication();
+                }
             }
-            finally
-            {
-                lifetime.StopApplication();
-                host.WaitForShutdown();
-            }
+
+            host.WaitForShutdown();
         }
     }
 
