@@ -19,7 +19,7 @@ class JellyfinConnection(ILogger<JellyfinConnection> Logger, ILoggerFactory Logg
         var requestAdapter = new JellyfinRequestAdapter(authProvider, sdkSettings);
         var apiClient = new JellyfinApiClient(requestAdapter);
 
-        sdkSettings.Initialize("Dollop", "0.1.0", Environment.MachineName, Environment.MachineName);
+        sdkSettings.Initialize("Dollop", "0.2.0", Environment.MachineName, Environment.MachineName);
         sdkSettings.SetServerUrl(url);
         sdkSettings.SetAccessToken(accessToken);
 

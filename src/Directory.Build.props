@@ -8,7 +8,7 @@
     <RuntimeIdentifiers>linux-x64;linux-arm64;win-x64;osx-arm64</RuntimeIdentifiers>
     <InvariantGlobalization>true</InvariantGlobalization>
 
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
 
     <!-- The SDK only adds this during a real build, so the VS Code language server misses it and
          reads Kiota-generated clients (which check it under #if) as nullable-oblivious -->

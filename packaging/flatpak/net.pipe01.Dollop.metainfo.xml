@@ -64,5 +64,17 @@
         <p>First release.</p>
       </description>
     </release>
+    <release version="0.2.0" date="2026-12-25">
+      <description>
+        <ul>
+          <li>Show lyrics and sync them to playback</li>
+          <li>Set window title to song when playing</li>
+          <li>Show songs in search results</li>
+          <li>Add tray icon on Windows and Linux</li>
+          <li>Closing the window will now hide it instead of exiting</li>
+          <li>Migrate from InfiniFrame to PhotinoX</li>
+        </ul>
+      </description>
+    </release>
   </releases>
 </component>
